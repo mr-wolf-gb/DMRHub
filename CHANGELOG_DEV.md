@@ -50,7 +50,7 @@ parameters instead of string concatenation.
 
 **Commit hash**
 
-Pending.
+`a8b6b87e`.
 
 ---
 
