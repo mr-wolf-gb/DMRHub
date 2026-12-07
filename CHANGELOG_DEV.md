@@ -7,6 +7,65 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-07 21:45 UTC — A6 — I18N-003 (dashboards, admin, tables)
+
+**Summary**
+
+Continued I18N-003 with the dashboard/admin/tables slice: page headings,
+admin views, shared tables and cards now read from the catalogs. The catalogs
+grew by ~800 keys and both languages stay in step.
+
+- Translated user and admin pages: nets, messages (user and admin), positions,
+  radio positions, setups, plugins, invites, approval, users, repeaters,
+  talkgroups, OpenBridge peers and the Radio ID drift page.
+- Translated shared tables and cards: repeater, user, talkgroup, peer, message
+  and local-group tables; rules, cosysops, invites, location subscription,
+  on-air code, tokens, apps, e-mail and store-forward cards.
+- Localized the enroll secret placeholders (auth key, hotspot/repeater
+  password) through the catalogs instead of hardcoded French, and gave the
+  plugin-switch status its own `text.onStatus`/`text.offStatus` keys so `On.`
+  renders unchanged in English.
+- Fixed two test files that had been edited to expect French while the test
+  locale is English; the tests now assert the English defaults again.
+- Relaxed the catalog placeholder check to compare the distinct placeholder
+  names, so a translation may mention a value once where English repeats it.
+
+**Files**
+
+- Modified ~85 files under `src/views`, `src/components` and
+  `src/lib/enroll.ts`, plus `src/lib/i18n/locales/{en,fr}.json` and
+  `src/lib/i18n/__tests__/catalog.test.ts`.
+
+**Tests executed**
+
+- `npm run test:unit` — 748/748 pass across 88 files
+- `npm run lint` — clean
+- `npm run build:tsc` — clean
+- `npm run build` (vue-tsc + sitemap + Vite) — pass
+- `git diff --check` — clean
+
+**Known limitations**
+
+- Enroll prose (ClientSteps/DroidStarSteps) still has English connective
+  fragments and English field labels in the step tables, because those mirror
+  the client software's own labels.
+- Setup menus and repeater-detail tables keep some English literals; column
+  headers and status strings in a few script-defined tables are still literal.
+- No Cypress e2e or browser visual check of the French pages.
+
+**Remaining work**
+
+- I18N-003: finish enroll prose, setup menus, repeater-detail tables and the
+  remaining script literals.
+- I18N-006: map backend validation to stable keys.
+- Adopt `format.ts` in views that still use literal `date-fns` patterns.
+
+**Commit hash**
+
+`d478627e` (implementation; this documentation update follows).
+
+---
+
 ## 2026-12-07 21:20 UTC — A6 — I18N-003 (auth flow + settings), I18N-005
 
 **Summary**
