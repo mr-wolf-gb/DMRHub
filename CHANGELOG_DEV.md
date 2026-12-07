@@ -103,7 +103,7 @@ Monitoring:
 
 **Commit hash**
 
-Pending; this entry is committed with the implementation.
+`956584b59e1acea46f1b702194eb63a4792ef133` (implementation and documentation committed together).
 
 ---
 
