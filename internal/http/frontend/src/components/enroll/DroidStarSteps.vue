@@ -27,21 +27,20 @@
     <CodeBlock :title="t('text.hostsTab')" :segments="hostLine" />
     <h3>{{ t('text.2SetTheDmrFields') }}</h3>
     <StepTable
-      :head="['Tab', 'Field', 'Value']"
+      :head="[t('text.tableTab'), t('text.tableField'), t('text.tableValue')]"
       :rows="[
-        ['Settings', 'Callsign', val(values.callsign)],
-        ['Settings', 'DMRID', val(values.ownerId)],
-        ['Settings', 'ESSID', val(values.essid)],
-        ['Settings', 'DMR+ Opts', val('TS1=91;TS2=3100;')],
-        ['Main', 'Mode', 'DMR'],
-        ['Main', 'Host', val('DMRHub')],
-        ['Main', 'TGID', val('3100')],
+        [t('text.settings'), t('text.callsign'), val(values.callsign)],
+        [t('text.settings'), t('text.dmrid'), val(values.ownerId)],
+        [t('text.settings'), t('text.essid'), val(values.essid)],
+        [t('text.settings'), t('text.dmrPlusOpts'), val('TS1=91;TS2=3100;')],
+        [t('text.main'), t('text.mode'), t('text.dmr')],
+        [t('text.main'), t('text.host'), val('DMRHub')],
+        [t('text.main'), t('text.tgid'), val('3100')],
       ]"
     />
     <h3>{{ t('text.3Connect') }}</h3>
     <p>
-      {{ t('text.onThe') }} <b>{{ t('text.main') }}</b> {{ t('text.tabTap') }} <b>Connect</b>. To test, set <b>{{ t('text.tgid') }}</b> to <code>9990</code>, tap <b>TX</b>, talk,
-      and tap <b>TX</b> {{ t('text.againTheParrotPlaysYourCallBack') }}
+      {{ t('text.onThe') }} <b>{{ t('text.main') }}</b> {{ t('text.tabTap') }} <b>Connect</b>{{ t('text.toTestSet') }} <b>{{ t('text.tgid') }}</b> {{ t('text.toLower') }} <code>9990</code>{{ t('text.tap') }} <b>TX</b>{{ t('text.talkAndTap') }} <b>TX</b> {{ t('text.againTheParrotPlaysYourCallBack') }}
     </p>
   </div>
 </template>

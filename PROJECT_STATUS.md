@@ -33,7 +33,7 @@
 | Current fork branch | `main` |
 | Current development version | 0.2.0-onpc.0 (Radio IDs, manual auth key, map default, monitoring model) |
 | Go / Node at baseline | Go 1.27.4 / Node 26.14.0 |
-| Last updated | 2026-12-07 21:50 UTC |
+| Last updated | 2026-12-07 21:56 UTC |
 
 ## Feature tracking
 
@@ -75,7 +75,7 @@ Statuses: `NOT_STARTED`, `IN_PROGRESS`, `PARTIALLY_IMPLEMENTED`, `IMPLEMENTED`, 
 | 31 | Monitoring security | `NOT_STARTED` | A3/A8 | — | — | Admin-only auth for REST/WS; filter validation; no secret exposure | — | Depends on MON-010 | 2026-12-07 |
 | 32 | Event correlation | `NOT_STARTED` | A3 | — | — | Session/call correlation using best available metadata | — | Depends on MON-001..007 | 2026-12-07 |
 | 33 | Backend unit tests | `PARTIALLY_IMPLEMENTED` | A8 | new dmrid/monitoring/authkey/radioid tests | New behavior covered; 8 packages tested green | Full `go test ./...`; PostgreSQL/MySQL; remaining features | `go test` focused suites | Docker backends not run; one pre-existing test failure | 2026-12-07 |
-| 34 | Frontend tests | `PARTIALLY_IMPLEMENTED` | A8 | map/enroll/settings/repeater/i18n tests | Vitest 748/748 passing across 88 files; map, auth-key, 8-digit, locale, catalog and formatting tests; lint, typecheck and production build pass | Cypress e2e; full UI translation coverage | `npm run test:unit` | Cypress binary not installed | 2026-12-07 |
+| 34 | Frontend tests | `PARTIALLY_IMPLEMENTED` | A8 | map/enroll/settings/repeater/i18n tests | Vitest 748/748 passing across 88 files; enroll prose/step tables keyed in both catalogs; map, auth-key, 8-digit, locale, catalog and formatting tests; lint, typecheck and production build pass | Cypress e2e; remaining setup/repeater-detail/script literals | `npm run test:unit` | Cypress binary not installed | 2026-12-07 |
 | 35 | Database migration tests | `IMPLEMENTED` | A8 | none (upstream code) | 96 migration files including tests, fresh + upgrade patterns | Tests for the new monitoring table if added | Upstream patterns exist | None | 2026-12-07 |
 | 36 | Integration tests | `IMPLEMENTED` | A8 | none (upstream code) | Extensive IPSC/MMDVM/OpenBridge integration suites | ONPC-specific end-to-end cases | Upstream suites exist | May need Docker | 2026-12-07 |
 | 37 | Full production build | `NOT_STARTED` | A8 | — | — | `make build` with frontend + generated plugin | — | Not run | 2026-12-07 |

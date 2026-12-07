@@ -83,7 +83,7 @@
           <template v-if="secret">
             <div class="mt-3.5 rounded-[10px] border border-warn-border bg-warn-bg px-3.5 py-3 text-sm text-warn-fg" data-test="copy-now">
               <b>{{ t('text.copyTheSecretwordNowThisPageShowsIt', { p1: secretWord }) }}</b> {{ t('text.whenYouLeaveThisPageDmrhubDoesNot', { p1: noun }) }}
-              <b>{{ t('text.rotateSecretword', { p1: secretWord }) }}</b>. DMRHub then makes a new one and shows it once.
+              <b>{{ t('text.rotateSecretword', { p1: secretWord }) }}</b>. {{ t('text.dmrhubThenMakesANewOneAndShowsItOnce') }}
             </div>
             <div v-if="rotatedAt" class="mt-3.5 rounded-[10px] border bg-muted px-3.5 py-3 text-sm" data-test="rotated">
               {{ t('text.theOldSecretwordStoppedWorkingPutTheNew', { p1: secretWord }) }}

@@ -7,6 +7,58 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-07 21:58 UTC — A6 — I18N-003 (enroll prose and step tables)
+
+**Summary**
+
+Finished the enroll slice of I18N-003: the client and peer step tables now take
+their headers and field labels from the catalogs, and the remaining English
+connective prose in the Pi-Star, WPSD, DMRGateway and DroidStar instructions is
+keyed. The three software names that must match the client application
+(`Connect`, `TX`, and protocol/config values) stay literal.
+
+- Added 71 `text.*` keys to both catalogs (870 each, in step).
+- Rewrote `ClientSteps.vue`, `DroidStarSteps.vue`, `PeerSteps.vue` and the one
+  literal on `RepeaterConnectPage.vue`.
+- English values equal the previous literals, so existing tests that assert
+  English copy still pass.
+
+**Files**
+
+- `src/components/enroll/ClientSteps.vue`, `DroidStarSteps.vue`
+- `src/components/peer/PeerSteps.vue`
+- `src/views/repeaters/RepeaterConnectPage.vue`
+- `src/lib/i18n/locales/{en,fr}.json`
+- `PROJECT_STATUS.md`, `IMPLEMENTATION_PLAN.md`
+
+**Tests executed**
+
+- `npm run test:unit` — 748/748 pass across 88 files
+- `npm run lint` — clean
+- `npm run build:tsc` — clean
+- `npm run build` — pass
+- `git diff --check` — clean
+
+**Known limitations**
+
+- Setup menus, repeater-detail tables and a few script-defined table literals
+  remain English, so I18N-003 stays `PARTIALLY_IMPLEMENTED`.
+- Field names that mirror third-party software (Pi-Star, WPSD, DMRGateway,
+  DroidStar) are translated for the French UI but will not match the English
+  labels inside those programs.
+- No browser visual review of the French pages.
+
+**Remaining work**
+
+- Finish setup menus, repeater-detail tables and script-defined table labels,
+  then run the completeness and spot review for I18N-003.
+
+**Commit hash**
+
+Pending (this entry is committed with the translation).
+
+---
+
 ## 2026-12-07 21:55 UTC — A2 — IPSC-004 (key preservation through restart/upgrade)
 
 **Summary**

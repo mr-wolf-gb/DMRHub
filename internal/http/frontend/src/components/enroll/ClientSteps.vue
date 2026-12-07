@@ -25,37 +25,36 @@
       <TestedPill tested text="Pi-Star 4.3.7" />
       <h3>{{ t('text.1AddDmrhubToTheHostList') }}</h3>
       <p>
-        {{ t('text.inTheDashboardOpen') }} <b>{{ t('text.configuration') }}</b>, then <b>{{ t('text.expert') }}</b>, then <b>{{ t('text.sshAccess') }}</b>, and log in as
-        <code>{{ t('text.piStar') }}</code>. Then run:
+        {{ t('text.inTheDashboardOpen') }} <b>{{ t('text.configuration') }}</b>, {{ t('text.then') }} <b>{{ t('text.expert') }}</b>, {{ t('text.then') }} <b>{{ t('text.sshAccess') }}</b>, {{ t('text.andLogInAs') }}
+        <code>{{ t('text.piStar') }}</code>. {{ t('text.thenRun') }}
       </p>
       <CodeBlock :title="t('text.shell')" :segments="piStarShell" />
       <h3>{{ t('text.2TurnOnDmr') }}</h3>
       <p>
-        {{ t('text.skipThisStepIfThe') }} <b>{{ t('text.dmrConfiguration') }}</b> section is already on the <b>{{ t('text.configuration') }}</b> page. On a new
-        Pi-Star, open <b>{{ t('text.configuration') }}</b>. In <b>{{ t('text.mmdvmhostConfiguration') }}</b>, turn on <b>{{ t('text.dmrMode') }}</b>. In
-        <b>{{ t('text.generalConfiguration') }}</b>, set <b>{{ t('text.radioModemType') }}</b> {{ t('text.toYourModemClick') }} <b>{{ t('text.applyChanges') }}</b>.
+        {{ t('text.skipThisStepIfThe') }} <b>{{ t('text.dmrConfiguration') }}</b> {{ t('text.sectionIsAlreadyOnThe') }} <b>{{ t('text.configuration') }}</b> {{ t('text.pageOnANewPiStarOpen') }}
+        <b>{{ t('text.configuration') }}</b>. {{ t('text.in') }} <b>{{ t('text.mmdvmhostConfiguration') }}</b>, {{ t('text.turnOnLower') }} <b>{{ t('text.dmrMode') }}</b>. {{ t('text.in') }}
+        <b>{{ t('text.generalConfiguration') }}</b>, {{ t('text.setLower') }} <b>{{ t('text.radioModemType') }}</b> {{ t('text.toYourModemClick') }} <b>{{ t('text.applyChanges') }}</b>.
       </p>
       <h3>{{ t('text.3SetTheDmrFields') }}</h3>
       <StepTable
-        :head="['Section', 'Field', 'Value']"
+        :head="[t('text.tableSection'), t('text.tableField'), t('text.tableValue')]"
         :rows="[
-          ['General Configuration', 'Node Callsign', val(values.callsign)],
-          ['General Configuration', 'CCS7/DMR ID', val(values.ownerId)],
-          ['DMR Configuration', 'DMR Master', val('HB_DMRHub')],
-          ['DMR Configuration', 'DMR ESSID', val(values.essid)],
-          ['DMR Configuration', 'DMR Colour Code', 'The color code of your radio'],
+          [t('text.generalConfiguration'), t('text.nodeCallsign'), val(values.callsign)],
+          [t('text.generalConfiguration'), t('text.ccs7DmrId'), val(values.ownerId)],
+          [t('text.dmrConfiguration'), t('text.dmrMaster'), val('HB_DMRHub')],
+          [t('text.dmrConfiguration'), t('text.dmrEssid'), val(values.essid)],
+          [t('text.dmrConfiguration'), t('text.dmrColourCode'), t('text.theColorCodeOfYourRadio')],
         ]"
       />
-      <p>Click <b>{{ t('text.applyChanges') }}</b>.</p>
+      <p>{{ t('text.click') }} <b>{{ t('text.applyChanges') }}</b>.</p>
       <p>
-        <b>{{ t('text.optional') }}</b> after that Apply, a <b>{{ t('text.dmrOptions') }}</b> row appears. Type <FilledValue>{{ t('text.ts23100') }}</FilledValue> after
+        <b>{{ t('text.optional') }}</b> {{ t('text.afterThatApplyA') }} <b>{{ t('text.dmrOptions') }}</b> {{ t('text.rowAppearsType') }} <FilledValue>{{ t('text.ts23100') }}</FilledValue> {{ t('text.afterLower') }}
         <code>Options=</code> {{ t('text.andApplyAgain') }}
       </p>
       <h3>{{ t('text.4PutThePasswordInMmdvmhost') }}</h3>
       <p>
-        {{ t('text.open') }} <b>{{ t('text.configuration') }}</b>, <b>{{ t('text.expert') }}</b>, <b>{{ t('text.mmdvmhost') }}</b>. In <b>{{ t('text.dmrNetwork') }}</b>, set <b>{{ t('text.password') }}</b> to
-        <FilledValue>{{ values.password }}</FilledValue> {{ t('text.andClick') }} <b>{{ t('text.applyChanges') }}</b>. Pi-Star does not take the password from the
-        host list.
+        {{ t('text.open') }} <b>{{ t('text.configuration') }}</b>, <b>{{ t('text.expert') }}</b>, <b>{{ t('text.mmdvmhost') }}</b>. {{ t('text.in') }} <b>{{ t('text.dmrNetwork') }}</b>, {{ t('text.setLower') }} <b>{{ t('text.password') }}</b> {{ t('text.toLower') }}
+        <FilledValue>{{ values.password }}</FilledValue> {{ t('text.andClick') }} <b>{{ t('text.applyChanges') }}</b>. {{ t('text.piStarDoesNotTakeThePasswordFromTheHostList') }}
       </p>
     </template>
 
@@ -63,36 +62,36 @@
       <TestedPill tested text="WPSD Trixie, 2026-10-26" />
       <h3>{{ t('text.1TurnOnDmr') }}</h3>
       <p>
-        {{ t('text.skipThisStepIfThe') }} <b>{{ t('text.dmrConfiguration') }}</b> section is already on the <b>{{ t('text.configuration') }}</b> page. On a new
-        WPSD, open <b>{{ t('text.configuration') }}</b>. In <b>{{ t('text.generalConfiguration') }}</b>, set <b>{{ t('text.nodeCallsign') }}</b> to
-        <FilledValue>{{ values.callsign }}</FilledValue>, <b>{{ t('text.dmrCcs7Id') }}</b> to <FilledValue>{{ values.ownerId }}</FilledValue>, and
-        <b>{{ t('text.radioModemType') }}</b> {{ t('text.toYourModemIn') }} <b>{{ t('text.radioMmdvmhostModemConfiguration') }}</b>, turn on <b>{{ t('text.dmrMode') }}</b>.
-        Click <b>{{ t('text.applyChanges') }}</b>.
+        {{ t('text.skipThisStepIfThe') }} <b>{{ t('text.dmrConfiguration') }}</b> {{ t('text.sectionIsAlreadyOnThe') }} <b>{{ t('text.configuration') }}</b> {{ t('text.pageOnANewWpsdOpen') }}
+        <b>{{ t('text.configuration') }}</b>. {{ t('text.in') }} <b>{{ t('text.generalConfiguration') }}</b>, {{ t('text.setLower') }} <b>{{ t('text.nodeCallsign') }}</b> {{ t('text.toLower') }}
+        <FilledValue>{{ values.callsign }}</FilledValue>, <b>{{ t('text.dmrCcs7Id') }}</b> {{ t('text.toLower') }} <FilledValue>{{ values.ownerId }}</FilledValue>{{ t('text.andLower') }}
+        <b>{{ t('text.radioModemType') }}</b> {{ t('text.toYourModemIn') }} <b>{{ t('text.radioMmdvmhostModemConfiguration') }}</b>{{ t('text.commaTurnOn') }} <b>{{ t('text.dmrMode') }}</b>.
+        {{ t('text.click') }} <b>{{ t('text.applyChanges') }}</b>.
       </p>
       <h3>{{ t('text.2AddDmrhubAsTheCustomNetwork') }}</h3>
-      <p>In <b>{{ t('text.dmrConfiguration') }}</b>, go to <b>{{ t('text.customDmrNetworkSettings') }}</b>:</p>
+      <p>{{ t('text.in') }} <b>{{ t('text.dmrConfiguration') }}</b>, {{ t('text.goTo') }} <b>{{ t('text.customDmrNetworkSettings') }}</b>:</p>
       <StepTable
-        :head="['Field', 'Value']"
+        :head="[t('text.tableField'), t('text.tableValue')]"
         :rows="[
-          ['Custom DMR Network Enable', 'On'],
-          ['Server Name', val('DMRHub')],
-          ['Server Address', val(values.host)],
-          ['Port', val(values.port)],
-          ['ESSID', val(values.essid)],
-          ['Password', val(values.password)],
-          ['Network Options', val('TS2=3100;')],
-          ['TG List File', 'Leave empty'],
-          ['Automatic Rewrite Rules', 'On'],
+          [t('text.customDmrNetworkEnable'), t('text.on')],
+          [t('text.serverName'), val('DMRHub')],
+          [t('text.serverAddress'), val(values.host)],
+          [t('text.port'), val(values.port)],
+          [t('text.essid'), val(values.essid)],
+          [t('text.password'), val(values.password)],
+          [t('text.networkOptions'), val('TS2=3100;')],
+          [t('text.tgListFile'), t('text.leaveEmpty')],
+          [t('text.automaticRewriteRules'), t('text.on')],
         ]"
       />
-      <p>Click <b>{{ t('text.applyChanges') }}</b>.</p>
+      <p>{{ t('text.click') }} <b>{{ t('text.applyChanges') }}</b>.</p>
       <h3>{{ t('text.3PickHowYouDialDmrhubTalkgroups') }}</h3>
       <p><b>{{ t('text.primaryDmrNetwork') }}</b>, next to <b>{{ t('text.dmrMode') }}</b>, decides the prefix:</p>
       <StepTable
-        :head="['Primary DMR Network', 'WPSD shows', 'To reach TG 3100', 'To reach the parrot']"
+        :head="[t('text.primaryDmrNetwork'), t('text.wpsdShows'), t('text.toReachTg3100'), t('text.toReachTheParrot')]"
         :rows="[
-          ['Custom DMR Network', 'Primary Network - No talkgroup prefix', val('3100'), val('9990')],
-          ['Any other network', 'Uses &quot;9&quot; talkgroup prefix', val('9003100'), val('9009990')],
+          [t('text.customDmrNetwork'), t('text.primaryNetworkNoTalkgroupPrefix'), val('3100'), val('9990')],
+          [t('text.anyOtherNetwork'), t('text.uses9TalkgroupPrefix'), val('9003100'), val('9009990')],
         ]"
       />
     </template>
@@ -100,8 +99,8 @@
     <template v-else-if="tab === 'mmdvmhost'">
       <TestedPill tested text="MMDVMHost 9384d68" />
       <p>
-        {{ t('text.theCurrentMmdvmhostConnectsOnlyToDmrgatewayOn') }} <code>{{ t('text.mmdvmHostIni') }}</code> (older builds: <code>{{ t('text.mmdvmIni') }}</code>), and then set up the
-        <a href="#" data-goto="dmrgateway" @click.prevent="emit('goto', 'dmrgateway')">{{ t('text.dmrgateway') }}</a> tab.
+        {{ t('text.theCurrentMmdvmhostConnectsOnlyToDmrgatewayOn') }} <code>{{ t('text.mmdvmHostIni') }}</code> {{ t('text.olderBuilds') }} <code>{{ t('text.mmdvmIni') }}</code>), {{ t('text.andThenSetUpThe') }}
+        <a href="#" data-goto="dmrgateway" @click.prevent="emit('goto', 'dmrgateway')">{{ t('text.dmrgateway') }}</a>{{ t('text.tabPeriod') }}
       </p>
       <CodeBlock :title="t('text.mmdvmHostIni')" :segments="mmdvmHostIni" />
       <h3>{{ t('text.olderMmdvmhostBuildsThatConnectDirectly') }}</h3>
@@ -139,13 +138,13 @@
     <template v-else-if="tab === 'other'">
       <p>{{ t('text.anyProgramThatSpeaksTheMmdvmNetworkProtocol') }}</p>
       <StepTable
-        :head="['Setting', 'Value']"
+        :head="[t('text.tableSetting'), t('text.tableValue')]"
         :rows="[
-          ['Server address', val(values.host)],
-          ['Port', val(values.port)],
-          ['ID', val(values.id)],
-          ['Password', val(values.password)],
-          ['Options text', val('TS1=91;TS2=3100;')],
+          [t('text.serverAddress'), val(values.host)],
+          [t('text.port'), val(values.port)],
+          [t('text.id'), val(values.id)],
+          [t('text.password'), val(values.password)],
+          [t('text.optionsText'), val('TS1=91;TS2=3100;')],
         ]"
       />
     </template>
@@ -156,13 +155,13 @@
         {{ t('text.inTheCpsOfTheRepeaterOpen') }} <b>{{ t('text.network') }}</b> {{ t('text.andSetUpAnIpscLinkWithThese') }}
       </p>
       <StepTable
-        :head="['Field', 'Value']"
+        :head="[t('text.tableField'), t('text.tableValue')]"
         :rows="[
-          ['Radio ID', val(values.id)],
-          ['Link Type', 'Peer'],
-          ['Master IP', val(values.host)],
-          ['Master UDP Port', val(values.port)],
-          ['Authentication Key', val(values.password)],
+          [t('text.radioId'), val(values.id)],
+          [t('text.linkType'), t('text.peer')],
+          [t('text.masterIp'), val(values.host)],
+          [t('text.masterUdpPort'), val(values.port)],
+          [t('text.authenticationKey'), val(values.password)],
         ]"
       />
     </template>
@@ -170,12 +169,12 @@
     <template v-else-if="tab === 'ipsc-other'">
       <p>{{ t('text.anyProgramThatSpeaksMotorolaIpscWorksGive') }}</p>
       <StepTable
-        :head="['Setting', 'Value']"
+        :head="[t('text.tableSetting'), t('text.tableValue')]"
         :rows="[
-          ['Server address', val(values.host)],
-          ['Port', val(values.port)],
-          ['ID', val(values.id)],
-          ['Auth key', val(values.password)],
+          [t('text.serverAddress'), val(values.host)],
+          [t('text.port'), val(values.port)],
+          [t('text.id'), val(values.id)],
+          [t('text.authKey'), val(values.password)],
         ]"
       />
     </template>

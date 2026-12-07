@@ -42,16 +42,16 @@
 
     <template v-else-if="tab === 'other'">
       <StepTable
-        :head="['Setting', 'Value']"
+        :head="[t('text.tableSetting'), t('text.tableValue')]"
         :rows="[
-          ['Protocol', 'OpenBridge version 1'],
-          ['Both slots', 'On'],
-          ['Network ID', val(values.id)],
-          ['Passphrase', val(values.password)],
-          ['Target address', val(values.host)],
-          ['Target port', val(values.port)],
-          ['Listen address', val(values.ip)],
-          ['Listen port', val(values.peerPort)],
+          [t('text.protocol'), t('text.openbridgeVersion1')],
+          [t('text.bothSlots'), t('text.on')],
+          [t('text.networkId'), val(values.id)],
+          [t('text.passphrase'), val(values.password)],
+          [t('text.targetAddress'), val(values.host)],
+          [t('text.targetPort'), val(values.port)],
+          [t('text.listenAddress'), val(values.ip)],
+          [t('text.listenPort'), val(values.peerPort)],
         ]"
       />
     </template>
