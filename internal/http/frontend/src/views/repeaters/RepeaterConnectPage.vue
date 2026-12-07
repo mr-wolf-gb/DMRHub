@@ -65,7 +65,7 @@
                 class="rounded-md border bg-muted px-2.5 py-1 font-mono text-xl font-semibold tracking-[0.04em] break-all"
                 data-test="secret"
               >{{ secret }}</span>
-              <CopyButton :text="secret" :label="`Copy ${secretWord}`" />
+              <CopyButton :text="secret" :label="t('text.copySomething', { p1: secretWord })" />
             </div>
             <div v-else class="details-v justify-between">
               <span class="text-muted-foreground" data-test="secret-hidden">{{ t('text.hidden') }}</span>
@@ -223,7 +223,7 @@ export default {
     TabsTrigger,
   },
   head: {
-    title: 'Connect',
+    title: tr('text.connect'),
   },
   data() {
     return {
@@ -271,7 +271,7 @@ export default {
       return this.kind ? secretName(this.kind) : 'password';
     },
     secretLabel(): string {
-      return this.kind === 'ipsc' ? tr('text.authKey') : 'Password';
+      return this.kind === 'ipsc' ? tr('text.authKey') : tr('text.password');
     },
     tabs(): ClientTab[] {
       return this.kind ? clientTabs(this.kind) : [];
@@ -286,7 +286,7 @@ export default {
     details(): { label: string; value: string }[] {
       return [
         { label: tr('text.serverAddress'), value: this.host },
-        { label: 'Port', value: String(this.port) },
+        { label: tr('text.port'), value: String(this.port) },
         { label: this.kind === 'hotspot' ? tr('text.hotspotId') : tr('text.repeaterId'), value: String(this.repeater?.id ?? '') },
       ];
     },
@@ -304,14 +304,20 @@ export default {
       };
     },
     title(): string {
-      const name = `${this.kind === 'hotspot' ? 'Hotspot' : 'Repeater'} ${this.repeater?.id}`;
-      return this.firstVisit && !this.rotatedAt ? `${name} is enrolled` : `${name}: connect`;
+      const name = `${this.kind === 'hotspot' ? tr('text.hotspot') : tr('text.repeater')} ${this.repeater?.id}`;
+      return this.firstVisit && !this.rotatedAt
+        ? tr('text.repeaterIsEnrolled', { p1: name })
+        : tr('text.connectTitle', { p1: name });
     },
     lead(): string {
-      const owner = this.repeater?.owner?.id ? `Owner ${this.repeater.owner.callsign} (${this.repeater.owner.id}). ` : '';
+      const owner = this.repeater?.owner?.id
+        ? tr('text.ownerWithCallsignAndId', { p1: this.repeater.owner.callsign, p2: this.repeater.owner.id })
+        : '';
       if (this.firstVisit) {
-        const where = this.kind === 'ipsc' ? tr('text.cpsOfTheRepeater') : `program that runs your ${this.noun}`;
-        return `${owner}Put the values below in the ${where}.`;
+        const where = this.kind === 'ipsc'
+          ? tr('text.cpsOfTheRepeater')
+          : tr('text.programThatRunsYour', { p1: this.noun });
+        return `${owner}${tr('text.putTheValuesBelowInThe', { p1: where })}`;
       }
       return owner.trim();
     },
@@ -325,10 +331,14 @@ export default {
     liveText(): string {
       if (this.connected) {
         const s = Math.max(0, Math.round((this.now - this.lastPing) / 1000));
-        return `Connected now. Last ping ${s} ${s === 1 ? 'second' : 'seconds'} ago`;
+        return tr('text.connectedNowLastPing', { p1: s, p2: s === 1 ? tr('text.second') : tr('text.seconds') });
       }
-      if (this.rotatedAt) return `Waiting for a login with the new ${this.secretWord}`;
-      if (this.lastPing) return `Not connected. Last ping ${formatDistanceStrict(this.lastPing, this.now)} ago`;
+      if (this.rotatedAt) {
+        return this.kind === 'ipsc'
+          ? tr('text.waitingForALoginWithTheNewAuthKey')
+          : tr('text.waitingForALoginWithTheNewPassword');
+      }
+      if (this.lastPing) return tr('text.notConnectedLastPing', { p1: formatDistanceStrict(this.lastPing, this.now) });
       return tr('text.waitingForTheFirstLogin');
     },
     canRotate(): boolean {
@@ -374,7 +384,11 @@ export default {
         })
         .catch((err) => {
           console.error(err);
-          toast.error('Error', { description: errorText(err, `Could not rotate the ${this.secretWord}. Try again later.`) });
+          toast.error(tr('text.error'), {
+            description: errorText(err, tr('text.couldNotRotateThe', {
+              p1: this.kind === 'ipsc' ? tr('text.theAuthKey') : tr('text.thePassword'),
+            })),
+          });
         })
         .finally(() => {
           this.rotating = false;

@@ -42,6 +42,7 @@
 
 <script lang="ts">
 import { useI18n } from 'vue-i18n';
+import { translate as tr } from '@/lib/i18n';
 import CosysopInvites from '@/components/CosysopInvites.vue';
 import { RouterLink } from 'vue-router';
 import { Button as ShadButton } from '@/components/ui/button';
@@ -49,11 +50,6 @@ import LocalGroupTable from '@/components/LocalGroupTable.vue';
 import RepeaterTable from '@/components/RepeaterTable.vue';
 import SegmentPicker from '@/components/SegmentPicker.vue';
 import { useUserStore } from '@/store';
-
-const VIEWS = [
-  { value: 'mine', label: 'My repeaters' },
-  { value: 'local', label: 'Local groups' },
-];
 
 export default {
   setup: () => ({ t: useI18n().t }),
@@ -66,12 +62,18 @@ export default {
     ShadButton,
   },
   head: {
-    title: 'Repeaters',
+    title: tr('text.repeaters'),
   },
   data: function() {
-    return { views: VIEWS, reload: 0 };
+    return { reload: 0 };
   },
   computed: {
+    views(): { value: string; label: string }[] {
+      return [
+        { value: 'mine', label: this.t('text.myRepeaters') },
+        { value: 'local', label: this.t('text.localGroups') },
+      ];
+    },
     view(): string {
       return this.$route.query.view === 'local' ? 'local' : 'mine';
     },

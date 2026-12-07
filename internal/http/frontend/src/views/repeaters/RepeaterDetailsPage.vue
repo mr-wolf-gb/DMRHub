@@ -52,13 +52,13 @@
         <CardHeader>
           <div class="flex items-center justify-between">
             <div>
-              <CardTitle>{{ repeater.callsign || 'Repeater' }} — {{ repeater.id }}</CardTitle>
+              <CardTitle>{{ repeater.callsign || t('text.repeater') }} — {{ repeater.id }}</CardTitle>
               <CardDescription v-if="repeater.description">{{ repeater.description }}</CardDescription>
             </div>
             <div class="flex items-center gap-2">
               <span class="inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-medium"
                 :class="isOnline ? 'bg-green-500/10 text-green-500' : 'bg-muted text-muted-foreground'">
-                {{ isOnline ? 'Online' : 'Offline' }}
+                {{ isOnline ? t('text.onlineStatus') : t('text.offlineStatus') }}
               </span>
               <span class="inline-flex items-center rounded-md bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
                 {{ protocol || (repeater.type || 'mmdvm').toUpperCase() }}
@@ -104,7 +104,7 @@
 
       <ShadDialog :open="resetOpen" @update:open="resetOpen = $event">
         <DialogContent data-test="reset-dialog">
-          <DialogTitle>Reset the connection of {{ repeater.callsign || 'Repeater' }} — {{ repeater.id }}?</DialogTitle>
+          <DialogTitle>{{ t('text.resetConnectionOf', { p1: repeater.callsign || t('text.repeater'), p2: repeater.id }) }}</DialogTitle>
           <DialogDescription>{{ resetDescription }}</DialogDescription>
           <p v-if="resetMessage" class="text-sm text-destructive" data-test="reset-message">{{ resetMessage }}</p>
           <div class="flex flex-wrap justify-end gap-2">
@@ -178,17 +178,17 @@
       <ShadDialog :open="authKeyOpen" @update:open="authKeyOpen = $event">
         <DialogContent data-test="auth-key-dialog">
           <DialogTitle>
-            {{ authKeyMode === 'generate' ? 'Generate a new authentication key?' : 'Replace the authentication key?' }}
+            {{ authKeyMode === 'generate' ? t('text.generateANewAuthenticationKey') : t('text.replaceTheAuthenticationKey') }}
           </DialogTitle>
           <DialogDescription>
             {{ authKeyMode === 'generate'
-              ? 'DMRHub makes a new random key. The previous key stops working at once, so update the repeater too.'
-              : 'The key you entered replaces the stored key. The previous key stops working at once.' }}
+              ? t('text.generateKeyDescription')
+              : t('text.replaceKeyDescription') }}
           </DialogDescription>
           <div class="flex flex-wrap justify-end gap-2">
             <ShadButton variant="outline" type="button" data-test="auth-key-cancel" @click="authKeyOpen = false">{{ t('text.cancel') }}</ShadButton>
             <ShadButton type="button" :disabled="authKeySaving" data-test="auth-key-confirm" @click="applyAuthKey">
-              {{ authKeyMode === 'generate' ? 'Generate key' : 'Replace key' }}
+              {{ authKeyMode === 'generate' ? t('text.generateKey') : t('text.replaceKey') }}
             </ShadButton>
           </div>
         </DialogContent>
@@ -219,7 +219,7 @@
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem v-for="opt in codecOptions" :key="opt.value" :value="opt.value">
-                      {{ opt.label }}
+                      {{ opt.value === 'auto' ? t('text.automatic') : opt.label }}
                     </SelectItem>
                   </SelectContent>
                 </ShadSelect>
@@ -467,8 +467,8 @@
             :columns="columns"
             :data="lastheard"
             :loading="lastheardLoading"
-            :loading-text="'Loading...'"
-            :empty-text="'No transmissions match these types'"
+            :loading-text="t('text.loading')"
+            :empty-text="t('text.noTransmissionsMatchTheseTypes')"
             :manual-pagination="true"
             :page-index="page - 1"
             :page-size="rows"
@@ -936,7 +936,7 @@ export default {
           if (this.repeater) {
             this.repeater = { ...this.repeater, ...body };
           }
-          this.codecMessage = 'Saved.';
+          this.codecMessage = tr('text.saved');
         })
         .catch((err) => {
           console.error(err);

@@ -7,6 +7,53 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-07 23:05 UTC — A6 — I18N-003 (repeater pages)
+
+**Summary**
+
+Localized the remaining repeater-page literals: connection status, reset and
+auth-key dialogs, last-heard table states, codec labels, the connect page
+title/lead/live status and rotation error, local-group labels, and filter/toast
+text. The connect page now builds its sentences from catalog keys with named
+parameters instead of string concatenation.
+
+- Added 32 `text.*` keys to both catalogs (902 each, in step).
+- English values preserve the previous copy, so English-asserting tests pass.
+
+**Files**
+
+- `src/views/repeaters/RepeaterDetailsPage.vue`, `RepeaterConnectPage.vue`
+- `src/views/repeaters/RepeatersPage.vue`, `LocalGroupPage.vue`, `NewRepeaterPage.vue`
+- `src/lib/i18n/locales/{en,fr}.json`
+- `PROJECT_STATUS.md`, `IMPLEMENTATION_PLAN.md`
+
+**Tests executed**
+
+- `npm run test:unit` — 748/748 pass across 88 files
+- `npm run lint` — clean
+- `npm run build:tsc` — clean
+- `npm run build` — pass
+- `git diff --check` — clean
+
+**Known limitations**
+
+- Setup menus and a few setup/script literals remain English, so I18N-003 stays
+  `PARTIALLY_IMPLEMENTED`.
+- No browser visual review of the French repeater pages.
+- Module-level document titles (`tr(...)` at import) do not update on a live
+  language switch; they are correct after reload.
+
+**Remaining work**
+
+- Finish setup menus and the remaining setup/script literals, then run the
+  completeness and spot review for I18N-003.
+
+**Commit hash**
+
+Pending.
+
+---
+
 ## 2026-12-07 21:58 UTC — A6 — I18N-003 (enroll prose and step tables)
 
 **Summary**
@@ -55,7 +102,7 @@ keyed. The three software names that must match the client application
 
 **Commit hash**
 
-Pending (this entry is committed with the translation).
+`ee75d981`.
 
 ---
 

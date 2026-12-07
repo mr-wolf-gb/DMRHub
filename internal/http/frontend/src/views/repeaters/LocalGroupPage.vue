@@ -33,7 +33,7 @@
     <template v-else-if="loaded">
       <Card data-test="group-card">
         <CardHeader>
-          <CardTitle>{{ isNew ? 'New local group' : group?.name }}</CardTitle>
+          <CardTitle>{{ isNew ? t('text.newLocalGroup') : group?.name }}</CardTitle>
           <CardDescription>
             {{ t('text.aCallToTgTalkgroupOnOneOf', { p1: talkgroup || '…' }) }}
           </CardDescription>
@@ -62,7 +62,7 @@
           </div>
           <div v-if="canManage" class="flex flex-wrap items-center gap-3">
             <ShadButton type="button" :disabled="busy" data-test="group-save" @click="save">
-              {{ isNew ? 'Make group' : 'Save' }}
+              {{ isNew ? t('text.makeGroup') : t('text.save') }}
             </ShadButton>
             <span v-if="message" class="text-sm" :class="failed ? 'text-destructive' : 'text-muted-foreground'" data-test="group-message">{{ message }}</span>
           </div>
@@ -91,14 +91,14 @@
                 </TableRow>
                 <TableRow v-for="r in group.repeaters" :key="r.id" :data-test="`member-${r.id}`">
                   <TableCell>{{ r.callsign ? `${r.callsign} — ${r.id}` : r.id }}</TableCell>
-                  <TableCell>{{ r.mine ? 'You' : r.owner.callsign }}</TableCell>
+                  <TableCell>{{ r.mine ? t('text.you') : r.owner.callsign }}</TableCell>
                   <TableCell>
                     <ShadSelect
                       :model-value="String(r.slot)"
                       :disabled="!canManage && !r.mine"
                       @update:model-value="(v) => setSlot(r.id, Number(v) as 1 | 2)"
                     >
-                      <SelectTrigger class="h-8 w-20" :aria-label="`Slot of ${r.id}`" :data-test="`slot-${r.id}`">
+                      <SelectTrigger class="h-8 w-20" :aria-label="t('text.slotOfRepeater', { p1: r.id })" :data-test="`slot-${r.id}`">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -219,7 +219,7 @@ export default {
     TableRow,
   },
   head: {
-    title: 'Local group',
+    title: tr('text.localGroup'),
   },
   data: function() {
     return {
@@ -304,7 +304,7 @@ export default {
           return;
         }
         this.show(await saveLocalGroup(this.group!.id, this.name, this.talkgroup));
-        this.message = 'Saved';
+        this.message = tr('text.saved');
       }, tr('text.couldNotSaveTheGroup'));
     },
     add() {

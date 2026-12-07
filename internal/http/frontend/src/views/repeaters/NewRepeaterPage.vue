@@ -242,7 +242,7 @@ export default {
         .then((res) => {
           if (!res.data) {
             this.$toast.add({
-              summary: 'Error',
+              summary: tr('text.error'),
               severity: 'error',
               detail: `Error registering repeater`,
               life: 3000,
@@ -256,14 +256,14 @@ export default {
           console.error(err);
           if (err.response && err.response.data && err.response.data.error) {
             this.$toast.add({
-              summary: 'Error',
+              summary: tr('text.error'),
               severity: 'error',
               detail: err.response.data.error,
               life: 3000,
             });
           } else {
             this.$toast.add({
-              summary: 'Error',
+              summary: tr('text.error'),
               severity: 'error',
               detail: tr('text.errorCreatingRepeater'),
               life: 3000,
