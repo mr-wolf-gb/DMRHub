@@ -21,11 +21,11 @@
 
 <template>
   <div class="flex flex-col gap-4">
-    <h1>Settings</h1>
+    <h1>{{ t('settings.title') }}</h1>
 
     <Card v-if="state === 'anon'" data-test="settings-anon">
       <CardHeader>
-        <CardTitle>Log in to change your settings</CardTitle>
+        <CardTitle>{{ t('settings.anonTitle') }}</CardTitle>
       </CardHeader>
     </Card>
 
@@ -42,15 +42,15 @@
 
       <Card v-if="!mustChange" data-test="sms-storage-card">
         <CardHeader>
-          <CardTitle>SMS Storage</CardTitle>
-          <CardDescription>Show the text messages sent to and from your radio IDs on the Messages page.</CardDescription>
+          <CardTitle>{{ t('settings.sms.storageTitle') }}</CardTitle>
+          <CardDescription>{{ t('settings.sms.storageDescription') }}</CardDescription>
         </CardHeader>
         <CardContent class="flex flex-col gap-4">
           <div class="flex items-start justify-between gap-4">
             <div class="flex flex-col gap-1">
-              <span id="sms-storage-label" class="font-medium">SMS Storage</span>
+              <span id="sms-storage-label" class="font-medium">{{ t('settings.sms.label') }}</span>
               <p class="text-sm" :class="smsStorage ? '' : 'text-muted-foreground'" data-test="sms-status">
-                {{ smsStorage ? 'On.' : 'Off.' }}
+                {{ smsStorage ? t('settings.sms.on') : t('settings.sms.off') }}
               </p>
             </div>
             <Switch
@@ -67,19 +67,19 @@
             class="flex flex-col gap-2 rounded-lg border border-yellow-500/50 bg-yellow-500/10 px-4 py-3 text-sm"
             data-test="sms-confirm-off"
           >
-            <b class="font-semibold">Turn off SMS Storage?</b>
-            <p>Your inbox and outbox will be empty.</p>
+            <b class="font-semibold">{{ t('settings.sms.confirmTitle') }}</b>
+            <p>{{ t('settings.sms.confirmBody') }}</p>
             <div class="flex flex-wrap gap-2">
               <ShadButton variant="destructive" size="sm" type="button" :disabled="saving" @click="turnOff">
-                Turn off
+                {{ t('settings.sms.turnOff') }}
               </ShadButton>
-              <ShadButton variant="outline" size="sm" type="button" @click="confirmOff = false">Cancel</ShadButton>
+              <ShadButton variant="outline" size="sm" type="button" @click="confirmOff = false">{{ t('common.cancel') }}</ShadButton>
             </div>
           </div>
-          <p v-if="justEnabled" class="text-sm text-green-600 dark:text-green-500">SMS Storage is on.</p>
+          <p v-if="justEnabled" class="text-sm text-green-600 dark:text-green-500">{{ t('settings.sms.justEnabled') }}</p>
           <p v-if="smsError" class="text-sm text-destructive">{{ smsError }}</p>
           <p class="max-w-[70ch] border-l-[3px] border-border py-1 pl-3.5 text-sm" data-test="sms-privacy">
-            {{ privacyText }}
+            {{ t('settings.sms.privacy') }}
           </p>
         </CardContent>
       </Card>
@@ -89,20 +89,19 @@
 
       <Card v-if="!mustChange" data-test="radio-ids-card">
         <CardHeader>
-          <CardTitle>Radio IDs</CardTitle>
+          <CardTitle>{{ t('settings.radioIds.title') }}</CardTitle>
           <CardDescription>
-            The radio IDs you own. Your messages page shows messages to and from these IDs. Each added ID must be
-            registered to your callsign on RadioID.net.
+            {{ t('settings.radioIds.description') }}
           </CardDescription>
         </CardHeader>
         <CardContent class="flex flex-col gap-4">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Radio ID</TableHead>
-                <TableHead>Callsign</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead><span class="sr-only">Actions</span></TableHead>
+                <TableHead>{{ t('settings.radioIds.id') }}</TableHead>
+                <TableHead>{{ t('settings.radioIds.callsign') }}</TableHead>
+                <TableHead>{{ t('settings.radioIds.status') }}</TableHead>
+                <TableHead><span class="sr-only">{{ t('settings.radioIds.actions') }}</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -110,16 +109,16 @@
                 <TableCell class="font-bold tabular-nums">{{ rid.id }}</TableCell>
                 <TableCell>{{ rid.callsign }}</TableCell>
                 <TableCell>
-                  <span v-if="rid.account" :class="badgeClass('info')">Account ID</span>
+                  <span v-if="rid.account" :class="badgeClass('info')">{{ t('settings.radioIds.accountId') }}</span>
                   <template v-else>
-                    <span :class="badgeClass('ok')">Verified</span>
+                    <span :class="badgeClass('ok')">{{ t('settings.radioIds.verified') }}</span>
                     <span v-if="rid.verified_at" class="ml-1 text-xs text-muted-foreground">
                       {{ shortDate(rid.verified_at) }}
                     </span>
                   </template>
                 </TableCell>
                 <TableCell>
-                  <span v-if="rid.account" class="text-xs text-muted-foreground">Cannot remove</span>
+                  <span v-if="rid.account" class="text-xs text-muted-foreground">{{ t('settings.radioIds.cannotRemove') }}</span>
                   <ShadButton
                     v-else
                     variant="outline"
@@ -128,7 +127,7 @@
                     :disabled="saving"
                     @click="remove(rid.id)"
                   >
-                    Remove
+                    {{ t('settings.radioIds.remove') }}
                   </ShadButton>
                 </TableCell>
               </TableRow>
@@ -136,16 +135,16 @@
           </Table>
           <form class="flex flex-wrap items-end gap-2" data-test="add-radio-id" @submit.prevent="add">
             <div class="flex min-w-0 flex-[1_1_12rem] flex-col gap-1">
-              <label for="add-radio-id" class="text-sm">Add a radio ID</label>
+              <label for="add-radio-id" class="text-sm">{{ t('settings.radioIds.addLabel') }}</label>
               <ShadInput
                 id="add-radio-id"
                 v-model="newID"
                 inputmode="numeric"
                 autocomplete="off"
-                placeholder="7- or 8-digit DMR ID, for example 3002401"
+                :placeholder="t('settings.radioIds.addPlaceholder')"
               />
             </div>
-            <ShadButton type="submit" :disabled="saving">Add</ShadButton>
+            <ShadButton type="submit" :disabled="saving">{{ t('settings.radioIds.add') }}</ShadButton>
           </form>
           <p v-if="idError" class="text-sm text-destructive" data-test="radio-id-error">{{ idError }}</p>
           <p v-if="idOK" class="text-sm text-green-600 dark:text-green-500" data-test="radio-id-ok">{{ idOK }}</p>
@@ -165,10 +164,10 @@
 
     <Card v-else-if="state === 'error'">
       <CardHeader>
-        <CardTitle>Error</CardTitle>
+        <CardTitle>{{ t('common.error') }}</CardTitle>
       </CardHeader>
       <CardContent>
-        <p class="text-destructive">Could not load your settings.</p>
+        <p class="text-destructive">{{ t('settings.loadError') }}</p>
       </CardContent>
     </Card>
   </div>
@@ -177,6 +176,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useHead } from '@unhead/vue';
+import { useI18n } from 'vue-i18n';
 import { format } from 'date-fns';
 import { Button as ShadButton } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -206,11 +206,9 @@ import {
 import { getMe } from '@/services/password';
 import { useUserStore } from '@/store';
 
-useHead({ title: 'Settings' });
+const { t } = useI18n();
 
-const privacyText =
-  'When SMS Storage is on, the text messages sent to and from the radio IDs that you own appear on your ' +
-  'Messages page, up to the 250 newest in each box.';
+useHead({ title: t('settings.title') });
 
 const state = ref<'loading' | 'anon' | 'ready' | 'error'>('loading');
 const userID = ref(0);
@@ -281,7 +279,7 @@ const onSwitch = async (value: boolean) => {
     confirmOff.value = false;
     justEnabled.value = res.sms_storage;
   } catch (err) {
-    smsError.value = errorText(err, 'Could not turn on SMS Storage.');
+    smsError.value = errorText(err, t('settings.sms.errorOn'));
   } finally {
     saving.value = false;
   }
@@ -296,7 +294,7 @@ const turnOff = async () => {
     confirmOff.value = false;
     justEnabled.value = false;
   } catch (err) {
-    smsError.value = errorText(err, 'Could not turn off SMS Storage.');
+    smsError.value = errorText(err, t('settings.sms.errorOff'));
   } finally {
     saving.value = false;
   }
@@ -308,11 +306,11 @@ const add = async () => {
   const value = newID.value.trim();
   const id = Number(value);
   if (!/^\d{7,8}$/.test(value) || id < 1000000 || id > 16777215) {
-    idError.value = 'Enter a 7- or 8-digit DMR ID within the 24-bit range. Hotspot and repeater IDs go on the Repeaters page.';
+    idError.value = t('settings.radioIds.invalid');
     return;
   }
   if (radioIDs.value.some((rid) => rid.id === id)) {
-    idError.value = `${id} is already on your list.`;
+    idError.value = t('settings.radioIds.alreadyListed', { id });
     return;
   }
   saving.value = true;
@@ -320,9 +318,9 @@ const add = async () => {
     const rid = await addRadioID(id);
     radioIDs.value = [...radioIDs.value, rid];
     newID.value = '';
-    idOK.value = `Added ${id}.`;
+    idOK.value = t('settings.radioIds.added', { id });
   } catch (err) {
-    idError.value = errorText(err, `Could not add ${id}.`);
+    idError.value = errorText(err, t('settings.radioIds.addError', { id }));
   } finally {
     saving.value = false;
   }
@@ -335,9 +333,9 @@ const remove = async (id: number) => {
   try {
     await removeRadioID(id);
     radioIDs.value = radioIDs.value.filter((rid) => rid.id !== id);
-    idOK.value = `Removed ${id}.`;
+    idOK.value = t('settings.radioIds.removed', { id });
   } catch (err) {
-    idError.value = errorText(err, `Could not remove ${id}.`);
+    idError.value = errorText(err, t('settings.radioIds.removeError', { id }));
   } finally {
     saving.value = false;
   }

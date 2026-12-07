@@ -43,6 +43,14 @@
       "version": "Version {version}"
     }
   },
+  "common": {
+    "error": "Erreur",
+    "success": "Succès",
+    "unknownError": "Une erreur inconnue s'est produite",
+    "cancel": "Annuler",
+    "remove": "Retirer",
+    "add": "Ajouter"
+  },
   "auth": {
     "login": {
       "title": "Connexion",
@@ -54,6 +62,106 @@
       "forgotPassword": "Mot de passe oublié ?",
       "errorTitle": "Erreur",
       "errorGeneric": "Erreur lors de la connexion"
+    },
+    "register": {
+      "title": "Inscription",
+      "closed": "Les inscriptions sont fermées.",
+      "inviteOnly": "L'inscription nécessite une invitation."
+    },
+    "registrationCard": {
+      "title": "Créer un compte",
+      "dmrId": "ID DMR",
+      "username": "Nom d'utilisateur",
+      "callsign": "Indicatif",
+      "emailOptional": "Courriel (facultatif)",
+      "emailHelp": "DMRHub envoie un lien de confirmation. Les liens de réinitialisation ne sont envoyés qu'à une adresse confirmée.",
+      "noEmail": "Ce réseau ne peut pas envoyer de courriels. Pour réinitialiser un mot de passe oublié, contactez un administrateur.",
+      "password": "Mot de passe",
+      "confirmPassword": "Confirmer le mot de passe",
+      "submit": "Créer le compte",
+      "dmrIdNumber": "L'ID DMR doit être un nombre",
+      "passwordMismatch": "Les mots de passe ne correspondent pas"
+    },
+    "forgot": {
+      "title": "Mot de passe oublié ?",
+      "description": "DMRHub vous envoie par courriel un lien pour en choisir un nouveau.",
+      "username": "Nom d'utilisateur ou indicatif",
+      "submit": "M'envoyer un lien",
+      "sent": "Si ce compte possède une adresse de courriel, un lien est en route. Il est valable 1 heure.",
+      "error": "Impossible de demander un lien."
+    },
+    "reset": {
+      "title": "Choisir un nouveau mot de passe",
+      "descriptionFor": "Pour {callsign}.",
+      "newPassword": "Nouveau mot de passe",
+      "confirmPassword": "Confirmer le nouveau mot de passe",
+      "submit": "Définir le mot de passe",
+      "done": "Votre mot de passe est défini. Connectez-vous dès maintenant.",
+      "badLink": "Ce lien ne fonctionne pas. Il a plus d'une heure ou a déjà été utilisé. Demandez-en un nouveau.",
+      "enterPassword": "Saisissez un nouveau mot de passe.",
+      "mismatch": "Les nouveaux mots de passe ne correspondent pas.",
+      "error": "Impossible de définir votre mot de passe."
+    },
+    "verify": {
+      "title": "Confirmer votre adresse de courriel",
+      "checking": "Vérification du lien.",
+      "goToSettings": "Aller aux paramètres",
+      "badLink": "Ce lien ne fonctionne pas. Il a plus de 24 heures, a déjà été utilisé ou concerne une ancienne adresse."
+    },
+    "oauth": {
+      "title": "Autoriser l'accès",
+      "question": "Autoriser cette application à utiliser votre compte DMRHub ?",
+      "signedInAs": "Connecté en tant que {account}",
+      "willBeAble": "L'application pourra :",
+      "cannot": "Elle ne peut pas modifier votre mot de passe ni votre compte et n'obtient jamais les droits d'administration. Vous pouvez la retirer à tout moment dans les paramètres.",
+      "deny": "Refuser",
+      "allow": "Autoriser",
+      "allowed": "Retour vers {origin}.",
+      "denied": "Vous n'avez pas autorisé l'accès. Retour vers {origin}.",
+      "invalidTitle": "Cette application a envoyé une demande que DMRHub ne peut pas accepter.",
+      "invalidBody": "Revenez à l'application et réessayez, ou demandez de l'aide à son auteur.",
+      "backToApp": "Revenir à l'application",
+      "error": "Impossible d'envoyer votre réponse. Réessayez."
+    }
+  },
+  "settings": {
+    "title": "Paramètres",
+    "anonTitle": "Connectez-vous pour modifier vos paramètres",
+    "loadError": "Impossible de charger vos paramètres.",
+    "sms": {
+      "storageTitle": "Stockage des SMS",
+      "storageDescription": "Afficher les messages texte envoyés à vos ID radio et reçus de ceux-ci sur la page Messages.",
+      "label": "Stockage des SMS",
+      "on": "Activé.",
+      "off": "Désactivé.",
+      "confirmTitle": "Désactiver le stockage des SMS ?",
+      "confirmBody": "Votre boîte de réception et votre boîte d'envoi seront vides.",
+      "turnOff": "Désactiver",
+      "justEnabled": "Le stockage des SMS est activé.",
+      "errorOn": "Impossible d'activer le stockage des SMS.",
+      "errorOff": "Impossible de désactiver le stockage des SMS.",
+      "privacy": "Lorsque le stockage des SMS est activé, les messages texte envoyés à vos ID radio et reçus de ceux-ci apparaissent sur votre page Messages, jusqu'aux 250 plus récents dans chaque boîte."
+    },
+    "radioIds": {
+      "title": "ID radio",
+      "description": "Les ID radio que vous possédez. Votre page Messages affiche les messages vers et depuis ces ID. Chaque ID ajouté doit être enregistré à votre indicatif sur RadioID.net.",
+      "id": "ID radio",
+      "callsign": "Indicatif",
+      "status": "Statut",
+      "actions": "Actions",
+      "accountId": "ID du compte",
+      "verified": "Vérifié",
+      "cannotRemove": "Suppression impossible",
+      "remove": "Retirer",
+      "addLabel": "Ajouter un ID radio",
+      "addPlaceholder": "ID DMR à 7 ou 8 chiffres, par exemple 3002401",
+      "add": "Ajouter",
+      "invalid": "Saisissez un ID DMR à 7 ou 8 chiffres dans la plage 24 bits. Les ID de hotspot et de répéteur se gèrent sur la page Répéteurs.",
+      "alreadyListed": "{id} figure déjà dans votre liste.",
+      "added": "{id} ajouté.",
+      "removed": "{id} retiré.",
+      "addError": "Impossible d'ajouter {id}.",
+      "removeError": "Impossible de retirer {id}."
     }
   }
 }

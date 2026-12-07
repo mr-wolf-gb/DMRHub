@@ -22,14 +22,14 @@
 <template>
   <div>
     <p v-if="settingsStore.registration === 'closed'" class="text-center text-muted-foreground" data-test="register-closed">
-      Registration is closed.
+      {{ t('auth.register.closed') }}
     </p>
     <p
       v-else-if="settingsStore.registration === 'invite' && !invite"
       class="text-center text-muted-foreground"
       data-test="register-invite-only"
     >
-      Registration needs an invite.
+      {{ t('auth.register.inviteOnly') }}
     </p>
     <UserRegistrationCard
       v-else
@@ -43,14 +43,16 @@
 import UserRegistrationCard from '@/components/UserRegistrationCard.vue';
 import API from '@/services/API';
 import { useSettingsStore } from '@/store';
+import { useI18n } from 'vue-i18n';
 
 export default {
   components: {
     UserRegistrationCard,
   },
-  head: {
-    title: 'Register',
+  head() {
+    return { title: this.t('auth.register.title') };
   },
+  setup: () => ({ t: useI18n().t }),
   created() {
     void this.settingsStore.fetchConfig();
   },
@@ -67,7 +69,7 @@ export default {
         .then((res) => {
           this.$toast.add({
             severity: 'success',
-            summary: 'Success',
+            summary: this.t('common.success'),
             detail: res.data.message,
             life: 3000,
           });
@@ -80,15 +82,15 @@ export default {
           if (err.response && err.response.data && err.response.data.error) {
             this.$toast.add({
               severity: 'error',
-              summary: 'Error',
+              summary: this.t('common.error'),
               detail: err.response.data.error,
               life: 3000,
             });
           } else {
             this.$toast.add({
               severity: 'error',
-              summary: 'Error',
-              detail: 'An unknown error occurred',
+              summary: this.t('common.error'),
+              detail: this.t('common.unknownError'),
               life: 3000,
             });
           }

@@ -43,6 +43,14 @@
       "version": "Version {version}"
     }
   },
+  "common": {
+    "error": "Error",
+    "success": "Success",
+    "unknownError": "An unknown error occurred",
+    "cancel": "Cancel",
+    "remove": "Remove",
+    "add": "Add"
+  },
   "auth": {
     "login": {
       "title": "Log in",
@@ -54,6 +62,106 @@
       "forgotPassword": "Forgot your password?",
       "errorTitle": "Error",
       "errorGeneric": "Error logging in"
+    },
+    "register": {
+      "title": "Register",
+      "closed": "Registration is closed.",
+      "inviteOnly": "Registration needs an invite."
+    },
+    "registrationCard": {
+      "title": "Register User",
+      "dmrId": "DMR ID",
+      "username": "Username",
+      "callsign": "Callsign",
+      "emailOptional": "Email (optional)",
+      "emailHelp": "DMRHub sends a link to confirm it. Password reset links go only to a confirmed address.",
+      "noEmail": "This network cannot send email. To reset a forgotten password, ask an admin.",
+      "password": "Password",
+      "confirmPassword": "Confirm Password",
+      "submit": "Create User",
+      "dmrIdNumber": "DMR ID must be a number",
+      "passwordMismatch": "Passwords do not match"
+    },
+    "forgot": {
+      "title": "Forgot your password?",
+      "description": "DMRHub emails you a link to choose a new one.",
+      "username": "Username or callsign",
+      "submit": "Email me a link",
+      "sent": "If that account has an email address, a link is on its way. It works for 1 hour.",
+      "error": "Could not ask for a link."
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "descriptionFor": "For {callsign}.",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm new password",
+      "submit": "Set password",
+      "done": "Your password is set. Log in with it now.",
+      "badLink": "This link does not work. It is older than 1 hour or was used already. Ask for a new one.",
+      "enterPassword": "Enter a new password.",
+      "mismatch": "The new passwords do not match.",
+      "error": "Could not set your password."
+    },
+    "verify": {
+      "title": "Confirm your email address",
+      "checking": "Checking the link.",
+      "goToSettings": "Go to Settings",
+      "badLink": "This link does not work. It is older than 24 hours, was used already, or is for an older address."
+    },
+    "oauth": {
+      "title": "Allow access",
+      "question": "Allow this app to use your DMRHub account?",
+      "signedInAs": "Signed in as {account}",
+      "willBeAble": "The app will be able to:",
+      "cannot": "It cannot change your password or account, and it never gets admin access. You can remove it at any time in Settings.",
+      "deny": "Don't allow",
+      "allow": "Allow",
+      "allowed": "Taking you back to {origin}.",
+      "denied": "You did not allow access. Taking you back to {origin}.",
+      "invalidTitle": "This app sent a request that DMRHub cannot accept.",
+      "invalidBody": "Go back to the app and try again, or ask its author for help.",
+      "backToApp": "Go back to the app",
+      "error": "Could not send your answer. Try again."
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "anonTitle": "Log in to change your settings",
+    "loadError": "Could not load your settings.",
+    "sms": {
+      "storageTitle": "SMS Storage",
+      "storageDescription": "Show the text messages sent to and from your radio IDs on the Messages page.",
+      "label": "SMS Storage",
+      "on": "On.",
+      "off": "Off.",
+      "confirmTitle": "Turn off SMS Storage?",
+      "confirmBody": "Your inbox and outbox will be empty.",
+      "turnOff": "Turn off",
+      "justEnabled": "SMS Storage is on.",
+      "errorOn": "Could not turn on SMS Storage.",
+      "errorOff": "Could not turn off SMS Storage.",
+      "privacy": "When SMS Storage is on, the text messages sent to and from the radio IDs that you own appear on your Messages page, up to the 250 newest in each box."
+    },
+    "radioIds": {
+      "title": "Radio IDs",
+      "description": "The radio IDs you own. Your messages page shows messages to and from these IDs. Each added ID must be registered to your callsign on RadioID.net.",
+      "id": "Radio ID",
+      "callsign": "Callsign",
+      "status": "Status",
+      "actions": "Actions",
+      "accountId": "Account ID",
+      "verified": "Verified",
+      "cannotRemove": "Cannot remove",
+      "remove": "Remove",
+      "addLabel": "Add a radio ID",
+      "addPlaceholder": "7- or 8-digit DMR ID, for example 3002401",
+      "add": "Add",
+      "invalid": "Enter a 7- or 8-digit DMR ID within the 24-bit range. Hotspot and repeater IDs go on the Repeaters page.",
+      "alreadyListed": "{id} is already on your list.",
+      "added": "Added {id}.",
+      "removed": "Removed {id}.",
+      "addError": "Could not add {id}.",
+      "removeError": "Could not remove {id}."
     }
   }
 }

@@ -22,20 +22,20 @@
 <template>
   <Card class="mx-auto w-full max-w-[26rem]" data-test="forgot-password-card">
     <CardHeader>
-      <CardTitle>Forgot your password?</CardTitle>
-      <CardDescription>DMRHub emails you a link to choose a new one.</CardDescription>
+      <CardTitle>{{ t('auth.forgot.title') }}</CardTitle>
+      <CardDescription>{{ t('auth.forgot.description') }}</CardDescription>
     </CardHeader>
     <CardContent>
       <form class="flex flex-col gap-4" novalidate @submit.prevent="submit">
         <div class="flex min-w-0 flex-col gap-1">
-          <label for="forgot-user" class="text-sm">Username or callsign</label>
+          <label for="forgot-user" class="text-sm">{{ t('auth.forgot.username') }}</label>
           <ShadInput id="forgot-user" v-model="user" autocomplete="username" />
         </div>
         <div class="flex flex-wrap gap-2">
-          <ShadButton type="submit" :disabled="sending">Email me a link</ShadButton>
+          <ShadButton type="submit" :disabled="sending">{{ t('auth.forgot.submit') }}</ShadButton>
         </div>
         <p v-if="sent" class="text-sm text-green-600 dark:text-green-500" data-test="forgot-sent">
-          If that account has an email address, a link is on its way. It works for 1 hour.
+          {{ t('auth.forgot.sent') }}
         </p>
       </form>
     </CardContent>
@@ -45,6 +45,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useHead } from '@unhead/vue';
+import { useI18n } from 'vue-i18n';
 import { Button as ShadButton } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input as ShadInput } from '@/components/ui/input';
@@ -52,7 +53,9 @@ import { toast } from '@/components/ui/toast';
 import { forgotPassword } from '@/services/password';
 import { errorText } from '@/services/settings';
 
-useHead({ title: 'Forgot your password?' });
+const { t } = useI18n();
+
+useHead({ title: t('auth.forgot.title') });
 
 const user = ref('');
 const sent = ref(false);
@@ -68,7 +71,7 @@ const submit = async () => {
     await forgotPassword(name);
     sent.value = true;
   } catch (err) {
-    toast.error('Error', { description: errorText(err, 'Could not ask for a link.') });
+    toast.error(t('common.error'), { description: errorText(err, t('auth.forgot.error')) });
   } finally {
     sending.value = false;
   }

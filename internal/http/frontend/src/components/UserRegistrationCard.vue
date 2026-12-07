@@ -23,10 +23,10 @@
   <form @submit.prevent="handleRegister(!v$.$invalid)">
     <Card>
       <CardHeader>
-        <CardTitle>{{ title }}</CardTitle>
+        <CardTitle>{{ title || t('auth.registrationCard.title') }}</CardTitle>
       </CardHeader>
       <CardContent>
-        <label class="field-label" for="dmr_id">DMR ID</label>
+        <label class="field-label" for="dmr_id">{{ t('auth.registrationCard.dmrId') }}</label>
         <ShadInput
           id="dmr_id"
           type="text"
@@ -35,7 +35,7 @@
         />
         <span v-if="v$.dmr_id.$error && submitted">
           <span v-for="(error, index) of v$.dmr_id.$errors" :key="index">
-            <small class="field-error">{{ error.$message.replace("Value", "DMR ID") }}</small>
+            <small class="field-error">{{ error.$message.replace("Value", t('auth.registrationCard.dmrId')) }}</small>
             <br />
           </span>
         </span>
@@ -46,12 +46,12 @@
               v$.dmr_id.$pending.$response
             "
             class="field-error"
-            >{{ v$.dmr_id.required.$message.replace("Value", "DMR ID") }}
+            >{{ v$.dmr_id.required.$message.replace("Value", t('auth.registrationCard.dmrId')) }}
             <br />
           </small>
         </span>
         <br />
-        <label class="field-label" for="username">Username</label>
+        <label class="field-label" for="username">{{ t('auth.registrationCard.username') }}</label>
         <ShadInput
           id="username"
           type="text"
@@ -60,7 +60,7 @@
         />
         <span v-if="v$.username.$error && submitted">
           <span v-for="(error, index) of v$.username.$errors" :key="index">
-            <small class="field-error">{{ error.$message.replace("Value", "Username") }}</small>
+            <small class="field-error">{{ error.$message.replace("Value", t('auth.registrationCard.username')) }}</small>
             <br />
           </span>
         </span>
@@ -71,12 +71,12 @@
               v$.username.$pending.$response
             "
             class="field-error"
-            >{{ v$.username.required.$message.replace("Value", "Username") }}
+            >{{ v$.username.required.$message.replace("Value", t('auth.registrationCard.username')) }}
             <br />
           </small>
         </span>
         <br />
-        <label class="field-label" for="callsign">Callsign</label>
+        <label class="field-label" for="callsign">{{ t('auth.registrationCard.callsign') }}</label>
         <ShadInput
           id="callsign"
           type="text"
@@ -85,7 +85,7 @@
         />
         <span v-if="v$.callsign.$error && submitted">
           <span v-for="(error, index) of v$.callsign.$errors" :key="index">
-            <small class="field-error">{{ error.$message.replace("Value", "Callsign") }}</small>
+            <small class="field-error">{{ error.$message.replace("Value", t('auth.registrationCard.callsign')) }}</small>
             <br />
           </span>
         </span>
@@ -96,22 +96,22 @@
               v$.callsign.$pending.$response
             "
             class="field-error"
-            >{{ v$.callsign.required.$message.replace("Value", "Callsign") }}
+            >{{ v$.callsign.required.$message.replace("Value", t('auth.registrationCard.callsign')) }}
             <br />
           </small>
         </span>
         <br />
         <template v-if="emailMode === 'ask'">
-          <label class="field-label" for="email">Email (optional)</label>
+          <label class="field-label" for="email">{{ t('auth.registrationCard.emailOptional') }}</label>
           <ShadInput id="email" type="email" autocomplete="email" v-model="email" />
-          <small class="field-help">DMRHub sends a link to confirm it. Password reset links go only to a confirmed address.</small>
+          <small class="field-help">{{ t('auth.registrationCard.emailHelp') }}</small>
           <br />
         </template>
         <p v-else-if="emailMode === 'off'" class="text-sm text-muted-foreground" data-test="no-email">
-          This network cannot send email. To reset a forgotten password, ask an admin.
+          {{ t('auth.registrationCard.noEmail') }}
         </p>
         <br v-if="emailMode === 'off'" />
-        <label class="field-label" for="password">Password</label>
+        <label class="field-label" for="password">{{ t('auth.registrationCard.password') }}</label>
         <ShadInput
           id="password"
           type="password"
@@ -120,7 +120,7 @@
         />
         <span v-if="v$.password.$error && submitted">
           <span v-for="(error, index) of v$.password.$errors" :key="index">
-            <small class="field-error">{{ error.$message.replace("Value", "Password") }}</small>
+            <small class="field-error">{{ error.$message.replace("Value", t('auth.registrationCard.password')) }}</small>
             <br />
           </span>
         </span>
@@ -131,12 +131,12 @@
               v$.password.$pending.$response
             "
             class="field-error"
-            >{{ v$.password.required.$message.replace("Value", "Password") }}
+            >{{ v$.password.required.$message.replace("Value", t('auth.registrationCard.password')) }}
             <br />
           </small>
         </span>
         <br />
-        <label class="field-label" for="confirmPassword">Confirm Password</label>
+        <label class="field-label" for="confirmPassword">{{ t('auth.registrationCard.confirmPassword') }}</label>
         <ShadInput
           id="confirmPassword"
           type="password"
@@ -148,7 +148,7 @@
             v-for="(error, index) of v$.confirmPassword.$errors"
             :key="index"
           >
-            <small class="field-error">{{ error.$message.replace("Value", "Confirm Password") }}</small>
+            <small class="field-error">{{ error.$message.replace("Value", t('auth.registrationCard.confirmPassword')) }}</small>
             <br />
           </span>
         </span>
@@ -159,14 +159,14 @@
               v$.confirmPassword.$pending.$response
             "
             class="field-error"
-            >{{ v$.confirmPassword.required.$message.replace("Value", "Confirm Password") }}
+            >{{ v$.confirmPassword.required.$message.replace("Value", t('auth.registrationCard.confirmPassword')) }}
             <br />
           </small>
         </span>
       </CardContent>
       <CardFooter>
         <div class="card-footer">
-          <ShadButton type="submit" variant="outline" size="sm">Create User</ShadButton>
+          <ShadButton type="submit" variant="outline" size="sm">{{ t('auth.registrationCard.submit') }}</ShadButton>
         </div>
       </CardFooter>
     </Card>
@@ -185,6 +185,7 @@ import {
 import { Input as ShadInput } from '@/components/ui/input';
 
 import { useVuelidate } from '@vuelidate/core';
+import { useI18n } from 'vue-i18n';
 import { required, sameAs, numeric } from '@vuelidate/validators';
 
 export default {
@@ -197,11 +198,11 @@ export default {
     CardTitle,
     ShadInput,
   },
-  setup: () => ({ v$: useVuelidate() }),
+  setup: () => ({ v$: useVuelidate(), t: useI18n().t }),
   props: {
     'title': {
       type: String,
-      default: 'Register User',
+      default: '',
     },
     'emailMode': {
       type: String,
@@ -252,8 +253,8 @@ export default {
       if (!numericID) {
         this.$toast.add({
           severity: 'error',
-          summary: 'Error',
-          detail: `DMR ID must be a number`,
+          summary: this.t('common.error'),
+          detail: this.t('auth.registrationCard.dmrIdNumber'),
           life: 3000,
         });
         return;
@@ -261,8 +262,8 @@ export default {
       if (this.confirmPassword != this.password) {
         this.$toast.add({
           severity: 'error',
-          summary: 'Error',
-          detail: `Passwords do not match`,
+          summary: this.t('common.error'),
+          detail: this.t('auth.registrationCard.passwordMismatch'),
           life: 3000,
         });
         return;

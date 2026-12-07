@@ -22,26 +22,26 @@
 <template>
   <Card class="mx-auto w-full max-w-[26rem]" data-test="reset-password-card">
     <CardHeader>
-      <CardTitle>Choose a new password</CardTitle>
-      <CardDescription v-if="callsign">For {{ callsign }}.</CardDescription>
+      <CardTitle>{{ t('auth.reset.title') }}</CardTitle>
+      <CardDescription v-if="callsign">{{ t('auth.reset.descriptionFor', { callsign }) }}</CardDescription>
     </CardHeader>
     <CardContent>
       <p v-if="state === 'bad'" class="text-sm text-destructive" data-test="reset-error">{{ error }}</p>
       <form v-else-if="state === 'ready'" class="flex flex-col gap-4" novalidate @submit.prevent="submit">
         <div class="flex min-w-0 flex-col gap-1">
-          <label for="reset-new" class="text-sm">New password</label>
+          <label for="reset-new" class="text-sm">{{ t('auth.reset.newPassword') }}</label>
           <ShadInput id="reset-new" v-model="next" type="password" autocomplete="new-password" />
         </div>
         <div class="flex min-w-0 flex-col gap-1">
-          <label for="reset-confirm" class="text-sm">Confirm new password</label>
+          <label for="reset-confirm" class="text-sm">{{ t('auth.reset.confirmPassword') }}</label>
           <ShadInput id="reset-confirm" v-model="confirm" type="password" autocomplete="new-password" />
         </div>
         <p v-if="error" class="text-sm text-destructive" data-test="reset-error">{{ error }}</p>
         <div class="flex flex-wrap gap-2">
-          <ShadButton type="submit" :disabled="saving || done">Set password</ShadButton>
+          <ShadButton type="submit" :disabled="saving || done">{{ t('auth.reset.submit') }}</ShadButton>
         </div>
         <p v-if="done" class="text-sm text-green-600 dark:text-green-500" data-test="reset-done">
-          Your password is set. Log in with it now.
+          {{ t('auth.reset.done') }}
         </p>
       </form>
     </CardContent>
@@ -51,15 +51,16 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useHead } from '@unhead/vue';
+import { useI18n } from 'vue-i18n';
 import { Button as ShadButton } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input as ShadInput } from '@/components/ui/input';
 import { checkResetLink, resetPassword } from '@/services/password';
 import { errorText } from '@/services/settings';
 
-useHead({ title: 'Choose a new password' });
+const { t } = useI18n();
 
-const badLink = 'This link does not work. It is older than 1 hour or was used already. Ask for a new one.';
+useHead({ title: t('auth.reset.title') });
 
 const state = ref<'loading' | 'ready' | 'bad'>('loading');
 const token = ref('');
@@ -74,7 +75,7 @@ onMounted(async () => {
   token.value = new URLSearchParams(window.location.hash.slice(1)).get('token') ?? '';
   window.history.replaceState(window.history.state, '', window.location.pathname);
   if (!token.value) {
-    error.value = badLink;
+    error.value = t('auth.reset.badLink');
     state.value = 'bad';
     return;
   }
@@ -82,7 +83,7 @@ onMounted(async () => {
     callsign.value = await checkResetLink(token.value);
     state.value = 'ready';
   } catch (err) {
-    error.value = errorText(err, badLink);
+    error.value = errorText(err, t('auth.reset.badLink'));
     state.value = 'bad';
   }
 });
@@ -90,11 +91,11 @@ onMounted(async () => {
 const submit = async () => {
   error.value = '';
   if (!next.value) {
-    error.value = 'Enter a new password.';
+    error.value = t('auth.reset.enterPassword');
     return;
   }
   if (next.value !== confirm.value) {
-    error.value = 'The new passwords do not match.';
+    error.value = t('auth.reset.mismatch');
     return;
   }
   saving.value = true;
@@ -104,7 +105,7 @@ const submit = async () => {
     confirm.value = '';
     done.value = true;
   } catch (err) {
-    error.value = errorText(err, 'Could not set your password.');
+    error.value = errorText(err, t('auth.reset.error'));
   } finally {
     saving.value = false;
   }

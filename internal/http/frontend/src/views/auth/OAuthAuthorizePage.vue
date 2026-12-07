@@ -23,12 +23,12 @@
   <div class="mx-auto flex w-full max-w-[34rem] flex-col gap-4">
     <Card v-if="state === 'ask' && request">
       <CardHeader>
-        <CardTitle>Allow this app to use your DMRHub account?</CardTitle>
+        <CardTitle>{{ t('auth.oauth.question') }}</CardTitle>
         <p class="font-mono text-[0.95rem] font-semibold break-all" data-test="oauth-origin">{{ request.origin }}</p>
-        <p class="text-sm text-muted-foreground">Signed in as {{ account }}</p>
+        <p class="text-sm text-muted-foreground">{{ t('auth.oauth.signedInAs', { account }) }}</p>
       </CardHeader>
       <CardContent class="flex flex-col gap-4">
-        <p class="text-sm">The app will be able to:</p>
+        <p class="text-sm">{{ t('auth.oauth.willBeAble') }}</p>
         <ul class="m-0 grid list-none gap-2.5 p-0">
           <li
             v-for="scope in request.scopes"
@@ -41,14 +41,13 @@
           </li>
         </ul>
         <p class="text-sm text-muted-foreground">
-          It cannot change your password or account, and it never gets admin access. You can remove it at any time in
-          Settings.
+          {{ t('auth.oauth.cannot') }}
         </p>
         <div class="flex flex-wrap justify-end gap-2">
           <ShadButton variant="outline" type="button" :disabled="busy" data-test="oauth-deny" @click="answer(false)">
-            Don't allow
+            {{ t('auth.oauth.deny') }}
           </ShadButton>
-          <ShadButton type="button" :disabled="busy" data-test="oauth-allow" @click="answer(true)">Allow</ShadButton>
+          <ShadButton type="button" :disabled="busy" data-test="oauth-allow" @click="answer(true)">{{ t('auth.oauth.allow') }}</ShadButton>
         </div>
         <p v-if="error" class="text-sm text-destructive">{{ error }}</p>
       </CardContent>
@@ -56,18 +55,18 @@
 
     <Card v-else-if="state === 'allowed' || state === 'denied'">
       <CardContent class="pt-6">
-        <p v-if="state === 'allowed'">Taking you back to {{ request?.origin }}.</p>
-        <p v-else>You did not allow access. Taking you back to {{ request?.origin }}.</p>
+        <p v-if="state === 'allowed'">{{ t('auth.oauth.allowed', { origin: request?.origin ?? '' }) }}</p>
+        <p v-else>{{ t('auth.oauth.denied', { origin: request?.origin ?? '' }) }}</p>
       </CardContent>
     </Card>
 
     <Card v-else-if="state === 'invalid'">
       <CardHeader>
-        <CardTitle>This app sent a request that DMRHub cannot accept.</CardTitle>
+        <CardTitle>{{ t('auth.oauth.invalidTitle') }}</CardTitle>
       </CardHeader>
       <CardContent class="flex flex-col gap-2">
-        <p class="text-sm text-muted-foreground">Go back to the app and try again, or ask its author for help.</p>
-        <a v-if="back" :href="back" class="text-sm text-primary underline">Go back to the app</a>
+        <p class="text-sm text-muted-foreground">{{ t('auth.oauth.invalidBody') }}</p>
+        <a v-if="back" :href="back" class="text-sm text-primary underline">{{ t('auth.oauth.backToApp') }}</a>
       </CardContent>
     </Card>
   </div>
@@ -77,6 +76,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useHead } from '@unhead/vue';
+import { useI18n } from 'vue-i18n';
 import { Check } from 'lucide-vue-next';
 import { Button as ShadButton } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -85,7 +85,9 @@ import { answerAuthorize, getAuthorize, type OAuthRequest } from '@/services/oau
 import { errorStatus } from '@/services/settings';
 import { goTo } from '@/lib/navigate';
 
-useHead({ title: 'Allow access' });
+const { t } = useI18n();
+
+useHead({ title: t('auth.oauth.title') });
 
 const route = useRoute();
 const router = useRouter();
@@ -139,7 +141,7 @@ const answer = async (approve: boolean) => {
     state.value = approve ? 'allowed' : 'denied';
     goTo(redirect);
   } catch {
-    error.value = 'Could not send your answer. Try again.';
+    error.value = t('auth.oauth.error');
   } finally {
     busy.value = false;
   }
