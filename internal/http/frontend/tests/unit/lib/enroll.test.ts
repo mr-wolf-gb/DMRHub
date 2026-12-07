@@ -25,7 +25,8 @@ describe('enroll', () => {
     expect(connectKind('mmdvm', 300000101)).toBe('hotspot');
     expect(connectKind('mmdvm', 3000001)).toBe('hotspot');
     expect(connectKind('', 990360)).toBe('repeater');
-    expect(connectKind('ipsc', 990360)).toBe('ipsc');
+    expect(connectKind('mmdvm', 13000201)).toBe('repeater');
+    expect(connectKind('ipsc', 13000201)).toBe('ipsc');
     expect(connectKind('modem', 990360)).toBeNull();
   });
 

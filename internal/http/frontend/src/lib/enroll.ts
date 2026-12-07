@@ -40,7 +40,10 @@ export const CLIENT_TABS: Record<ClientTab, { name: string; tested: boolean | nu
 export function connectKind(type: string, id: number): ConnectKind | null {
   if (type === 'ipsc') return 'ipsc';
   if (type !== '' && type !== 'mmdvm') return null;
-  return String(id).length === 6 ? 'repeater' : 'hotspot';
+  // 8-digit IDs are ONPC repeaters, never hotspots; 6-digit IDs are the
+  // RadioID.net repeater form. 7- and 9-digit IDs are personal hotspots.
+  const digits = String(id).length;
+  return digits === 6 || digits === 8 ? 'repeater' : 'hotspot';
 }
 
 /** Returns the client tabs of kind, in the order of the page. */

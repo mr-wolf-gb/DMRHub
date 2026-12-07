@@ -290,7 +290,7 @@ func listRadioIDs(c *gin.Context, db *gorm.DB, user *models.User) {
 func addRadioID(c *gin.Context, db *gorm.DB, user *models.User, verify bool) {
 	var req apimodels.RadioIDPost
 	if err := c.ShouldBindJSON(&req); err != nil || !userdb.IsValidUserID(req.ID) {
-		c.JSON(http.StatusBadRequest, gin.H{errorKey: "Enter a 7-digit DMR ID"})
+		c.JSON(http.StatusBadRequest, gin.H{errorKey: "Enter a 7- or 8-digit DMR ID"})
 		return
 	}
 	owner, owned, err := models.RadioIDOwner(db, req.ID)

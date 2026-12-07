@@ -228,7 +228,7 @@ describe('SettingsPage', () => {
   it('shows a made-up example ID in the radio ID field', async () => {
     serve(true);
     const wrapper = await mountPage();
-    expect(wrapper.find('#add-radio-id').attributes('placeholder')).toBe('7-digit DMR ID, for example 3002401');
+    expect(wrapper.find('#add-radio-id').attributes('placeholder')).toBe('7- or 8-digit DMR ID, for example 3002401');
   });
 
   it('checks a new radio ID before it sends it', async () => {
@@ -236,11 +236,18 @@ describe('SettingsPage', () => {
     const wrapper = await mountPage();
     await wrapper.find('#add-radio-id').setValue('300219801');
     await wrapper.find('[data-test="add-radio-id"]').trigger('submit');
-    expect(wrapper.find('[data-test="radio-id-error"]').text()).toContain('Enter a 7-digit DMR ID');
+    expect(wrapper.find('[data-test="radio-id-error"]').text()).toContain('Enter a 7- or 8-digit DMR ID');
     await wrapper.find('#add-radio-id').setValue('3002077');
     await wrapper.find('[data-test="add-radio-id"]').trigger('submit');
     expect(wrapper.find('[data-test="radio-id-error"]').text()).toBe('3002077 is already on your list.');
     expect(mockAPI.post).not.toHaveBeenCalled();
+
+    // An 8-digit ONPC ID passes the client check and is sent.
+    mockAPI.post.mockResolvedValueOnce({ data: { ...addedID, id: 13230034 } });
+    await wrapper.find('#add-radio-id').setValue('13230034');
+    await wrapper.find('[data-test="add-radio-id"]').trigger('submit');
+    await flushPromises();
+    expect(mockAPI.post).toHaveBeenCalledWith('/users/me/radio-ids', { id: 13230034 });
   });
 
   it('adds a radio ID and shows the server error when RadioID.net disagrees', async () => {

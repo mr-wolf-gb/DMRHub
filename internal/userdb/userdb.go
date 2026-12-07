@@ -28,6 +28,7 @@ import (
 	"time"
 
 	"github.com/USA-RedDragon/DMRHub/internal/dmrdb"
+	"github.com/USA-RedDragon/DMRHub/internal/dmrid"
 	"github.com/puzpuzpuz/xsync/v4"
 )
 
@@ -66,12 +67,10 @@ type DMRUser struct {
 	FName    string `json:"fname"`
 }
 
+// IsValidUserID reports whether dmrID may be a subscriber Radio ID: a
+// 7-digit DMR ID or an 8-digit ONPC allocation, within the 24-bit field.
 func IsValidUserID(dmrID uint) bool {
-	// Check that the user id is 7 digits
-	if dmrID < 1000000 || dmrID > 9999999 {
-		return false
-	}
-	return true
+	return dmrid.Valid(dmrID, dmrid.Subscriber)
 }
 
 func ValidUserCallsign(dmrID uint, callsign string) bool {

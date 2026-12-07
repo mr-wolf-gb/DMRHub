@@ -38,6 +38,16 @@
             </select>
           </div>
           <br v-if="repeaterTypes.length > 1" />
+          <div class="field">
+            <label class="field-label" for="deviceKind">Device kind</label>
+            <select id="deviceKind" v-model="deviceKind" class="ui-select">
+              <option value="">Detect from the ID</option>
+              <option value="repeater">Repeater</option>
+              <option value="hotspot">Hotspot</option>
+            </select>
+            <small class="field-help">An 8-digit ID is always a repeater. Pick a kind when a 7-digit ID could be either.</small>
+          </div>
+          <br />
           <label class="field-label" for="radioID">DMR Radio ID</label>
           <ShadInput
             id="radioID"
@@ -143,6 +153,7 @@ export default {
     return {
       radioID: '',
       repeaterType: 'mmdvm',
+      deviceKind: '',
       simplexRepeater: false,
       submitted: false,
       owner: null as number | null,
@@ -219,6 +230,9 @@ export default {
         type: this.repeaterType,
         simplex_repeater: this.simplexRepeater,
       };
+      if (this.deviceKind) {
+        body.kind = this.deviceKind;
+      }
       if (this.isAdmin && this.ownerID) {
         body.owner = this.ownerID;
       }

@@ -142,7 +142,7 @@
                 v-model="newID"
                 inputmode="numeric"
                 autocomplete="off"
-                placeholder="7-digit DMR ID, for example 3002401"
+                placeholder="7- or 8-digit DMR ID, for example 3002401"
               />
             </div>
             <ShadButton type="submit" :disabled="saving">Add</ShadButton>
@@ -306,11 +306,11 @@ const add = async () => {
   idError.value = '';
   idOK.value = '';
   const value = newID.value.trim();
-  if (!/^\d{7}$/.test(value)) {
-    idError.value = 'Enter a 7-digit DMR ID. Hotspot and repeater IDs go on the Repeaters page.';
+  const id = Number(value);
+  if (!/^\d{7,8}$/.test(value) || id < 1000000 || id > 16777215) {
+    idError.value = 'Enter a 7- or 8-digit DMR ID within the 24-bit range. Hotspot and repeater IDs go on the Repeaters page.';
     return;
   }
-  const id = Number(value);
   if (radioIDs.value.some((rid) => rid.id === id)) {
     idError.value = `${id} is already on your list.`;
     return;

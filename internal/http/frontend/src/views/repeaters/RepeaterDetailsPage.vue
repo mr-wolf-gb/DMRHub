@@ -116,6 +116,85 @@
         </DialogContent>
       </ShadDialog>
 
+      <Card v-if="canManageKey" data-test="auth-key">
+        <CardHeader>
+          <CardTitle>IPSC authentication key</CardTitle>
+          <CardDescription>
+            The key this repeater uses to authenticate. DMRHub never shows a stored key. Keep it unless you are
+            replacing it with the key that is already programmed in the repeater.
+          </CardDescription>
+        </CardHeader>
+        <CardContent class="flex flex-col gap-4">
+          <label class="flex items-start gap-2 text-sm">
+            <input v-model="authKeyMode" type="radio" value="keep" name="auth-key-mode" data-test="auth-key-keep" />
+            <span><b>Keep the existing key</b><br /><span class="text-muted-foreground">The default. Saving other repeater settings never changes the key.</span></span>
+          </label>
+          <label class="flex items-start gap-2 text-sm">
+            <input v-model="authKeyMode" type="radio" value="manual" name="auth-key-mode" data-test="auth-key-manual" />
+            <span><b>Use an existing key</b><br /><span class="text-muted-foreground">Enter the 40 hexadecimal characters from the repeater's configuration.</span></span>
+          </label>
+          <label class="flex items-start gap-2 text-sm">
+            <input v-model="authKeyMode" type="radio" value="generate" name="auth-key-mode" data-test="auth-key-generate" />
+            <span><b>Generate a new key</b><br /><span class="text-muted-foreground">The previous key stops working at once, so update the repeater too.</span></span>
+          </label>
+          <ShadInput
+            v-if="authKeyMode === 'manual'"
+            id="auth-key-input"
+            v-model="authKey"
+            type="password"
+            inputmode="text"
+            autocomplete="off"
+            maxlength="40"
+            spellcheck="false"
+            placeholder="40 hexadecimal characters"
+            data-test="auth-key-input"
+          />
+          <div class="flex flex-wrap items-center gap-3">
+            <ShadButton
+              type="button"
+              size="sm"
+              :disabled="authKeySaving || (authKeyMode === 'manual' && !authKeyValid)"
+              data-test="auth-key-save"
+              @click="requestAuthKey"
+            >
+              Save key
+            </ShadButton>
+            <span
+              v-if="authKeyMessage"
+              class="text-sm"
+              :class="authKeyFailed ? 'text-destructive' : 'text-green-600 dark:text-green-500'"
+              data-test="auth-key-message"
+            >{{ authKeyMessage }}</span>
+          </div>
+          <div v-if="authKeyGenerated" class="flex flex-col gap-2 rounded-lg border bg-muted p-3" data-test="auth-key-generated">
+            <span class="text-sm">Copy the new key now. DMRHub does not show it again.</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <code class="font-mono text-sm break-all">{{ authKeyGenerated }}</code>
+              <CopyButton :text="authKeyGenerated" label="Copy key" />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <ShadDialog :open="authKeyOpen" @update:open="authKeyOpen = $event">
+        <DialogContent data-test="auth-key-dialog">
+          <DialogTitle>
+            {{ authKeyMode === 'generate' ? 'Generate a new authentication key?' : 'Replace the authentication key?' }}
+          </DialogTitle>
+          <DialogDescription>
+            {{ authKeyMode === 'generate'
+              ? 'DMRHub makes a new random key. The previous key stops working at once, so update the repeater too.'
+              : 'The key you entered replaces the stored key. The previous key stops working at once.' }}
+          </DialogDescription>
+          <div class="flex flex-wrap justify-end gap-2">
+            <ShadButton variant="outline" type="button" data-test="auth-key-cancel" @click="authKeyOpen = false">Cancel</ShadButton>
+            <ShadButton type="button" :disabled="authKeySaving" data-test="auth-key-confirm" @click="applyAuthKey">
+              {{ authKeyMode === 'generate' ? 'Generate key' : 'Replace key' }}
+            </ShadButton>
+          </div>
+        </DialogContent>
+      </ShadDialog>
+
       <OnAirCard v-if="canEditCodec" :repeater-id="repeater.id" @calls="onAir = $event" />
 
       <Card v-if="repeater.type !== 'ipsc'" data-test="voice-codec">
@@ -418,6 +497,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Dialog as ShadDialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { Input as ShadInput } from '@/components/ui/input';
+import CopyButton from '@/components/enroll/CopyButton.vue';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DataTable } from '@/components/ui/data-table';
@@ -544,6 +625,8 @@ export default {
     DialogContent,
     DialogDescription,
     DialogTitle,
+    ShadInput,
+    CopyButton,
     Talkgroup,
     User,
   },
@@ -601,6 +684,13 @@ export default {
       resetOpen: false,
       resetting: false,
       resetMessage: '',
+      authKeyMode: 'keep' as 'keep' | 'manual' | 'generate',
+      authKey: '',
+      authKeySaving: false,
+      authKeyMessage: '',
+      authKeyFailed: false,
+      authKeyOpen: false,
+      authKeyGenerated: '',
       localGroups: [] as RepeaterLocalGroup[],
       localBusy: false,
       localError: '',
@@ -653,6 +743,12 @@ export default {
     },
     canEditCodec(): boolean {
       return !!this.repeater && canManage(this.role);
+    },
+    canManageKey(): boolean {
+      return !!this.repeater && this.repeater.type === 'ipsc' && canManage(this.role);
+    },
+    authKeyValid(): boolean {
+      return /^[0-9a-fA-F]{40}$/.test(this.authKey.trim());
     },
     codecSlots(): { key: SlotKey; title: string; heard: string }[] {
       const r = this.repeater;
@@ -755,6 +851,44 @@ export default {
         })
         .finally(() => {
           this.resetting = false;
+        });
+    },
+    requestAuthKey() {
+      if (this.authKeyMode === 'keep') {
+        this.authKeyFailed = false;
+        this.authKeyMessage = 'The existing authentication key was kept.';
+        return;
+      }
+      if (this.authKeyMode === 'manual' && !this.authKeyValid) {
+        this.authKeyFailed = true;
+        this.authKeyMessage = 'Enter exactly 40 hexadecimal characters.';
+        return;
+      }
+      this.authKeyOpen = true;
+    },
+    applyAuthKey() {
+      this.authKeySaving = true;
+      const generated = this.authKeyMode === 'generate';
+      const body = generated
+        ? { mode: 'generate' }
+        : { mode: 'manual', key: this.authKey.trim() };
+      API.put(`/repeaters/${this.repeaterID}/auth-key`, body)
+        .then((res) => {
+          this.authKeyOpen = false;
+          this.authKey = '';
+          this.authKeyMode = 'keep';
+          this.authKeyFailed = false;
+          this.authKeyGenerated = generated ? String(res.data?.key ?? '') : '';
+          this.authKeyMessage = generated
+            ? 'A new key was generated. The previous key stopped working.'
+            : 'Authentication key updated. The previous key stopped working.';
+        })
+        .catch((err) => {
+          this.authKeyFailed = true;
+          this.authKeyMessage = errorText(err, 'Could not change the authentication key. Try again.');
+        })
+        .finally(() => {
+          this.authKeySaving = false;
         });
     },
     dropDynamic(ts: 1 | 2) {

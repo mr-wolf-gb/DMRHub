@@ -99,6 +99,21 @@ describe('NewRepeaterPage', () => {
     expect(takeSecret(990001)).toBe('abcd');
   });
 
+  it('sends an explicit kind for an ambiguous 7-digit ID', async () => {
+    mockAPI.post.mockResolvedValue({ data: { password: 'abcd' } });
+    const { wrapper } = await mountPage({ ipsc: false, mmdvm_port: 62040, ipsc_port: 50010 });
+    await wrapper.find('input#radioID').setValue('1300020');
+    await wrapper.find('select#deviceKind').setValue('repeater');
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+    expect(mockAPI.post).toHaveBeenCalledWith('/repeaters', {
+      id: 1300020,
+      type: 'mmdvm',
+      simplex_repeater: false,
+      kind: 'repeater',
+    });
+  });
+
   it('says the repeater could not be created when the API refuses it', async () => {
     mockAPI.post.mockRejectedValue(new Error('network'));
     const { wrapper, toast, router } = await mountPage({ ipsc: false, mmdvm_port: 62031, ipsc_port: 50000 });

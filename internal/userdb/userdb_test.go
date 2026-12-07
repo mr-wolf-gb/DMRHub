@@ -77,9 +77,15 @@ func TestUserdbValidUser(t *testing.T) {
 
 func TestUserdbInvalidUser(t *testing.T) {
 	t.Parallel()
-	// DMR User IDs are 7 digits.
-	if IsValidUserID(10000000) {
-		t.Error("10000000 is not a valid user ID")
+	// 9 digits, and 8 digits above the 24-bit field.
+	if IsValidUserID(100000000) {
+		t.Error("100000000 is not a valid user ID")
+	}
+	if IsValidUserID(16777216) {
+		t.Error("16777216 is above the 24-bit field")
+	}
+	if IsValidUserID(99999999) {
+		t.Error("99999999 is above the 24-bit field")
 	}
 	// 6 digits
 	if IsValidUserID(999999) {
@@ -110,7 +116,16 @@ func TestUserdbInvalidUser(t *testing.T) {
 		t.Error("0 is not a valid user ID")
 	}
 	if !IsValidUserID(3002068) {
-		t.Error("Valid user ID marked invalid")
+		t.Error("Valid 7-digit user ID marked invalid")
+	}
+	if !IsValidUserID(13230034) {
+		t.Error("Valid 8-digit ONPC user ID marked invalid")
+	}
+	if !IsValidUserID(16777215) {
+		t.Error("Valid ID at the 24-bit limit marked invalid")
+	}
+	if !IsValidUserID(10000000) {
+		t.Error("Valid 8-digit user ID marked invalid")
 	}
 }
 

@@ -36,12 +36,13 @@ import type { Map as MapLibre } from 'maplibre-gl';
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 
 import { useColorMode } from '@/composables/useColorMode';
+import { DEFAULT_CENTER, DEFAULT_ZOOM } from '@/lib/map/defaults';
 import { BASEMAP_ATTRIBUTION, mapStyle, prepareMap } from '@/lib/map/setup';
 import { circleImage } from '@/lib/map/style';
 
 const props = withDefaults(defineProps<{ center?: [number, number]; zoom?: number }>(), {
-  center: () => [-96, 38],
-  zoom: 3,
+  center: () => DEFAULT_CENTER,
+  zoom: DEFAULT_ZOOM,
 });
 const emit = defineEmits<{ ready: [map: MapLibre] }>();
 

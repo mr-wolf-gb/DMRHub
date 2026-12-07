@@ -22,7 +22,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 
 vi.mock('@/services/API', () => ({
-  default: { get: vi.fn(), patch: vi.fn(), post: vi.fn(), delete: vi.fn() },
+  default: { get: vi.fn(), patch: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
 }));
 vi.mock('@/services/ws', () => ({
   default: { connect: vi.fn(() => ({ close: vi.fn() })) },
@@ -32,7 +32,7 @@ import API from '@/services/API';
 import RepeaterDetailsPage from '@/views/repeaters/RepeaterDetailsPage.vue';
 import { useUserStore } from '@/store';
 
-const mockAPI = API as unknown as { get: Mock; post: Mock };
+const mockAPI = API as unknown as { get: Mock; post: Mock; put: Mock };
 
 async function badge(lastPing: string, extra: Record<string, unknown> = {}) {
   mockAPI.get.mockImplementation((url: string) => {
@@ -219,6 +219,50 @@ describe('RepeaterDetailsPage sysop actions', () => {
     const w = await asRole(null, 3000003);
     expect(w.find('[data-test="reset-connection"]').exists()).toBe(false);
     expect(mockAPI.get).not.toHaveBeenCalledWith('/repeaters/300240101/on-air');
+    w.unmount();
+  });
+
+  it('keeps the IPSC auth key by default and never shows it', async () => {
+    const w = await asRole('owner', 3000001, { type: 'ipsc' });
+    expect(w.find('[data-test="auth-key"]').exists()).toBe(true);
+    expect(w.find('[data-test="auth-key-input"]').exists()).toBe(false);
+    expect((w.find('[data-test="auth-key-keep"]').element as HTMLInputElement).checked).toBe(true);
+    w.unmount();
+  });
+
+  it('replaces the IPSC auth key only after an explicit confirmation', async () => {
+    mockAPI.put.mockResolvedValue({ data: { changed: true } });
+    const w = await asRole('owner', 3000001, { type: 'ipsc' });
+    await w.find('[data-test="auth-key-manual"]').setValue();
+    const key = 'Ab'.repeat(20);
+    await w.find('#auth-key-input').setValue(key);
+    await w.find('[data-test="auth-key-save"]').trigger('click');
+    await flushPromises();
+    expect(mockAPI.put).not.toHaveBeenCalled();
+    (document.querySelector('[data-test="auth-key-confirm"]') as HTMLElement).click();
+    await flushPromises();
+    expect(mockAPI.put).toHaveBeenCalledWith('/repeaters/300240101/auth-key', { mode: 'manual', key });
+    expect(w.find('[data-test="auth-key-message"]').text()).toContain('previous key stopped working');
+    w.unmount();
+  });
+
+  it('shows a generated key once so it can be programmed', async () => {
+    const key = 'cd'.repeat(20);
+    mockAPI.put.mockResolvedValue({ data: { changed: true, key } });
+    const w = await asRole('owner', 3000001, { type: 'ipsc' });
+    await w.find('[data-test="auth-key-generate"]').setValue();
+    await w.find('[data-test="auth-key-save"]').trigger('click');
+    await flushPromises();
+    (document.querySelector('[data-test="auth-key-confirm"]') as HTMLElement).click();
+    await flushPromises();
+    expect(mockAPI.put).toHaveBeenCalledWith('/repeaters/300240101/auth-key', { mode: 'generate' });
+    expect(w.find('[data-test="auth-key-generated"]').text()).toContain(key);
+    w.unmount();
+  });
+
+  it('shows the auth key controls to an owner only', async () => {
+    const w = await asRole(null, 3000003, { type: 'ipsc' });
+    expect(w.find('[data-test="auth-key"]').exists()).toBe(false);
     w.unmount();
   });
 });

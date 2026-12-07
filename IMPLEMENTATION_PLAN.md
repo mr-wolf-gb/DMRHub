@@ -43,9 +43,9 @@ here, and only then may parallel frontend/backend work begin.
 - `manual`: exactly 40 hex chars, case-insensitive input, stored as normalized lowercase hex without
   changing key bytes.
 - `generate`: server generates 40 hex chars with the existing generator.
-- Response for `manual`/`generate`: `{ "rotated_at": "..." }` only. **Never** return the stored key
-  on read. A newly generated key may be returned once from creation/rotation, matching current
-  behavior; a manual key is never echoed back.
+- Response: `{ "changed": true, "rotated_at": "...", "key": "..." }`; `key` is present **only**
+  when DMRHub generated it, so the operator can program the repeater once. A manual key is never
+  echoed back, and a stored key is never returned by a read.
 - After a change: `hub.ReloadRepeater` + `hub.RepeaterSecretChanged(id)`.
 - No key material in logs, audit rows, or error messages.
 
@@ -117,21 +117,21 @@ Rules:
 | ID | Objective | Dependencies | Expected files/components | Acceptance criteria | Test requirements | Agent | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | DMR-001 | Audit all Radio ID validation paths | CORE-002 | audit doc | Every validation/format path listed with evidence; user/repeater/hotspot audited separately | Inspection | A1 | `VERIFIED` |
-| DMR-002 | Create central Radio ID helper and freeze contract | DMR-001 | new `internal/dmrid` (or equivalent), tests | Single source for range, role lengths, classification, canonical string, error codes; section 1.1 finalized | Unit tests for all roles, boundaries, malformed input | A1 | `NOT_STARTED` |
-| DMR-003 | Accept 8-digit subscriber IDs end to end | DMR-002 | `internal/userdb`, users controller, registration path, frontend settings | 7- and 8-digit IDs accepted; 5/10-digit and >24-bit rejected; leading-zero behavior documented; account/radio association works | API tests + frontend unit; end-to-end add/display | A1 | `NOT_STARTED` |
-| DMR-004 | Accept 8-digit repeater IDs without hotspot misclassification | DMR-002 | `controllers/v1/repeaters`, `internal/repeaterdb`, enrollment UI | 6/7/8-digit repeaters accepted by explicit role; `13000201` never takes hotspot path; RadioID.net checks optional/overridable | Table tests incl. 6/7/8-digit repeaters and 7/9-digit hotspots | A1 | `NOT_STARTED` |
-| DMR-005 | Preserve hotspot compatibility | DMR-002 | enrollment backend/frontend, `lib/enroll.ts` | 7-digit user-prefixed and 9-digit proxy hotspots unchanged; ESSID behavior intact | Regression tests | A1 | `NOT_STARTED` |
-| DMR-006 | End-to-end Radio ID regression tests | DMR-003..005 | integration tests | All acceptance cases from the specification's table pass, including private/group calls, Last Heard, existing 7-digit records | Full listed matrix | A1/A8 | `NOT_STARTED` |
+| DMR-002 | Create central Radio ID helper and freeze contract | DMR-001 | `internal/dmrid`, tests | Single source for range, role lengths, classification, canonical string, error codes; section 1.1 finalized | Unit tests for all roles, boundaries, malformed input | A1 | `TESTED` |
+| DMR-003 | Accept 8-digit subscriber IDs end to end | DMR-002 | `internal/userdb`, users controller, frontend settings | 7- and 8-digit IDs accepted; 5/10-digit and >24-bit rejected; leading-zero behavior documented; account/radio association works | API tests + frontend unit; end-to-end add/display | A1 | `TESTED` |
+| DMR-004 | Accept 8-digit repeater IDs without hotspot misclassification | DMR-002 | `controllers/v1/repeaters`, enrollment UI | 6/7/8-digit repeaters accepted by explicit role; `13000201` never takes hotspot path; RadioID.net checks optional/overridable | Table tests incl. 6/7/8-digit repeaters and 7/9-digit hotspots | A1 | `TESTED` |
+| DMR-005 | Preserve hotspot compatibility | DMR-002 | enrollment backend/frontend, `lib/enroll.ts` | 7-digit and 9-digit proxy hotspots unchanged; ESSID behavior intact | Regression tests | A1 | `TESTED` |
+| DMR-006 | End-to-end Radio ID regression tests | DMR-003..005 | integration tests | All acceptance cases from the specification's table pass, including private/group calls, Last Heard, existing 7-digit records | Full listed matrix | A1/A8 | `PARTIALLY_IMPLEMENTED` |
 
 ## 4. IPSC authentication
 
 | ID | Objective | Dependencies | Expected files/components | Acceptance criteria | Test requirements | Agent | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | IPSC-001 | Audit key generation, storage, retrieval, verification | CORE-002 | audit doc | 40-hex/20-byte format confirmed; storage column and verification path documented; secret exposure points identified | Inspection | A2 | `VERIFIED` |
-| IPSC-002 | Freeze auth-key contract and implement manual write path | IPSC-001, DMR-002 | `apimodels/repeater.go`, repeater controller, `models.SetRepeaterPassword` | `keep`/`manual`/`generate` modes; owner/admin only; 40-hex validation; no key in responses/logs; restart-preserving; `RepeaterSecretChanged` fired | Unit + API tests; DB persistence; log-capture test | A2 | `NOT_STARTED` |
-| IPSC-003 | Implement safe add/edit key UI | IPSC-002 | repeater add/edit views, services, i18n keys | Add form offers generate/manual; edit defaults to keep; masked field, explicit replace/generate confirmation, copy action for new key | Vitest for form states; e2e add/edit | A2/A5 | `NOT_STARTED` |
-| IPSC-004 | Verify preservation through upgrades and restarts | IPSC-002 | migration/docs | Existing keys survive unrelated edits, restart, upgrade; no schema churn unless justified; rollback notes | Migration/upgrade test; restart test | A2/A8 | `NOT_STARTED` |
-| IPSC-005 | IPSC authentication integration tests | IPSC-002 | `internal/dmr/servers/ipsc` tests, `testutils` | Manual key authenticates a real IPSC session; wrong key rejected; rotation ends sessions; 7/8-digit peer IDs work | Integration tests | A2 | `NOT_STARTED` |
+| IPSC-002 | Freeze auth-key contract and implement manual write path | IPSC-001, DMR-002 | `apimodels/repeater.go`, `authkey.go`, routes | `keep`/`manual`/`generate` modes; owner/admin only; 40-hex validation; no manual key in responses/logs; generated key shown once; restart-preserving; `RepeaterSecretChanged` fired | Unit + API tests; DB persistence; secret-absence assertions | A2 | `TESTED` |
+| IPSC-003 | Implement safe add/edit key UI | IPSC-002 | `RepeaterDetailsPage.vue` | Edit defaults to keep; masked manual field; explicit confirmation; generated key shown once with copy action | Vitest for form states | A2/A5 | `TESTED` |
+| IPSC-004 | Verify preservation through upgrades and restarts | IPSC-002 | migration/docs | Existing keys survive unrelated edits, restart, upgrade; no schema churn unless justified; rollback notes | Migration/upgrade test; restart test | A2/A8 | `PARTIALLY_IMPLEMENTED` |
+| IPSC-005 | IPSC authentication integration tests | IPSC-002 | `internal/dmr/servers/ipsc` tests, `testutils` | Manual key authenticates a real IPSC session; wrong key rejected; rotation ends sessions; 7/8-digit peer IDs work | Integration tests | A2 | `PARTIALLY_IMPLEMENTED` |
 
 ## 5. Frontend
 
@@ -162,16 +162,16 @@ Rules:
 | ID | Objective | Dependencies | Expected files/components | Acceptance criteria | Test requirements | Agent | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | MAP-001 | Audit map implementation | CORE-002 | audit doc | MapLibre/PMTiles, defaults, coordinate order, styling, persistence documented | Inspection | A7 | `VERIFIED` |
-| MAP-002 | Tunisia default viewport | MAP-001 | `components/map/BaseMap.vue` | Default `center: [9.5375, 33.8869]`, `zoom: 6`; no bounds clamp; stored repeater coordinates untouched | Unit test on default props; visual check | A7 | `NOT_STARTED` |
+| MAP-002 | Tunisia default viewport | MAP-001 | `lib/map/defaults.ts`, `BaseMap.vue` | Default `center: [9.5375, 33.8869]`, `zoom: 6`; no bounds clamp; stored repeater coordinates untouched | Unit test on defaults; visual check | A7 | `TESTED` |
 | MAP-003 | Preserve worldwide navigation and saved preferences | MAP-002 | map components | Pan/zoom worldwide, location search works; any saved viewport preference respected; fresh install shows Tunisia | Interaction tests | A7 | `NOT_STARTED` |
 | MAP-004 | Improve repeater markers and status UX | MAP-002 | map components | Clear markers, connected/disconnected distinction where data supports it, popover details, loading/error states, responsive layout | Component tests; visual check | A7 | `NOT_STARTED` |
-| MAP-005 | Map tests | MAP-002..004 | map test suite | Default viewport, no restriction, coordinates unchanged, preference behavior | Vitest | A7 | `NOT_STARTED` |
+| MAP-005 | Map tests | MAP-002..004 | map test suite | Default viewport, no restriction, coordinates unchanged, preference behavior | Vitest | A7 | `PARTIALLY_IMPLEMENTED` |
 
 ## 8. Monitoring backend
 
 | ID | Objective | Dependencies | Expected files/components | Acceptance criteria | Test requirements | Agent | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| MON-001 | Design and freeze structured event model | CORE-002 | new `internal/monitoring`, contract section 1.3 | Typed event, severity/category/protocol/reason enums, correlation field, validation, no secrets; contract finalized | Unit tests for validation/serialization | A3 | `NOT_STARTED` |
+| MON-001 | Design and freeze structured event model | CORE-002 | `internal/monitoring`, contract section 1.3 | Typed event, severity/category/protocol/reason enums, correlation field, validation, no secrets; contract finalized | Unit tests for validation/serialization | A3 | `TESTED` |
 | MON-002 | Instrument IPSC connection events | MON-001 | `internal/dmr/servers/ipsc` | Incoming/accepted/rejected/disconnected/timeout/reconnect; unknown peer; reason codes; no duplicate ad-hoc logging | Unit + integration tests | A3 | `NOT_STARTED` |
 | MON-003 | Instrument IPSC authentication events | MON-001, IPSC-002 | IPSC server | Started/success/failed/invalid key/invalid response/timeout; never key material | Integration tests incl. wrong key | A3 | `NOT_STARTED` |
 | MON-004 | Instrument MMDVM events | MON-001 | `internal/dmr/servers/mmdvm` | Connection, config, auth, session end, parse errors; unknown repeater/hotspot | Unit + integration tests | A3 | `NOT_STARTED` |

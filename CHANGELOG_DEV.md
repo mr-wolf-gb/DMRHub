@@ -7,6 +7,106 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-07 19:12 UTC — A1/A2/A3/A7 — DMR-002..005, IPSC-002/003, MAP-002, MON-001
+
+**Summary**
+
+Implemented the first functional slice of the ONPC fork: shared Radio ID
+validation with 7/8-digit support, manual IPSC auth-key management, the Tunisia
+map default, and the typed monitoring event model. No schema migration was
+needed; existing `repeaters.password` storage is reused.
+
+Radio IDs:
+
+- Added `internal/dmrid`, the single definition of the 24-bit range, the lengths
+  each role accepts, owner-prefix hotspot detection, and canonical formatting.
+  Eight-digit IDs are repeaters, never hotspots; the 9-digit hotspot proxy form
+  remains exempt from the 24-bit cap.
+- `userdb.IsValidUserID` now accepts 7- and 8-digit subscriber IDs within
+  1..16777215. Registration and add-radio paths use it.
+- Repeater enrollment now classifies by explicit `kind` (`repeater`/`hotspot`)
+  or infers safely: 6/8 digits are repeaters, 9 digits are hotspots, and a
+  7-digit ID is a hotspot only when it carries the owner's ID. RadioID.net
+  lookups remain for 6-digit directory IDs; internally allocated 7/8-digit IDs
+  are accepted without a directory entry.
+- The add-radio form and error text accept 8-digit IDs; the connect page treats
+  8-digit MMDVM IDs as repeaters; the enrollment form can send an explicit kind.
+
+IPSC auth key:
+
+- Added `PUT /api/v1/repeaters/:id/auth-key` with `keep` (default), `manual`,
+  and `generate`. It is owner/admin only, rejects app-token-only requests, accepts
+  exactly 40 hex characters, normalizes case without changing key bytes, writes
+  through `models.SetRepeaterPassword`, and ends live sessions via
+  `ReloadRepeater` + `RepeaterSecretChanged`.
+- Manual keys are never echoed; generated keys are returned once so the operator
+  can program the repeater. Stored keys remain absent from all reads and logs.
+- Added the key-management card to the repeater details page: keep is the
+  default, manual input is masked, replacement requires a confirmation, and a
+  generated key is shown once with a copy action.
+
+Map:
+
+- Added `lib/map/defaults.ts` with Tunisia `[9.5375, 33.8869]` (MapLibre
+  longitude/latitude) and zoom 6; `BaseMap` uses it. No bounds or markers change.
+
+Monitoring:
+
+- Added `internal/monitoring` with typed `Event`, severity ordering/filtering,
+  category/protocol/result enums, stable reason codes, 24-bit validation for
+  on-air IDs, and JSON omission of unknown fields. Nothing emits events yet.
+
+**Files**
+
+- Added `internal/dmrid/dmrid.go`, `internal/dmrid/dmrid_test.go`
+- Added `internal/monitoring/event.go`, `internal/monitoring/event_test.go`
+- Added `internal/http/api/controllers/v1/repeaters/authkey.go`,
+  `authkey_test.go`, `radioid_test.go`
+- Added `internal/http/frontend/src/lib/map/defaults.ts` and its test
+- Modified `internal/userdb`, repeater/users controllers, `apimodels/repeater.go`,
+  `routes.go`, `enroll.ts`, `BaseMap.vue`, `SettingsPage.vue`,
+  `NewRepeaterPage.vue`, `RepeaterDetailsPage.vue`, and related tests
+
+**Tests executed**
+
+- `go test ./internal/dmrid ./internal/monitoring ./internal/userdb` — pass
+- `go test ./internal/http/api/controllers/v1/repeaters` — pass
+- `go test ./internal/http/api/controllers/v1/users -skip TestRegistrationModes` — pass
+- `go test ./internal/dmr/servers/ipsc` — pass
+- `go vet` on the changed packages — pass
+- `npm run build` (vue-tsc + vite) — pass
+- `npm run test:unit` — 729/729 pass
+- `git diff --check` — clean
+
+**Known limitations**
+
+- `TestRegistrationModes` (expired invite) fails identically on the untouched
+  baseline commit; it is recorded, not fixed, and excluded from this slice's
+  verification.
+- No full `make build`: TinyGo is absent, so `builtin.wasm.zst` cannot be
+  generated. Frontend build and all changed Go packages compile and test.
+- Only SQLite was exercised. PostgreSQL/MySQL, Docker-backed integration tests,
+  browser e2e, and visual inspection were not run.
+- Manual keys are verified at the storage/API boundary; the existing IPSC auth
+  suite passes, but no new test performs an IPSC session with a key stored via
+  the new endpoint (IPSC-005).
+- Seven-digit repeaters are accepted by inference; a 7-digit repeater that
+  begins with its owner's ID needs the explicit `kind`, which the enrollment
+  form can now send.
+
+**Remaining work**
+
+- DMR-006: private/group-call, Last Heard, and existing-record end-to-end matrix.
+- IPSC-004/005: restart/upgrade preservation and a direct manual-key IPSC test.
+- MON-002..012: instrument IPSC/MMDVM, persist, correlate, transport.
+- UI, French localization, dashboard, and Live Events page.
+
+**Commit hash**
+
+Pending; this entry is committed with the implementation.
+
+---
+
 ## 2026-12-07 16:27 UTC — A0 lead architect — CORE-001 / CORE-002 / CORE-003 + coordination bootstrap
 
 **Summary**

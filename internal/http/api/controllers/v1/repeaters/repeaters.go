@@ -25,7 +25,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -33,6 +32,7 @@ import (
 
 	"github.com/USA-RedDragon/DMRHub/internal/db/models"
 	"github.com/USA-RedDragon/DMRHub/internal/dmr/hub"
+	"github.com/USA-RedDragon/DMRHub/internal/dmrid"
 	"github.com/USA-RedDragon/DMRHub/internal/http/api/apimodels"
 	"github.com/USA-RedDragon/DMRHub/internal/http/api/middleware"
 	"github.com/USA-RedDragon/DMRHub/internal/http/api/utils"
@@ -63,12 +63,30 @@ const (
 	LinkTypeStatic  = "static"
 )
 
-// repeaterIDRegex validates that a radio ID is a 6-digit repeater ID.
-// Compiled once at package level to avoid re-compilation on every request.
-var repeaterIDRegex = regexp.MustCompile(`^[0-9]{6}$`)
-
-// hotspotRegex validates that a radio ID is a valid hotspot ID for the user. It must be 7 or 9 digits long and start with the userID. Compiled once at package level to avoid re-compilation on every request.
-var hotspotRegex = regexp.MustCompile(`^([0-9]{7}|[0-9]{9})$`)
+// enrollmentKind returns the kind of device that the enrollment adds and
+// whether its ID is valid for that kind. An empty kind is inferred: 6- and
+// 8-digit IDs are repeaters, a 9-digit ID is a hotspot, and a 7-digit ID is a
+// hotspot only when it carries the owner's ID. Callers should send an
+// explicit kind when the ID is ambiguous.
+func enrollmentKind(kind string, id, ownerID uint) (string, bool) {
+	switch kind {
+	case "":
+		role, ok := dmrid.Classify(id, ownerID)
+		if !ok {
+			return "", false
+		}
+		if role == dmrid.Hotspot {
+			return apimodels.RepeaterKindHotspot, true
+		}
+		return apimodels.RepeaterKindRepeater, true
+	case apimodels.RepeaterKindHotspot:
+		return kind, dmrid.Valid(id, dmrid.Hotspot)
+	case apimodels.RepeaterKindRepeater:
+		return kind, dmrid.Valid(id, dmrid.Repeater)
+	default:
+		return "", false
+	}
+}
 
 func GETRepeaters(c *gin.Context) {
 	db, ok := utils.GetPaginatedDB(c)
@@ -447,13 +465,23 @@ func POSTRepeater(c *gin.Context) {
 			return
 		}
 
-		switch {
-		case repeaterIDRegex.MatchString(fmt.Sprintf("%d", json.RadioID)):
-			if config.DMR.Checks().RepeaterIDs {
-				if !repeaterdb.IsValidRepeaterID(json.RadioID) {
-					c.JSON(http.StatusBadRequest, gin.H{errorKey: "Repeater ID is not valid"})
-					return
-				}
+		kind, ok := enrollmentKind(json.Kind, json.RadioID, owner.ID)
+		if !ok {
+			c.JSON(http.StatusBadRequest, gin.H{errorKey: "Radio ID is invalid for a repeater or hotspot"})
+			return
+		}
+		repeater.Callsign = owner.Callsign
+		switch kind {
+		case apimodels.RepeaterKindHotspot:
+			if config.DMR.Checks().HotspotIDs && !dmrid.HasOwnerPrefix(json.RadioID, owner.ID) {
+				c.JSON(http.StatusBadRequest, gin.H{errorKey: "Hotspot ID must start with user ID"})
+				return
+			}
+		case apimodels.RepeaterKindRepeater:
+			// RadioID.net lists 6-digit repeater IDs. A 7- or 8-digit ID is
+			// internally allocated (ONPC uses 8 digits), so it has no
+			// directory entry to check or to fill the details from.
+			if config.DMR.Checks().RepeaterIDs && repeaterdb.IsValidRepeaterID(json.RadioID) {
 				if !repeaterdb.ValidRepeaterCallsign(json.RadioID, owner.Callsign) {
 					c.JSON(http.StatusBadRequest, gin.H{errorKey: "Repeater ID does not match assigned callsign"})
 					return
@@ -510,17 +538,6 @@ func POSTRepeater(c *gin.Context) {
 					repeater.RXFrequency = repeater.TXFrequency - offsetInt
 				}
 			}
-		case hotspotRegex.MatchString(fmt.Sprintf("%d", json.RadioID)):
-			if config.DMR.Checks().HotspotIDs {
-				if !strings.HasPrefix(fmt.Sprintf("%d", json.RadioID), fmt.Sprintf("%d", owner.ID)) {
-					c.JSON(http.StatusBadRequest, gin.H{errorKey: "Hotspot ID must start with user ID"})
-					return
-				}
-			}
-			repeater.Callsign = owner.Callsign
-		default:
-			c.JSON(http.StatusBadRequest, gin.H{errorKey: "RadioID is invalid"})
-			return
 		}
 
 		err := db.Preload("Owner").Create(&repeater).Error

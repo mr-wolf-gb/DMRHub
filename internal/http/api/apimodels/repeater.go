@@ -25,13 +25,48 @@ import (
 	"github.com/USA-RedDragon/DMRHub/internal/db/models"
 )
 
+// The kinds of device that an enrollment adds. DMRHub infers the kind from
+// the ID when the request leaves it out, but an explicit kind is the only
+// unambiguous answer for a 7-digit ID, which can be either.
+const (
+	RepeaterKindRepeater = "repeater"
+	RepeaterKindHotspot  = "hotspot"
+)
+
 // RepeaterPost enrolls a repeater. Owner is the user ID of the owner; 0 is
-// the requester. Only an admin can set another user.
+// the requester. Only an admin can set another user. Kind is "repeater" or
+// "hotspot" and is optional; when it is empty DMRHub classifies the ID.
 type RepeaterPost struct {
 	RadioID         uint   `json:"id" binding:"required"`
 	Type            string `json:"type"`
+	Kind            string `json:"kind,omitempty"`
 	SimplexRepeater bool   `json:"simplex_repeater"`
 	Owner           uint   `json:"owner,omitempty"`
+}
+
+// RepeaterAuthKeyPost changes the IPSC auth key of a repeater. Mode is
+// "keep" (the default), "manual" with Key, or "generate". A stored key is
+// never returned.
+type RepeaterAuthKeyPost struct {
+	Mode string `json:"mode" binding:"required"`
+	Key  string `json:"key,omitempty"`
+}
+
+// The modes of RepeaterAuthKeyPost.
+const (
+	AuthKeyModeKeep     = "keep"
+	AuthKeyModeManual   = "manual"
+	AuthKeyModeGenerate = "generate"
+)
+
+// RepeaterAuthKeyResponse is the answer to a change of the auth key. Key is
+// set only when DMRHub generated the key, so that the operator can program
+// the repeater once; a manual key is never echoed back and a stored key is
+// never returned at all.
+type RepeaterAuthKeyResponse struct {
+	Changed   bool      `json:"changed"`
+	RotatedAt time.Time `json:"rotated_at,omitempty"`
+	Key       string    `json:"key,omitempty"`
 }
 
 // RepeaterOwnerPost is the owner that an admin assigns to a repeater with
