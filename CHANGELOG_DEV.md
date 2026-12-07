@@ -74,6 +74,6 @@ Key findings:
 
 **Commit hash**
 
-See the commit containing this entry (tracking bootstrap). Hash is recorded by `git log`.
+`c7dd1346` — tracking bootstrap commit containing this entry.
 
 ---
