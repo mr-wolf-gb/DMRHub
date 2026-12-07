@@ -30,7 +30,7 @@
         <SheetTrigger as-child>
           <ShadButton variant="ghost" size="icon" class="mr-2 md:hidden">
             <Menu class="h-5 w-5" />
-            <span class="sr-only">Toggle menu</span>
+            <span class="sr-only">{{ t('app.header.toggleMenu') }}</span>
           </ShadButton>
         </SheetTrigger>
         <SheetContent side="left" class="w-72 p-0">
@@ -43,7 +43,7 @@
                 {{ title }}
               </a>
             </SheetTitle>
-            <SheetDescription class="sr-only">Navigation menu</SheetDescription>
+            <SheetDescription class="sr-only">{{ t('app.header.navigationMenu') }}</SheetDescription>
           </SheetHeader>
 
           <nav class="flex flex-col gap-1 px-2 py-3">
@@ -54,7 +54,7 @@
               @click="mobileOpen = false"
             >
               <Radio class="h-4 w-4" />
-              Last Heard
+              {{ t('app.nav.lastHeard') }}
             </router-link>
             <router-link
               v-if="userStore.loggedIn"
@@ -64,7 +64,7 @@
               @click="mobileOpen = false"
             >
               <Antenna class="h-4 w-4" />
-              Repeaters
+              {{ t('app.nav.repeaters') }}
             </router-link>
             <router-link
               v-if="userStore.loggedIn"
@@ -74,7 +74,7 @@
               @click="mobileOpen = false"
             >
               <Mail class="h-4 w-4" />
-              Messages
+              {{ t('app.nav.messages') }}
             </router-link>
             <router-link
               v-if="userStore.loggedIn"
@@ -84,7 +84,7 @@
               @click="mobileOpen = false"
             >
               <MapPin class="h-4 w-4" />
-              Positions
+              {{ t('app.nav.positions') }}
             </router-link>
 
             <!-- Talkgroups link (anon) -->
@@ -97,7 +97,7 @@
                 @click="mobileOpen = false"
               >
                 <MessageSquare class="h-4 w-4" />
-                Talkgroups
+                {{ t('app.nav.talkgroups') }}
               </router-link>
               <router-link
                 to="/nets"
@@ -106,14 +106,14 @@
                 @click="mobileOpen = false"
               >
                 <RadioTower class="h-4 w-4" />
-                Nets
+                {{ t('app.nav.nets') }}
               </router-link>
             </template>
 
             <!-- Talkgroups section (logged in) -->
             <template v-if="userStore.loggedIn">
               <Separator class="my-1" />
-              <span class="px-3 py-1 text-xs font-medium text-muted-foreground">Talkgroups</span>
+              <span class="px-3 py-1 text-xs font-medium text-muted-foreground">{{ t('app.section.talkgroups') }}</span>
               <router-link
                 to="/talkgroups"
                 class="mobile-nav-link"
@@ -121,7 +121,7 @@
                 @click="mobileOpen = false"
               >
                 <MessageSquare class="h-4 w-4" />
-                List
+                {{ t('app.nav.list') }}
               </router-link>
               <router-link
                 to="/talkgroups/owned"
@@ -130,7 +130,7 @@
                 @click="mobileOpen = false"
               >
                 <MessageSquare class="h-4 w-4" />
-                Owned
+                {{ t('app.nav.owned') }}
               </router-link>
               <router-link
                 to="/nets"
@@ -139,7 +139,7 @@
                 @click="mobileOpen = false"
               >
                 <RadioTower class="h-4 w-4" />
-                Nets
+                {{ t('app.nav.nets') }}
               </router-link>
             </template>
 
@@ -153,14 +153,14 @@
                 @click="mobileOpen = false"
               >
                 <Globe class="h-4 w-4" />
-                OpenBridge Peers
+                {{ t('app.nav.peers') }}
               </router-link>
             </template>
 
             <!-- Admin section -->
             <template v-if="userStore.loggedIn && userStore.admin">
               <Separator class="my-1" />
-              <span class="px-3 py-1 text-xs font-medium text-muted-foreground">Admin</span>
+              <span class="px-3 py-1 text-xs font-medium text-muted-foreground">{{ t('app.section.admin') }}</span>
               <router-link
                 to="/admin/nets"
                 class="mobile-nav-link"
@@ -168,7 +168,7 @@
                 @click="mobileOpen = false"
               >
                 <RadioTower class="h-4 w-4" />
-                Nets
+                {{ t('app.nav.nets') }}
               </router-link>
               <router-link
                 to="/admin/talkgroups"
@@ -177,7 +177,7 @@
                 @click="mobileOpen = false"
               >
                 <MessageSquare class="h-4 w-4" />
-                Talkgroups
+                {{ t('app.nav.talkgroups') }}
               </router-link>
               <router-link
                 to="/admin/repeaters"
@@ -186,7 +186,7 @@
                 @click="mobileOpen = false"
               >
                 <Antenna class="h-4 w-4" />
-                Repeaters
+                {{ t('app.nav.repeaters') }}
               </router-link>
               <router-link
                 v-if="adminStore.unassignedRepeaters > 0"
@@ -196,7 +196,7 @@
                 @click="mobileOpen = false"
               >
                 <Antenna class="h-4 w-4" />
-                Unassigned
+                {{ t('app.nav.unassigned') }}
                 <span :class="badgeClass('warn')" data-test="unassigned-count">{{ adminStore.unassignedRepeaters }}</span>
               </router-link>
               <router-link
@@ -207,7 +207,7 @@
                 @click="mobileOpen = false"
               >
                 <Globe class="h-4 w-4" />
-                Peers
+                {{ t('app.nav.peers') }}
               </router-link>
               <router-link
                 to="/admin/users"
@@ -216,7 +216,7 @@
                 @click="mobileOpen = false"
               >
                 <Users class="h-4 w-4" />
-                Users
+                {{ t('app.nav.users') }}
               </router-link>
               <router-link
                 to="/admin/users/approval"
@@ -225,7 +225,7 @@
                 @click="mobileOpen = false"
               >
                 <UserCheck class="h-4 w-4" />
-                User Approvals
+                {{ t('app.nav.userApprovals') }}
               </router-link>
               <router-link
                 v-if="settingsStore.radioIDValidation"
@@ -235,7 +235,7 @@
                 @click="mobileOpen = false"
               >
                 <UserX class="h-4 w-4" />
-                RadioID Drift
+                {{ t('app.nav.radioIdDrift') }}
               </router-link>
               <router-link
                 v-if="settingsStore.registration === 'invite'"
@@ -245,7 +245,7 @@
                 @click="mobileOpen = false"
               >
                 <UserPlus class="h-4 w-4" />
-                Invites
+                {{ t('app.nav.invites') }}
               </router-link>
               <router-link
                 to="/admin/messages"
@@ -254,7 +254,7 @@
                 @click="mobileOpen = false"
               >
                 <Mail class="h-4 w-4" />
-                Messages
+                {{ t('app.nav.messages') }}
               </router-link>
               <router-link
                 to="/admin/message-access"
@@ -263,7 +263,7 @@
                 @click="mobileOpen = false"
               >
                 <Mail class="h-4 w-4" />
-                Message access
+                {{ t('app.nav.messageAccess') }}
               </router-link>
               <router-link
                 to="/admin/plugins"
@@ -272,7 +272,7 @@
                 @click="mobileOpen = false"
               >
                 <Puzzle class="h-4 w-4" />
-                Plugins
+                {{ t('app.nav.plugins') }}
               </router-link>
               <router-link
                 to="/admin/setup"
@@ -281,14 +281,15 @@
                 @click="mobileOpen = false"
               >
                 <Settings class="h-4 w-4" />
-                Setup
+                {{ t('app.nav.setup') }}
               </router-link>
             </template>
 
             <Separator class="my-1" />
+            <LanguageSelect class="mx-3 my-2" />
             <a href="/" class="mobile-nav-link">
               <BookOpen class="h-4 w-4" />
-              Docs
+              {{ t('app.nav.docs') }}
             </a>
 
             <!-- Auth -->
@@ -301,7 +302,7 @@
                 @click="mobileOpen = false"
               >
                 <UserPlus class="h-4 w-4" />
-                Register
+                {{ t('app.nav.register') }}
               </router-link>
               <router-link
                 to="/login"
@@ -309,7 +310,7 @@
                 @click="mobileOpen = false"
               >
                 <LogIn class="h-4 w-4" />
-                Login
+                {{ t('app.nav.login') }}
               </router-link>
             </template>
             <template v-else>
@@ -320,7 +321,7 @@
                 @click="mobileOpen = false"
               >
                 <Settings class="h-4 w-4" />
-                Settings
+                {{ t('app.nav.settings') }}
               </router-link>
               <a
                 href="#"
@@ -328,7 +329,7 @@
                 @click.prevent="logout(); mobileOpen = false"
               >
                 <LogOut class="h-4 w-4" />
-                Logout
+                {{ t('app.nav.logout') }}
               </a>
             </template>
           </nav>
@@ -350,7 +351,7 @@
           class="desktop-nav-link"
           :class="{ active: route.path === '/lastheard' }"
         >
-          Last Heard
+          {{ t('app.nav.lastHeard') }}
         </router-link>
         <router-link
           v-if="userStore.loggedIn"
@@ -358,7 +359,7 @@
           class="desktop-nav-link"
           :class="{ active: route.path === '/repeaters' || route.path.startsWith('/localgroups/') }"
         >
-          Repeaters
+          {{ t('app.nav.repeaters') }}
         </router-link>
 
         <!-- Talkgroups link (anon) -->
@@ -368,7 +369,7 @@
           class="desktop-nav-link"
           :class="{ active: route.path === '/talkgroups' }"
         >
-          Talkgroups
+          {{ t('app.nav.talkgroups') }}
         </router-link>
 
         <!-- Nets link (always visible) -->
@@ -377,7 +378,7 @@
           class="desktop-nav-link"
           :class="{ active: route.path === '/nets' || route.path.startsWith('/nets/') }"
         >
-          Nets
+          {{ t('app.nav.nets') }}
         </router-link>
 
         <!-- Talkgroups dropdown (logged in) -->
@@ -397,7 +398,7 @@
                 to="/talkgroups"
                 class="desktop-nav-link"
                 :class="{ active: route.path.startsWith('/talkgroup') }">
-                Talkgroups
+                {{ t('app.nav.talkgroups') }}
                 <ChevronDown class="h-3 w-3" />
               </router-link>
             </DropdownMenuTrigger>
@@ -412,7 +413,7 @@
                   class="dropdown-link"
                   @click="closeMenus"
                 >
-                  List
+                  {{ t('app.nav.list') }}
                 </router-link>
               </DropdownMenuItem>
               <DropdownMenuItem as-child>
@@ -421,7 +422,7 @@
                   class="dropdown-link"
                   @click="closeMenus"
                 >
-                  Owned
+                  {{ t('app.nav.owned') }}
                 </router-link>
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -434,7 +435,7 @@
           class="desktop-nav-link"
           :class="{ active: route.path === '/messages' }"
         >
-          Messages
+          {{ t('app.nav.messages') }}
         </router-link>
         <router-link
           v-if="userStore.loggedIn"
@@ -442,7 +443,7 @@
           class="desktop-nav-link"
           :class="{ active: route.path.startsWith('/positions') }"
         >
-          Positions
+          {{ t('app.nav.positions') }}
         </router-link>
 
         <!-- OpenBridge Peers -->
@@ -452,7 +453,7 @@
           class="desktop-nav-link"
           :class="{ active: route.path === '/peers' }"
         >
-          OpenBridge Peers
+          {{ t('app.nav.peers') }}
         </router-link>
 
         <!-- Admin dropdown -->
@@ -473,7 +474,7 @@
                 class="desktop-nav-link"
                 :class="{ active: route.path.startsWith('/admin') }"
               >
-                Admin
+                {{ t('app.nav.admin') }}
                 <ChevronDown class="h-3 w-3" />
               </button>
             </DropdownMenuTrigger>
@@ -488,7 +489,7 @@
                   class="dropdown-link"
                   @click="closeMenus"
                 >
-                  Nets
+                  {{ t('app.nav.nets') }}
                 </router-link>
               </DropdownMenuItem>
               <DropdownMenuItem as-child>
@@ -497,7 +498,7 @@
                   class="dropdown-link"
                   @click="closeMenus"
                 >
-                  Talkgroups
+                  {{ t('app.nav.talkgroups') }}
                 </router-link>
               </DropdownMenuItem>
               <DropdownMenuItem as-child>
@@ -506,7 +507,7 @@
                   class="dropdown-link"
                   @click="closeMenus"
                 >
-                  Repeaters
+                  {{ t('app.nav.repeaters') }}
                 </router-link>
               </DropdownMenuItem>
               <DropdownMenuItem v-if="adminStore.unassignedRepeaters > 0" as-child>
@@ -515,7 +516,7 @@
                   class="dropdown-link"
                   @click="closeMenus"
                 >
-                  Unassigned
+                  {{ t('app.nav.unassigned') }}
                   <span :class="badgeClass('warn')">{{ adminStore.unassignedRepeaters }}</span>
                 </router-link>
               </DropdownMenuItem>
@@ -525,7 +526,7 @@
                   class="dropdown-link"
                   @click="closeMenus"
                 >
-                  Peers
+                  {{ t('app.nav.peers') }}
                 </router-link>
               </DropdownMenuItem>
               <DropdownMenuItem as-child>
@@ -534,7 +535,7 @@
                   class="dropdown-link"
                   @click="closeMenus"
                 >
-                  Users
+                  {{ t('app.nav.users') }}
                 </router-link>
               </DropdownMenuItem>
               <DropdownMenuItem as-child>
@@ -543,7 +544,7 @@
                   class="dropdown-link"
                   @click="closeMenus"
                 >
-                  User Approvals
+                  {{ t('app.nav.userApprovals') }}
                 </router-link>
               </DropdownMenuItem>
               <DropdownMenuItem v-if="settingsStore.radioIDValidation" as-child>
@@ -552,7 +553,7 @@
                   class="dropdown-link"
                   @click="closeMenus"
                 >
-                  RadioID Drift
+                  {{ t('app.nav.radioIdDrift') }}
                 </router-link>
               </DropdownMenuItem>
               <DropdownMenuItem v-if="settingsStore.registration === 'invite'" as-child>
@@ -561,7 +562,7 @@
                   class="dropdown-link"
                   @click="closeMenus"
                 >
-                  Invites
+                  {{ t('app.nav.invites') }}
                 </router-link>
               </DropdownMenuItem>
               <DropdownMenuItem as-child>
@@ -570,7 +571,7 @@
                   class="dropdown-link"
                   @click="closeMenus"
                 >
-                  Messages
+                  {{ t('app.nav.messages') }}
                 </router-link>
               </DropdownMenuItem>
               <DropdownMenuItem as-child>
@@ -579,7 +580,7 @@
                   class="dropdown-link"
                   @click="closeMenus"
                 >
-                  Message access
+                  {{ t('app.nav.messageAccess') }}
                 </router-link>
               </DropdownMenuItem>
               <DropdownMenuItem as-child>
@@ -588,7 +589,7 @@
                   class="dropdown-link"
                   @click="closeMenus"
                 >
-                  Plugins
+                  {{ t('app.nav.plugins') }}
                 </router-link>
               </DropdownMenuItem>
               <DropdownMenuItem as-child>
@@ -597,7 +598,7 @@
                   class="dropdown-link"
                   @click="closeMenus"
                 >
-                  Setup
+                  {{ t('app.nav.setup') }}
                 </router-link>
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -607,13 +608,14 @@
 
       <!-- Right side: auth -->
       <div v-if="!bare" class="ml-auto hidden md:flex items-center gap-2">
-        <a href="/" class="desktop-nav-link">Docs</a>
+        <LanguageSelect />
+        <a href="/" class="desktop-nav-link">{{ t('app.nav.docs') }}</a>
         <template v-if="!userStore.loggedIn">
           <router-link v-if="settingsStore.registration !== 'closed'" to="/register" class="desktop-nav-link">
-            Register
+            {{ t('app.nav.register') }}
           </router-link>
           <router-link to="/login" class="desktop-nav-link">
-            Login
+            {{ t('app.nav.login') }}
           </router-link>
         </template>
         <template v-else>
@@ -622,14 +624,14 @@
             class="desktop-nav-link"
             :class="{ active: route.path === '/settings' }"
           >
-            Settings
+            {{ t('app.nav.settings') }}
           </router-link>
           <a
             href="#"
             class="desktop-nav-link"
             @click.prevent="logout()"
           >
-            Logout
+            {{ t('app.nav.logout') }}
           </a>
         </template>
       </div>
@@ -639,6 +641,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import {
   DropdownMenuContent,
@@ -676,6 +679,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
+import LanguageSelect from '@/components/LanguageSelect.vue';
 import { badgeClass } from '@/lib/badge';
 import API from '@/services/API';
 import { useAdminStore, useUserStore, useSettingsStore } from '@/store';
@@ -685,6 +689,7 @@ const settingsStore = useSettingsStore();
 const adminStore = useAdminStore();
 const route = useRoute();
 const router = useRouter();
+const { t } = useI18n();
 
 const bare = computed(() => route.meta.bare === true);
 const title = ref(localStorage.getItem('title') || 'DMRHub');

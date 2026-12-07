@@ -28,6 +28,7 @@ import ToastBridge from './plugins/toastBridge.js';
 import App from './App.vue';
 import router from './router';
 import API from './services/API';
+import { i18n } from './lib/i18n';
 import { staleBuildReloader } from './lib/staleBuild';
 
 import './assets/main.css';
@@ -41,6 +42,7 @@ const head = createHead();
 app.use(head);
 app.use(ConfirmBridge);
 app.use(ToastBridge);
+app.use(i18n);
 app.use(pinia);
 
 API.get('/setupwizard').then((response) => {

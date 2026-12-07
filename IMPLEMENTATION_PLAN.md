@@ -151,10 +151,10 @@ Rules:
 | ID | Objective | Dependencies | Expected files/components | Acceptance criteria | Test requirements | Agent | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | I18N-001 | Audit existing localization | CORE-002 | audit doc | Confirmed no i18n layer; theme-only `localStorage` preference documented; all string sources identified | Inspection | A6 | `VERIFIED` |
-| I18N-002 | Introduce localization layer and freeze key contract | UI-002 | `src/lib/i18n`, `main.ts`, `package.json` | Framework initialized before mount; locale persistence; fallback policy; section 1.4 finalized; no runtime dependency bloat | Unit tests for init/fallback/persistence | A6 | `NOT_STARTED` |
-| I18N-003 | Translate the entire interface to French | I18N-002 | locale catalogs, all views/components | Complete `fr` coverage for nav, dashboard, forms, dialogs, tooltips, validation, notifications, empty/error states, tables, pagination, auth keys; professional telecom French; technical identifiers preserved | Completeness test; spot review | A6 | `NOT_STARTED` |
-| I18N-004 | Language selector and preference persistence | I18N-002 | top navigation/user settings, store | Selector lists `fr` + all existing languages; preference persists across sessions; no language removed | Component test; reload test | A6 | `NOT_STARTED` |
-| I18N-005 | Localization verification | I18N-003, I18N-004 | test suite | No missing `fr` keys, no unintended fallback, correct date/time/number formatting | Automated completeness + formatting tests | A6/A8 | `NOT_STARTED` |
+| I18N-002 | Introduce localization layer and freeze key contract | UI-002 | `src/lib/i18n`, `main.ts`, `package.json` | Framework initialized before mount; locale persistence; fallback policy; section 1.4 finalized; no runtime dependency bloat | Unit tests for init/fallback/persistence | A6 | `TESTED` |
+| I18N-003 | Translate the entire interface to French | I18N-002 | locale catalogs, shared shell, login | Complete `fr` coverage for every migrated view; remaining views still English | Completeness test; spot review | A6 | `PARTIALLY_IMPLEMENTED` |
+| I18N-004 | Language selector and preference persistence | I18N-002 | header selector, `src/lib/i18n` | Selector lists `fr` + all existing languages; preference persists across sessions; no language removed | Component test; reload test | A6 | `TESTED` |
+| I18N-005 | Localization verification | I18N-003, I18N-004 | test suite | No missing `fr` keys for migrated catalogs; correct date/time/number formatting not yet migrated | Automated completeness + formatting tests | A6/A8 | `PARTIALLY_IMPLEMENTED` |
 | I18N-006 | Localize backend-facing validation messages | I18N-002; DMR-002; IPSC-002 | controllers/apimodels, frontend mapping | Stable error codes or keys; frontend renders localized text; no raw English fallback for mapped errors | API tests; frontend mapping tests | A6 | `NOT_STARTED` |
 
 ## 7. Map

@@ -18,6 +18,15 @@
 // The source code is available at <https://github.com/USA-RedDragon/DMRHub>
 
 import { afterEach } from 'vitest';
-import { enableAutoUnmount } from '@vue/test-utils';
+import { config, enableAutoUnmount } from '@vue/test-utils';
+
+import { i18n, setLocale } from '@/lib/i18n';
+
+config.global.plugins = [i18n];
 
 enableAutoUnmount(afterEach);
+afterEach(() => {
+  setLocale('en');
+  localStorage.clear();
+  document.documentElement.lang = 'en';
+});

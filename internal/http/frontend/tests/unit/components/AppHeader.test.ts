@@ -47,12 +47,12 @@ describe('AppHeader', () => {
     expect(source).not.toMatch(/\bto="\/"/);
     expect(source).not.toMatch(/>\s*Home\s*</);
     const plain = [...source.matchAll(/<a\s[^>]*href="\/"[^>]*>\s*([\s\S]*?)\s*<\/a>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, '').trim());
-    expect(plain).toEqual(['{{ title }}', 'Docs', '{{ title }}', 'Docs']);
+    expect(plain).toEqual(['{{ title }}', "{{ t('app.nav.docs') }}", '{{ title }}', "{{ t('app.nav.docs') }}"]);
   });
 
   it('opens the Admin menu without going anywhere', () => {
     const triggers = [...source.matchAll(/<DropdownMenuTrigger[\s\S]*?<\/DropdownMenuTrigger>/g)].map((m) => m[0]);
-    const admin = triggers.find((t) => /\bAdmin\b/.test(t));
+    const admin = triggers.find((trigger) => trigger.includes('app.nav.admin'));
     expect(admin).toBeDefined();
     expect(admin).not.toMatch(/router-link|\bto=|href=/);
     expect(admin).toMatch(/<button[^>]*type="button"/);

@@ -24,10 +24,10 @@
     <form @submit.prevent="handleLogin(!v$.$invalid)">
       <Card>
         <CardHeader>
-          <CardTitle>Log in</CardTitle>
+          <CardTitle>{{ t('auth.login.title') }}</CardTitle>
         </CardHeader>
         <CardContent>
-          <label class="field-label" for="username">Username or callsign</label>
+          <label class="field-label" for="username">{{ t('auth.login.username') }}</label>
           <ShadInput
             id="username"
             type="text"
@@ -36,12 +36,12 @@
           />
           <span v-if="v$.username.$error && submitted">
             <span v-for="(error, index) of v$.username.$errors" :key="index">
-              <small class="field-error">{{ error.$message.replace("Value", "Username or callsign") }}</small>
+              <small class="field-error">{{ error.$message.replace("Value", t('auth.login.username')) }}</small>
             </span>
             <br />
           </span>
           <br />
-          <label class="field-label" for="password">Password</label>
+          <label class="field-label" for="password">{{ t('auth.login.password') }}</label>
           <ShadInput
             id="password"
             type="password"
@@ -50,19 +50,19 @@
           />
           <span v-if="v$.password.$error && submitted">
             <span v-for="(error, index) of v$.password.$errors" :key="index">
-              <small class="field-error">{{ error.$message.replace("Value", "Password") }}</small>
+              <small class="field-error">{{ error.$message.replace("Value", t('auth.login.password')) }}</small>
             </span>
             <br />
           </span>
           <br />
           <p>
-            If you don't have an account,
-            <router-link to="/register">Register here</router-link>
+            {{ t('auth.login.noAccount') }}
+            <router-link to="/register">{{ t('auth.login.registerHere') }}</router-link>
           </p>
         </CardContent>
         <CardFooter class="flex-col items-start gap-4">
           <div class="card-footer">
-            <ShadButton type="submit" variant="outline" size="sm">Log in</ShadButton>
+            <ShadButton type="submit" variant="outline" size="sm">{{ t('auth.login.submit') }}</ShadButton>
           </div>
           <router-link
             v-if="settingsStore.passwordResetEnabled"
@@ -70,7 +70,7 @@
             class="text-sm text-primary underline underline-offset-[0.2rem]"
             data-test="forgot-password"
           >
-            Forgot your password?
+            {{ t('auth.login.forgotPassword') }}
           </router-link>
         </CardFooter>
       </Card>
@@ -80,6 +80,7 @@
 
 <script lang="ts">
 import API from '@/services/API';
+import { useI18n } from 'vue-i18n';
 import { safeNext } from '@/lib/next';
 import { Button as ShadButton } from '@/components/ui/button';
 import {
@@ -107,10 +108,10 @@ export default {
     CardTitle,
     ShadInput,
   },
-  head: {
-    title: 'Log in',
+  head() {
+    return { title: this.t('auth.login.title') };
   },
-  setup: () => ({ v$: useVuelidate() }),
+  setup: () => ({ v$: useVuelidate(), t: useI18n().t }),
   created() {},
   mounted() {
     this.settingsStore.fetchConfig();
@@ -165,16 +166,16 @@ export default {
           console.error(err);
           if (err.response && err.response.data && err.response.data.error) {
             this.$toast.add({
-              summary: 'Error',
+              summary: this.t('auth.login.errorTitle'),
               severity: 'error',
               detail: err.response.data.error,
               life: 3000,
             });
           } else {
             this.$toast.add({
-              summary: 'Error',
+              summary: this.t('auth.login.errorTitle'),
               severity: 'error',
-              detail: `Error logging in`,
+              detail: this.t('auth.login.errorGeneric'),
               life: 3000,
             });
           }

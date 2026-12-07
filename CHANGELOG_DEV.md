@@ -7,6 +7,58 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-07 19:55 UTC — A6 — I18N-002 / I18N-004, first I18N-003 slice
+
+**Summary**
+
+Added the localization layer with `vue-i18n` 11.4.26, English and French
+catalogs, and a persisted language selector. The shared shell (header, mobile
+navigation, footer) and the login page are translated. The remaining views
+still use English literals and migrate incrementally under I18N-003.
+
+- Locale is read from `localStorage.locale` (the contract key), then the first
+  supported browser language, then English. An explicit choice is saved and
+  survives reloads; `<html lang>` follows the active locale.
+- Added `LanguageSelect` to desktop and mobile navigation. It lists `English`
+  and `Français` by their own names and updates the interface immediately.
+- Catalogs live under `src/lib/i18n/locales/{en,fr}.json` with lower-camel key
+  segments (`app.nav.lastHeard`, `auth.login.title`). English remains the
+  fallback.
+- French terminology uses `Répéteurs`, `Derniers appels`, `Réseaux`,
+  `Administration`, `Paramètres`, while DMR identifiers such as `Talkgroups`
+  and `RadioID` are preserved.
+
+**Files**
+
+- Added `src/lib/i18n/index.ts`, `src/lib/i18n/locale.ts`,
+  `src/lib/i18n/locales/en.json`, `src/lib/i18n/locales/fr.json`
+- Added `src/components/LanguageSelect.vue` and its test
+- Added `tests/unit/lib/i18n.test.ts`
+- Modified `main.ts`, `AppHeader.vue`, `AppFooter.vue`, `LoginPage.vue`,
+  `package.json`, `package-lock.json`, and `tests/unit/setup.ts`
+
+**Tests executed**
+
+- `npm run build:tsc` — pass
+- `npm run test:unit` — 738/738 pass
+- `npm run build` (vue-tsc + Vite) — pass
+- `git diff --check` — clean
+
+**Known limitations**
+
+- Only the shell and login page are translated; dashboards, admin pages,
+  forms, dialogs, validation messages and toasts still show English.
+- No Cypress reload test and no browser visual check of the selector or French
+  layout.
+- Dates and numbers are not yet routed through locale-aware formatters; that
+  belongs to the remaining I18N-003/005 work.
+
+**Commit hash**
+
+Pending; this entry is committed with the implementation.
+
+---
+
 ## 2026-12-07 19:12 UTC — A1/A2/A3/A7 — DMR-002..005, IPSC-002/003, MAP-002, MON-001
 
 **Summary**

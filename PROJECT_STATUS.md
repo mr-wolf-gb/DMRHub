@@ -9,16 +9,16 @@
 | --- | --- |
 | Total tasks | 59 |
 | `VERIFIED` | 8 |
-| `TESTED` | 8 |
+| `TESTED` | 10 |
 | `IMPLEMENTED` | 0 |
 | `IN_PROGRESS` | 0 |
-| `PARTIALLY_IMPLEMENTED` | 5 |
+| `PARTIALLY_IMPLEMENTED` | 7 |
 | `BLOCKED` | 0 |
-| `NOT_STARTED` | 38 |
+| `NOT_STARTED` | 34 |
 | Last successful full build | None. Frontend production build (`npm run build`) succeeds; full `make build` not run because TinyGo is absent and the built-in plugin embed cannot be generated. |
-| Last successful test run | 2026-12-07: `go test` on dmrid, monitoring, userdb, repeaters, IPSC server, and users (skipping the pre-existing `TestRegistrationModes` failure); Vitest 729/729. |
+| Last successful test run | 2026-12-07: `go test` on dmrid, monitoring, userdb, repeaters, IPSC server, and users (skipping the pre-existing `TestRegistrationModes` failure); Vitest 738/738. |
 | Upstream baseline commit | `5e4578724dc797eec1f3a6cea9c991e46173b9fd` |
-| Current phase | Phase 3 started: Parts A and B implemented and tested; Tunisia map default and monitoring event model added. |
+| Current phase | Phase 3: Parts A/B tested; Tunisia default and monitoring model added; localization layer and persisted language selector added. |
 
 ## Project information
 
@@ -33,7 +33,7 @@
 | Current fork branch | `main` |
 | Current development version | 0.2.0-onpc.0 (Radio IDs, manual auth key, map default, monitoring model) |
 | Go / Node at baseline | Go 1.27.4 / Node 26.14.0 |
-| Last updated | 2026-12-07 19:05 UTC |
+| Last updated | 2026-12-07 19:55 UTC |
 
 ## Feature tracking
 
@@ -54,8 +54,8 @@ Statuses: `NOT_STARTED`, `IN_PROGRESS`, `PARTIALLY_IMPLEMENTED`, `IMPLEMENTED`, 
 | 10 | Dashboard redesign | `NOT_STARTED` | A5 | — | — | New operational dashboard from real data only | — | Depends on MON contracts for live metrics | 2026-12-07 |
 | 11 | Repeater management redesign | `PARTIALLY_IMPLEMENTED` | A5/A2 | `RepeaterDetailsPage.vue`, `NewRepeaterPage.vue` | Auth-key management card and device-kind selector added | Full list/details/form redesign, responsive work | Vitest (20 page tests, 6 enroll tests) | Depends on UI-002 | 2026-12-07 |
 | 12 | User and radio management redesign | `PARTIALLY_IMPLEMENTED` | A5 | `SettingsPage.vue` | Add-radio form accepts 8-digit IDs with 24-bit validation | Full user/radio redesign, filters, responsive tables | Vitest | Depends on UI-002 | 2026-12-07 |
-| 13 | French localization | `NOT_STARTED` | A6 | — | — | Framework, catalog, complete `fr` translations | — | Depends on I18N-002 | 2026-12-07 |
-| 14 | Language preference persistence | `NOT_STARTED` | A6 | — | — | Selector + persistence; all upstream languages retained | — | Depends on I18N-002 | 2026-12-07 |
+| 13 | French localization | `PARTIALLY_IMPLEMENTED` | A6 | `src/lib/i18n/*`, `AppHeader`, `AppFooter`, `LoginPage` | Framework, catalogs, and French for the shared shell and login page | Translate remaining views, dialogs, validation and notifications | Key-completeness + spot tests | Remaining pages still English | 2026-12-07 |
+| 14 | Language preference persistence | `TESTED` | A6 | `src/lib/i18n/*`, `LanguageSelect.vue`, `main.ts` | Selector in desktop/mobile header; saved under `locale`; reload/browser fallback; `<html lang>` updated | E2E reload check | Vitest persistence + selector tests | No upstream languages existed to retain | 2026-12-07 |
 | 15 | Light and dark themes | `IMPLEMENTED` | A5 | none (upstream code) | Theme toggle, `dark` class, persisted `color-mode`, light/dark map styles | UI audit across all pages; contrast/responsive verification | None recorded | None | 2026-12-07 |
 | 16 | Tunisia default map viewport | `TESTED` | A7 | `lib/map/defaults.ts`, `BaseMap.vue` | Default `[9.5375, 33.8869]` / zoom 6 in MapLibre order | Visual check in a browser | Vitest defaults test; frontend build | Not visually inspected | 2026-12-07 |
 | 17 | Worldwide map navigation | `IMPLEMENTED` | A7 | none (upstream code) | MapLibre has no geographic restriction | Regression test that defaults do not clamp bounds | None recorded | None | 2026-12-07 |
@@ -75,7 +75,7 @@ Statuses: `NOT_STARTED`, `IN_PROGRESS`, `PARTIALLY_IMPLEMENTED`, `IMPLEMENTED`, 
 | 31 | Monitoring security | `NOT_STARTED` | A3/A8 | — | — | Admin-only auth for REST/WS; filter validation; no secret exposure | — | Depends on MON-010 | 2026-12-07 |
 | 32 | Event correlation | `NOT_STARTED` | A3 | — | — | Session/call correlation using best available metadata | — | Depends on MON-001..007 | 2026-12-07 |
 | 33 | Backend unit tests | `PARTIALLY_IMPLEMENTED` | A8 | new dmrid/monitoring/authkey/radioid tests | New behavior covered; 8 packages tested green | Full `go test ./...`; PostgreSQL/MySQL; remaining features | `go test` focused suites | Docker backends not run; one pre-existing test failure | 2026-12-07 |
-| 34 | Frontend tests | `PARTIALLY_IMPLEMENTED` | A8 | map/enroll/settings/repeater tests | Vitest 729/729 passing; new map, auth-key, 8-digit tests | Cypress e2e; i18n completeness | `npm run test:unit` | Cypress binary not installed | 2026-12-07 |
+| 34 | Frontend tests | `PARTIALLY_IMPLEMENTED` | A8 | map/enroll/settings/repeater/i18n tests | Vitest 738/738 passing; map, auth-key, 8-digit, locale and catalog tests | Cypress e2e; full UI translation coverage | `npm run test:unit` | Cypress binary not installed | 2026-12-07 |
 | 35 | Database migration tests | `IMPLEMENTED` | A8 | none (upstream code) | 96 migration files including tests, fresh + upgrade patterns | Tests for the new monitoring table if added | Upstream patterns exist | None | 2026-12-07 |
 | 36 | Integration tests | `IMPLEMENTED` | A8 | none (upstream code) | Extensive IPSC/MMDVM/OpenBridge integration suites | ONPC-specific end-to-end cases | Upstream suites exist | May need Docker | 2026-12-07 |
 | 37 | Full production build | `NOT_STARTED` | A8 | — | — | `make build` with frontend + generated plugin | — | Not run | 2026-12-07 |
@@ -103,3 +103,4 @@ No implementation task is active. Claim files here before starting.
 | 2026-12-07 | Auth-key API shape | `PUT /repeaters/:id/auth-key` with `keep`, `manual`, `generate`; response is `{changed, rotated_at}` and never the key |
 | 2026-12-07 | Pre-existing test failure | `TestRegistrationModes` (expired invite) fails identically on the untouched baseline; recorded, not fixed in this change |
 | 2026-12-07 | Full binary build | Blocked by missing TinyGo, which generates `builtin.wasm.zst`; frontend build and package tests pass |
+| 2026-12-07 | Localization scope | `vue-i18n` framework, catalogs, shell and login translated; remaining views migrate incrementally under I18N-003 |

@@ -1,0 +1,59 @@
+{
+  "app": {
+    "language": {
+      "label": "Langue"
+    },
+    "header": {
+      "toggleMenu": "Ouvrir le menu",
+      "navigationMenu": "Menu de navigation"
+    },
+    "section": {
+      "talkgroups": "Talkgroups",
+      "admin": "Administration"
+    },
+    "nav": {
+      "lastHeard": "Derniers appels",
+      "repeaters": "Répéteurs",
+      "talkgroups": "Talkgroups",
+      "nets": "Réseaux",
+      "messages": "Messages",
+      "positions": "Positions",
+      "peers": "Pairs OpenBridge",
+      "admin": "Administration",
+      "list": "Liste",
+      "owned": "Mes groupes",
+      "unassigned": "Non attribués",
+      "users": "Utilisateurs",
+      "userApprovals": "Approbations",
+      "radioIdDrift": "Dérive des RadioID",
+      "invites": "Invitations",
+      "messageAccess": "Accès aux messages",
+      "plugins": "Extensions",
+      "setup": "Configuration",
+      "docs": "Documentation",
+      "register": "S'inscrire",
+      "login": "Connexion",
+      "settings": "Paramètres",
+      "logout": "Déconnexion"
+    },
+    "footer": {
+      "openSource": "DMRHub est un logiciel libre, dont le {source} est public.",
+      "source": "code source",
+      "copyright": "Copyright © 2023-{year} Jacob McSwain",
+      "version": "Version {version}"
+    }
+  },
+  "auth": {
+    "login": {
+      "title": "Connexion",
+      "username": "Nom d'utilisateur ou indicatif",
+      "password": "Mot de passe",
+      "noAccount": "Si vous n'avez pas de compte,",
+      "registerHere": "inscrivez-vous ici",
+      "submit": "Se connecter",
+      "forgotPassword": "Mot de passe oublié ?",
+      "errorTitle": "Erreur",
+      "errorGeneric": "Erreur lors de la connexion"
+    }
+  }
+}

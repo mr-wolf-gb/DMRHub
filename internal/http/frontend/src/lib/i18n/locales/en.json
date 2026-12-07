@@ -1,0 +1,59 @@
+{
+  "app": {
+    "language": {
+      "label": "Language"
+    },
+    "header": {
+      "toggleMenu": "Toggle menu",
+      "navigationMenu": "Navigation menu"
+    },
+    "section": {
+      "talkgroups": "Talkgroups",
+      "admin": "Admin"
+    },
+    "nav": {
+      "lastHeard": "Last Heard",
+      "repeaters": "Repeaters",
+      "talkgroups": "Talkgroups",
+      "nets": "Nets",
+      "messages": "Messages",
+      "positions": "Positions",
+      "peers": "OpenBridge Peers",
+      "admin": "Admin",
+      "list": "List",
+      "owned": "Owned",
+      "unassigned": "Unassigned",
+      "users": "Users",
+      "userApprovals": "User Approvals",
+      "radioIdDrift": "RadioID Drift",
+      "invites": "Invites",
+      "messageAccess": "Message access",
+      "plugins": "Plugins",
+      "setup": "Setup",
+      "docs": "Docs",
+      "register": "Register",
+      "login": "Login",
+      "settings": "Settings",
+      "logout": "Logout"
+    },
+    "footer": {
+      "openSource": "DMRHub is proudly open {source}.",
+      "source": "source",
+      "copyright": "Copyright © 2023-{year} Jacob McSwain",
+      "version": "Version {version}"
+    }
+  },
+  "auth": {
+    "login": {
+      "title": "Log in",
+      "username": "Username or callsign",
+      "password": "Password",
+      "noAccount": "If you don't have an account,",
+      "registerHere": "Register here",
+      "submit": "Log in",
+      "forgotPassword": "Forgot your password?",
+      "errorTitle": "Error",
+      "errorGeneric": "Error logging in"
+    }
+  }
+}

@@ -21,25 +21,26 @@
 
 <template>
   <div class="footer">
-    <p>
-      DMRHub is proudly open
-      <a href="https://github.com/USA-RedDragon/DMRHub" target="_blank"
-        >source</a
-      >
-    </p>
-    <p>Copyright &copy; 2023-{{ year }} Jacob McSwain</p>
-    <p id="version">Version {{ version }}</p>
+    <I18nT keypath="app.footer.openSource" tag="p">
+      <template #source>
+        <a href="https://github.com/USA-RedDragon/DMRHub" target="_blank">{{ t('app.footer.source') }}</a>
+      </template>
+    </I18nT>
+    <p>{{ t('app.footer.copyright', { year }) }}</p>
+    <p id="version">{{ t('app.footer.version', { version }) }}</p>
     <ModeToggle compact />
   </div>
 </template>
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
+import { I18nT, useI18n } from 'vue-i18n';
 import API from '@/services/API';
 import ModeToggle from './ModeToggle.vue';
 
 const year = new Date().getFullYear();
 const version = ref('');
+const { t } = useI18n();
 
 onMounted(() => {
   API.get('/version')
