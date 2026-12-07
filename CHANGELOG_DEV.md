@@ -55,7 +55,7 @@ still use English literals and migrate incrementally under I18N-003.
 
 **Commit hash**
 
-Pending; this entry is committed with the implementation.
+`bd0ae4c072b05f30c8d95d389456be843cb6cb57` (implementation and documentation committed together).
 
 ---
 
