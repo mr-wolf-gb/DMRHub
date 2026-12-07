@@ -7,6 +7,67 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-07 21:20 UTC — A6 — I18N-003 (auth flow + settings), I18N-005
+
+**Summary**
+
+Continued I18N-003 by moving the whole authentication flow and the user
+settings page onto the catalogs, and closed I18N-005 with locale-aware
+formatting helpers and automated catalog checks.
+
+- Translated the login-adjacent flow: registration (closed/invite notices and
+  the registration card), forgot-password, reset-password, verify-email, and
+  the OAuth consent page. Toasts and inline errors now use `common.*` and
+  `auth.*` keys.
+- Translated the settings page: page heading, anonymous and error states, SMS
+  Storage copy and confirmation, Radio IDs table, add/remove form, and its
+  validation/status messages.
+- Added `src/lib/i18n/format.ts` with `formatDate`, `formatTime`,
+  `formatDateTime`, `formatNumber` and `formatPercent`. Each takes an optional
+  locale (defaulting to the active one) and returns invalid input unchanged.
+- Added catalog tests that fail when `fr` misses a key, drops or renames an
+  interpolation placeholder, or contains an empty message.
+- Added formatting tests covering French/English dates, number grouping,
+  percentages, active-locale defaults and invalid input.
+
+**Files**
+
+- Added `src/lib/i18n/format.ts`, `src/lib/i18n/__tests__/format.test.ts`,
+  `src/lib/i18n/__tests__/catalog.test.ts`
+- Modified `src/views/auth/{RegisterPage,ForgotPasswordPage,ResetPasswordPage,VerifyEmailPage,OAuthAuthorizePage}.vue`,
+  `src/components/UserRegistrationCard.vue`,
+  `src/views/users/SettingsPage.vue`,
+  `src/lib/i18n/locales/{en,fr}.json`
+
+**Tests executed**
+
+- `npm run build:tsc` — pass
+- `npm run test:unit` — 748/748 pass across 88 files
+- `npm run lint` — clean
+- `npm run build` (vue-tsc + sitemap + Vite) — pass
+- `git diff --check` — clean
+
+**Known limitations**
+
+- Dashboards, admin pages, nets, messages, positions, peers and the remaining
+  shared cards still render English literals.
+- Vuelidate default messages ("Value is required") are not localized yet;
+  only their field names are interpolated in the active language.
+- OAuth scope descriptions come from the server catalog and stay English.
+- No Cypress reload test and no browser visual check of the French pages.
+
+**Remaining work**
+
+- I18N-003: migrate dashboards, admin and remaining shared components.
+- I18N-006: map backend validation to stable keys instead of English text.
+- Adopt `format.ts` in views that still use `date-fns` literals.
+
+**Commit hash**
+
+`14e5cca1` (implementation; this documentation update follows).
+
+---
+
 ## 2026-12-07 19:55 UTC — A6 — I18N-002 / I18N-004, first I18N-003 slice
 
 **Summary**
