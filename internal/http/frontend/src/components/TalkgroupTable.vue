@@ -23,7 +23,7 @@
   <div class="space-y-4">
     <div class="table-header-container" v-if="admin">
       <ShadButton as-child variant="outline" size="sm" class="no-underline">
-        <RouterLink to="/admin/talkgroups/new">Add New Talkgroup</RouterLink>
+        <RouterLink to="/admin/talkgroups/new">{{ t('text.addNewTalkgroup') }}</RouterLink>
       </ShadButton>
     </div>
 
@@ -44,6 +44,8 @@
 </template>
 
 <script lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import type { DataTableColumn } from '@/components/ui/data-table';
 import { h } from 'vue';
 import { RouterLink } from 'vue-router';
@@ -73,6 +75,7 @@ type TalkgroupRow = {
 };
 
 export default {
+  setup: () => ({ t: useI18n().t }),
   name: 'TalkgroupTable',
   props: {
     admin: Boolean,
@@ -220,8 +223,8 @@ export default {
     deleteTalkgroup(talkgroup: TalkgroupRow) {
       // First, show a confirmation dialog
       this.$confirm.require({
-        message: 'Are you sure you want to delete this talkgroup?',
-        header: 'Delete Talkgroup',
+        message: tr('text.areYouSureYouWantToDeleteThis2'),
+        header: tr('text.deleteTalkgroup'),
         icon: 'pi pi-exclamation-triangle',
         acceptClass: 'p-button-danger',
         accept: () => {
@@ -266,7 +269,7 @@ export default {
           this.$toast.add({
             severity: 'success',
             summary: 'Success',
-            detail: 'Talkgroup updated',
+            detail: tr('text.talkgroupUpdated'),
             life: 3000,
           });
           API.post(`/talkgroups/${talkgroup.id}/admins`, {
@@ -303,7 +306,7 @@ export default {
                     this.$toast.add({
                       severity: 'error',
                       summary: 'Error',
-                      detail: 'Failed to update talkgroup admins',
+                      detail: tr('text.failedToUpdateTalkgroupAdmins'),
                       life: 3000,
                     });
                   }
@@ -329,7 +332,7 @@ export default {
                 this.$toast.add({
                   severity: 'error',
                   summary: 'Error',
-                  detail: 'Failed to update talkgroup admins',
+                  detail: tr('text.failedToUpdateTalkgroupAdmins'),
                   life: 3000,
                 });
               }
@@ -349,7 +352,7 @@ export default {
             this.$toast.add({
               severity: 'error',
               summary: 'Error',
-              detail: 'Failed to update talkgroup',
+              detail: tr('text.failedToUpdateTalkgroup'),
               life: 3000,
             });
           }

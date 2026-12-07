@@ -22,7 +22,7 @@
 <template>
   <Card data-test="password-card">
     <CardHeader>
-      <CardTitle>Password</CardTitle>
+      <CardTitle>{{ t('text.password') }}</CardTitle>
     </CardHeader>
     <CardContent class="flex flex-col gap-4">
       <p
@@ -31,27 +31,27 @@
         class="rounded-lg border border-yellow-500/50 bg-yellow-500/10 px-4 py-3 text-sm"
         data-test="password-must-change"
       >
-        An admin asked you to choose a new password. Choose your own password to keep using DMRHub.
+        {{ t('text.anAdminAskedYouToChooseANew') }}
       </p>
       <form class="flex max-w-lg flex-col gap-4" novalidate @submit.prevent="submit">
         <div class="flex min-w-0 flex-col gap-1">
-          <label for="pw-current" class="text-sm">Current password</label>
+          <label for="pw-current" class="text-sm">{{ t('text.currentPassword') }}</label>
           <ShadInput id="pw-current" v-model="current" type="password" autocomplete="current-password" />
         </div>
         <div class="flex min-w-0 flex-col gap-1">
-          <label for="pw-new" class="text-sm">New password</label>
+          <label for="pw-new" class="text-sm">{{ t('text.newPassword') }}</label>
           <ShadInput id="pw-new" v-model="next" type="password" autocomplete="new-password" />
         </div>
         <div class="flex min-w-0 flex-col gap-1">
-          <label for="pw-confirm" class="text-sm">Confirm new password</label>
+          <label for="pw-confirm" class="text-sm">{{ t("text.confirmNewPassword") }}</label>
           <ShadInput id="pw-confirm" v-model="confirm" type="password" autocomplete="new-password" />
         </div>
         <p v-if="error" class="text-sm text-destructive" data-test="password-error">{{ error }}</p>
         <div class="flex flex-wrap gap-2">
-          <ShadButton type="submit" :disabled="saving">Change password</ShadButton>
+          <ShadButton type="submit" :disabled="saving">{{ t('text.changePassword') }}</ShadButton>
         </div>
         <p v-if="done" class="text-sm text-green-600 dark:text-green-500" data-test="password-ok">
-          Your password is changed. Your other sessions are logged out.
+          {{ t('text.yourPasswordIsChangedYourOtherSessionsAre') }}
         </p>
       </form>
     </CardContent>
@@ -59,12 +59,16 @@
 </template>
 
 <script setup lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { ref } from 'vue';
 import { Button as ShadButton } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input as ShadInput } from '@/components/ui/input';
 import { changePassword } from '@/services/password';
 import { errorText } from '@/services/settings';
+
+const { t } = useI18n();
 
 const props = defineProps<{ userId: number; mustChange?: boolean }>();
 const emit = defineEmits<{ changed: [] }>();
@@ -78,13 +82,13 @@ const saving = ref(false);
 
 const check = (): string => {
   if (!current.value) {
-    return 'Enter your current password.';
+    return tr('text.enterYourCurrentPassword');
   }
   if (!next.value) {
-    return 'Enter a new password.';
+    return tr('text.enterANewPassword');
   }
   if (next.value !== confirm.value) {
-    return 'The new passwords do not match.';
+    return tr('text.theNewPasswordsDoNotMatch');
   }
   return '';
 };
@@ -104,7 +108,7 @@ const submit = async () => {
     done.value = true;
     emit('changed');
   } catch (err) {
-    error.value = errorText(err, 'Could not change your password.');
+    error.value = errorText(err, tr('text.couldNotChangeYourPassword'));
   } finally {
     saving.value = false;
   }

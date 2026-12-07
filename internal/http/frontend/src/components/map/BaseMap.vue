@@ -23,7 +23,7 @@
   <div class="relative min-h-0 overflow-hidden bg-background">
     <div ref="el" style="position: absolute; inset: 0" />
     <p v-if="failure" class="absolute inset-x-0 top-4 mx-auto w-fit rounded-md border bg-background px-3 py-2 text-sm text-muted-foreground">
-      The map could not load: {{ failure }}
+      {{ t('text.theMapCouldNotLoadFailure', { p1: failure }) }}
     </p>
     <slot :map="map" />
   </div>
@@ -34,8 +34,11 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 
 import type { Map as MapLibre } from 'maplibre-gl';
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import { useColorMode } from '@/composables/useColorMode';
+
+const { t } = useI18n();
 import { DEFAULT_CENTER, DEFAULT_ZOOM } from '@/lib/map/defaults';
 import { BASEMAP_ATTRIBUTION, mapStyle, prepareMap } from '@/lib/map/setup';
 import { circleImage } from '@/lib/map/style';

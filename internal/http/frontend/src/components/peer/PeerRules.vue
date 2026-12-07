@@ -21,7 +21,7 @@
 
 <template>
   <Card class="gap-5" data-test="rules">
-    <CardHeader><CardTitle>Rules</CardTitle></CardHeader>
+    <CardHeader><CardTitle>{{ t('text.rules') }}</CardTitle></CardHeader>
     <CardContent>
       <div class="flex flex-col gap-0.5 rounded-[10px] border bg-stripe px-3.5 py-2.5" data-test="rules-summary">
         <span v-for="g in groups" :key="g.key" :class="g.on ? '' : 'text-muted-foreground'" :data-test="`summary-${g.key}`">
@@ -44,7 +44,7 @@
                 :disabled="savingPriv"
                 :data-test="`private-${g.key}`"
                 @change="setPrivate(g, ($event.target as HTMLInputElement).checked)"
-              />Private calls
+              />{{ t('text.privateCalls') }}
             </label>
             <ShadButton
               v-if="adding !== g.key"
@@ -54,20 +54,20 @@
               class="h-7 px-2.5 text-[13px]"
               :data-test="`add-${g.key}`"
               @click="startAdd(g.key)"
-            >Add rule</ShadButton>
+            >{{ t('text.addRule') }}</ShadButton>
           </span>
         </div>
         <div class="overflow-x-auto rounded-[10px] border">
           <table class="w-full border-collapse text-sm">
             <thead>
               <tr>
-                <th colspan="2" class="border-b bg-stripe px-3 py-2 text-left font-semibold whitespace-nowrap text-muted-foreground">Calls</th>
+                <th colspan="2" class="border-b bg-stripe px-3 py-2 text-left font-semibold whitespace-nowrap text-muted-foreground">{{ t('text.calls') }}</th>
                 <th class="border-b bg-stripe px-3 py-2" />
               </tr>
             </thead>
             <tbody>
               <tr v-if="!rulesOf(g).length">
-                <td colspan="3" class="px-3 py-4 text-center text-muted-foreground">No {{ g.title.toLowerCase() }} rules</td>
+                <td colspan="3" class="px-3 py-4 text-center text-muted-foreground">{{ t('text.noGTitleTolowercaseRules', { p1: g.title.toLowerCase() }) }}</td>
               </tr>
               <tr
                 v-for="r in rulesOf(g)"
@@ -81,8 +81,8 @@
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <span><template v-for="(p, i) in rangeParts(r.subject_id_min, r.subject_id_max)" :key="i"><span v-if="p.id" class="font-mono text-base">{{ p.text }}</span><template v-else>{{ p.text }}</template></template></span>
                     <span class="ml-auto flex flex-wrap items-center gap-2">
-                      <span class="text-[13px]">Delete this rule?</span>
-                      <ShadButton type="button" variant="outline" size="sm" class="h-7 px-2.5 text-[13px]" @click="confirm = null">Cancel</ShadButton>
+                      <span class="text-[13px]">{{ t('text.deleteThisRule') }}</span>
+                      <ShadButton type="button" variant="outline" size="sm" class="h-7 px-2.5 text-[13px]" @click="confirm = null">{{ t('text.cancel') }}</ShadButton>
                       <ShadButton
                         type="button"
                         variant="outline"
@@ -90,7 +90,7 @@
                         class="h-7 border-destructive-foreground/50 px-2.5 text-[13px] text-destructive-foreground"
                         :data-test="`really-${r.id}`"
                         @click="remove(r)"
-                      >Delete</ShadButton>
+                      >{{ t('text.delete') }}</ShadButton>
                     </span>
                   </div>
                 </td>
@@ -106,7 +106,7 @@
                       class="h-7 border-destructive-foreground/50 px-2.5 text-[13px] text-destructive-foreground"
                       :data-test="`delete-${r.id}`"
                       @click="confirm = r.id"
-                    >Delete</ShadButton>
+                    >{{ t('text.delete') }}</ShadButton>
                   </td>
                 </template>
               </tr>
@@ -121,7 +121,7 @@
             @keydown.esc="cancelAdd"
           >
             <div>
-              <span class="mb-0.5 block text-[13px] font-medium" :id="`kind-${g.key}`">Calls</span>
+              <span class="mb-0.5 block text-[13px] font-medium" :id="`kind-${g.key}`">{{ t('text.calls') }}</span>
               <span
                 class="inline-flex h-8 items-stretch gap-0.5 rounded-lg border bg-background p-0.5"
                 role="group"
@@ -140,7 +140,7 @@
               </span>
             </div>
             <div>
-              <label class="mb-0.5 block text-[13px] font-medium" :for="`min-${g.key}`">First ID</label>
+              <label class="mb-0.5 block text-[13px] font-medium" :for="`min-${g.key}`">{{ t('text.firstId') }}</label>
               <ShadInput
                 :id="`min-${g.key}`"
                 v-model="draft.min"
@@ -152,20 +152,20 @@
               />
             </div>
             <div>
-              <label class="mb-0.5 block text-[13px] font-medium" :for="`max-${g.key}`">Last ID</label>
+              <label class="mb-0.5 block text-[13px] font-medium" :for="`max-${g.key}`">{{ t('text.lastId') }}</label>
               <ShadInput
                 :id="`max-${g.key}`"
                 v-model="draft.max"
                 inputmode="numeric"
                 autocomplete="off"
-                placeholder="Same as first"
+                :placeholder="t('text.sameAsFirst')"
                 class="h-8 w-[150px] font-mono"
                 :aria-invalid="err ? 'true' : undefined"
                 data-test="max"
               />
             </div>
-            <ShadButton type="button" variant="outline" size="sm" @click="cancelAdd">Cancel</ShadButton>
-            <ShadButton type="submit" size="sm" :disabled="busy" data-test="submit">Add</ShadButton>
+            <ShadButton type="button" variant="outline" size="sm" @click="cancelAdd">{{ t('text.cancel') }}</ShadButton>
+            <ShadButton type="submit" size="sm" :disabled="busy" data-test="submit">{{ t('text.add') }}</ShadButton>
             <p v-if="err" class="m-0 w-full text-[13px] text-destructive-foreground" data-test="error">{{ err }}</p>
           </form>
         </div>
@@ -175,6 +175,8 @@
 </template>
 
 <script lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { Button as ShadButton } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input as ShadInput } from '@/components/ui/input';
@@ -198,6 +200,7 @@ type GroupKey = 'rx' | 'tx';
 type Group = { key: GroupKey; ingress: boolean; title: string; verb: string; on: boolean; off: string };
 
 export default {
+  setup: () => ({ t: useI18n().t }),
   components: { Card, CardContent, CardHeader, CardTitle, ShadButton, ShadInput },
   props: {
     peerId: { type: Number, required: true },
@@ -275,15 +278,15 @@ export default {
       const min = parseID(this.draft.min);
       const max = this.draft.max.trim() === '' ? min : parseID(this.draft.max);
       if (min === null || max === null) {
-        this.err = 'Enter whole numbers.';
+        this.err = tr('text.enterWholeNumbers');
         return;
       }
       if (min > max) {
-        this.err = 'The last ID must not be lower than the first ID.';
+        this.err = tr('text.theLastIdMustNotBeLowerThan');
         return;
       }
       if (max === 0) {
-        this.err = 'The last ID must be above 0.';
+        this.err = tr('text.theLastIdMustBeAbove0');
         return;
       }
       if (max > MAX_DMR_ID) {
@@ -301,11 +304,11 @@ export default {
           this.rules.push(res.data.rule);
           this.adding = '';
           this.err = '';
-          toast.success('Rule added', { description: `Peer ${this.peerId}` });
+          toast.success(tr('text.ruleAdded'), { description: `Peer ${this.peerId}` });
         })
         .catch((err) => {
           console.error(err);
-          this.err = errorText(err, 'Could not add the rule.');
+          this.err = errorText(err, tr('text.couldNotAddTheRule'));
         })
         .finally(() => {
           this.busy = false;
@@ -316,7 +319,7 @@ export default {
         .then(() => {
           this.rules = this.rules.filter((x) => x.id !== r.id);
           this.confirm = null;
-          toast.success('Rule deleted', { description: `Peer ${this.peerId}` });
+          toast.success(tr('text.ruleDeleted'), { description: `Peer ${this.peerId}` });
         })
         .catch((err) => {
           console.error(err);

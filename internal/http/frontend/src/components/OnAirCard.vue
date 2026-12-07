@@ -22,18 +22,18 @@
 <template>
   <Card v-if="calls.length > 0" data-test="on-air">
     <CardHeader>
-      <CardTitle>On the air</CardTitle>
+      <CardTitle>{{ t('text.onTheAir') }}</CardTitle>
     </CardHeader>
     <CardContent class="flex flex-col gap-3">
       <div class="overflow-x-auto rounded-lg border">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Slot</TableHead>
-              <TableHead>From</TableHead>
-              <TableHead>To</TableHead>
-              <TableHead>Length</TableHead>
-              <TableHead><span class="sr-only">Actions</span></TableHead>
+              <TableHead>{{ t('text.slot') }}</TableHead>
+              <TableHead>{{ t('text.from') }}</TableHead>
+              <TableHead>{{ t("text.to") }}</TableHead>
+              <TableHead>{{ t('text.length') }}</TableHead>
+              <TableHead><span class="sr-only">{{ t('text.actions') }}</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -53,7 +53,7 @@
                   :disabled="dropping === c.call_id"
                   :data-test="`drop-${c.call_id}`"
                   @click="drop(c)"
-                >Drop call</ShadButton>
+                >{{ t('text.dropCall') }}</ShadButton>
               </TableCell>
             </TableRow>
           </TableBody>
@@ -65,6 +65,8 @@
 </template>
 
 <script setup lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { onMounted, onUnmounted, ref } from 'vue';
 import { Button as ShadButton } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -72,6 +74,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import API from '@/services/API';
 import { errorText } from '@/services/settings';
 import { callLength, type OnAirCall } from '@/lib/sysop';
+
+const { t } = useI18n();
 
 const props = defineProps<{ repeaterId: number }>();
 const emit = defineEmits<{ calls: [calls: OnAirCall[]] }>();
@@ -105,7 +109,7 @@ const drop = async (c: OnAirCall) => {
     calls.value = calls.value.filter((x) => x.call_id !== c.call_id);
     emit('calls', calls.value);
   } catch (err) {
-    message.value = errorText(err, 'Could not drop the call. Try again.');
+    message.value = errorText(err, tr('text.couldNotDropTheCallTryAgain'));
   } finally {
     dropping.value = 0;
   }

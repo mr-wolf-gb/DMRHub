@@ -36,7 +36,7 @@
       @update:page-size="handlePageSizeUpdate"
     />
 
-    <h2 class="mt-8 mb-4">Scheduled Nets</h2>
+    <h2 class="mt-8 mb-4">{{ t('text.scheduledNets') }}</h2>
     <DataTable
       :columns="scheduledColumns"
       :data="scheduledNets"
@@ -54,6 +54,8 @@
 </template>
 
 <script lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import type { DataTableColumn } from '@/components/ui/data-table';
 import { h } from 'vue';
 import { RouterLink } from 'vue-router';
@@ -74,6 +76,7 @@ import {
 
 
 export default {
+  setup: () => ({ t: useI18n().t }),
   components: {
     DataTable,
   },
@@ -288,7 +291,7 @@ export default {
         .catch((err) => console.error(err));
     },
     handleDeleteScheduledNet(id: number) {
-      if (!confirm('Are you sure you want to delete this scheduled net?')) return;
+      if (!confirm(tr('text.areYouSureYouWantToDeleteThis'))) return;
       deleteScheduledNet(id)
         .then(() => {
           this.fetchScheduledNets(this.scheduledPage, this.scheduledRows);

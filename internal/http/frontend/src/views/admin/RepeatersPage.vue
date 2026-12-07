@@ -21,15 +21,17 @@
 
 <template>
   <div>
-    <h1>Repeaters</h1>
+    <h1>{{ t('text.repeaters') }}</h1>
     <RepeaterTable admin />
   </div>
 </template>
 
 <script lang="ts">
+import { useI18n } from 'vue-i18n';
 import RepeaterTable from '@/components/RepeaterTable.vue';
 
 export default {
+  setup: () => ({ t: useI18n().t }),
   components: {
     RepeaterTable,
   },

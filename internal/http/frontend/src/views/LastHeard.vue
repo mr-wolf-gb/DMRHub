@@ -21,15 +21,17 @@
 
 <template>
   <div class="flex flex-col gap-4">
-    <h1>Last Heard</h1>
+    <h1>{{ t('text.lastHeard') }}</h1>
     <LastHeardTable />
   </div>
 </template>
 
 <script lang="ts">
+import { useI18n } from 'vue-i18n';
 import LastHeardTable from '@/components/LastHeardTable.vue';
 
 export default {
+  setup: () => ({ t: useI18n().t }),
   components: {
     LastHeardTable,
   },

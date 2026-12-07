@@ -21,14 +21,14 @@
 
 <template>
   <div class="flex flex-col gap-4">
-    <h1>Message access</h1>
+    <h1>{{ t('text.messageAccess') }}</h1>
     <div class="flex flex-wrap items-end gap-3">
       <div class="grid min-w-[180px] gap-1.5">
-        <label for="access-radio-id" class="font-semibold">Radio ID</label>
+        <label for="access-radio-id" class="font-semibold">{{ t('text.radioId') }}</label>
         <ShadInput id="access-radio-id" v-model="radioID" inputmode="numeric" data-test="access-radio-id" @change="load(1)" />
       </div>
       <div class="grid min-w-[180px] gap-1.5">
-        <label for="access-admin" class="font-semibold">Admin</label>
+        <label for="access-admin" class="font-semibold">{{ t('text.admin2') }}</label>
         <select
           id="access-admin"
           v-model="admin"
@@ -36,22 +36,22 @@
           data-test="access-admin"
           @change="load(1)"
         >
-          <option value="">All</option>
+          <option value="">{{ t('text.all') }}</option>
           <option v-for="a in admins" :key="a.id" :value="String(a.id)">{{ a.callsign }}</option>
         </select>
       </div>
     </div>
     <p v-if="loadError" class="text-sm text-destructive">{{ loadError }}</p>
     <Card v-else-if="loaded" class="py-2">
-      <p v-if="accesses.length === 0" class="px-6 py-5 text-center text-muted-foreground" data-test="access-empty">None</p>
+      <p v-if="accesses.length === 0" class="px-6 py-5 text-center text-muted-foreground" data-test="access-empty">{{ t('text.none') }}</p>
       <Table v-else>
         <TableHeader>
           <TableRow>
-            <TableHead>Time</TableHead>
-            <TableHead>Admin</TableHead>
-            <TableHead>What</TableHead>
+            <TableHead>{{ t('text.time') }}</TableHead>
+            <TableHead>{{ t('text.admin2') }}</TableHead>
+            <TableHead>{{ t('text.what') }}</TableHead>
             <TableHead>Messages</TableHead>
-            <TableHead>Radio IDs</TableHead>
+            <TableHead>{{ t('text.radioIds') }}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -74,13 +74,15 @@
     </Card>
     <div v-if="loaded && total > 0" class="flex items-center justify-end gap-2 text-sm text-muted-foreground">
       <span data-test="access-count">{{ accesses.length }} of {{ total }}</span>
-      <ShadButton variant="outline" size="sm" type="button" :disabled="page <= 1" @click="load(page - 1)">Previous</ShadButton>
-      <ShadButton variant="outline" size="sm" type="button" :disabled="page * pageSize >= total" @click="load(page + 1)">Next</ShadButton>
+      <ShadButton variant="outline" size="sm" type="button" :disabled="page <= 1" @click="load(page - 1)">{{ t('text.previous') }}</ShadButton>
+      <ShadButton variant="outline" size="sm" type="button" :disabled="page * pageSize >= total" @click="load(page + 1)">{{ t('text.next') }}</ShadButton>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { onMounted, ref } from 'vue';
 import { useHead } from '@unhead/vue';
 import { format } from 'date-fns';
@@ -91,6 +93,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import API from '@/services/API';
 import { accessWhat, getMessageAccesses, type MessageAccess } from '@/services/accounts';
 import { errorText } from '@/services/settings';
+
+const { t } = useI18n();
 
 useHead({ title: 'Message access' });
 
@@ -120,7 +124,7 @@ const load = async (to = 1) => {
     page.value = to;
     loadError.value = '';
   } catch (err) {
-    loadError.value = errorText(err, 'Could not load the message access log.');
+    loadError.value = errorText(err, tr('text.couldNotLoadTheMessageAccessLog'));
   } finally {
     loaded.value = true;
   }

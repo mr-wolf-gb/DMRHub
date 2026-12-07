@@ -30,14 +30,14 @@
     <template v-else-if="peer">
       <div>
         <div class="mb-1.5 text-[13px] text-muted-foreground" data-test="crumb">
-          <template v-if="isAdmin">Admin / </template><RouterLink :to="listPath">Peers</RouterLink> /
+          <template v-if="isAdmin">{{ t('text.admin') }} </template><RouterLink :to="listPath">{{ t('text.peers') }}</RouterLink> /
           <span>{{ peer.id }}</span>
         </div>
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div class="min-w-0 flex-[1_1_20rem]">
             <h1 class="mb-1.5 text-[26px] leading-tight font-bold" data-test="title">{{ title }}</h1>
             <p v-if="peer.owner?.id" class="text-muted-foreground" data-test="lead">
-              Owner {{ peer.owner.callsign }} ({{ peer.owner.id }}).
+              {{ t('text.ownerPeerOwnerCallsignPeerOwnerId', { p1: peer.owner.callsign, p2: peer.owner.id }) }}
             </p>
           </div>
           <span
@@ -52,35 +52,34 @@
       </div>
 
       <Card class="gap-5">
-        <CardHeader><CardTitle>Peer</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{{ t('text.peer') }}</CardTitle></CardHeader>
         <CardContent>
           <div class="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-x-[18px] gap-y-3.5">
             <div>
-              <label class="mb-1 block font-medium" for="owner">Owner</label>
+              <label class="mb-1 block font-medium" for="owner">{{ t('text.owner') }}</label>
               <ShadInput id="owner" type="text" :model-value="ownerText" readonly class="bg-muted text-muted-foreground" />
             </div>
             <div>
-              <label class="mb-1 block font-medium" for="pid">Peer ID</label>
+              <label class="mb-1 block font-medium" for="pid">{{ t('text.peerId') }}</label>
               <ShadInput id="pid" type="text" :model-value="String(peer.id)" readonly class="bg-muted text-muted-foreground" />
             </div>
             <div>
-              <label class="mb-1 block font-medium" for="ip">IP Address</label>
+              <label class="mb-1 block font-medium" for="ip">{{ t('text.ipAddress') }}</label>
               <ShadInput id="ip" v-model="form.ip" type="text" />
             </div>
             <div>
-              <label class="mb-1 block font-medium" for="port">Port</label>
+              <label class="mb-1 block font-medium" for="port">{{ t('text.port') }}</label>
               <ShadInput id="port" v-model="form.port" type="text" inputmode="numeric" />
             </div>
           </div>
           <div class="mt-4 flex flex-col gap-2">
-            <label class="check"><input id="ingress" v-model="form.ingress" type="checkbox" />Receive DMR traffic from this peer</label>
-            <label class="check"><input id="egress" v-model="form.egress" type="checkbox" />Transmit DMR traffic to this peer</label>
+            <label class="check"><input id="ingress" v-model="form.ingress" type="checkbox" />{{ t('text.receiveDmrTrafficFromThisPeer') }}</label>
+            <label class="check"><input id="egress" v-model="form.egress" type="checkbox" />{{ t('text.transmitDmrTrafficToThisPeer') }}</label>
             <label class="check">
-              <input id="enhanced" v-model="form.enhanced" type="checkbox" :disabled="!isAdmin" />Use FreeDMR enhanced
-              OpenBridge with this peer
+              <input id="enhanced" v-model="form.enhanced" type="checkbox" :disabled="!isAdmin" />{{ t('text.useFreedmrEnhancedOpenbridgeWithThisPeer') }}
             </label>
             <label class="check">
-              <input id="codec2" v-model="form.codec2" type="checkbox" :disabled="!isAdmin" />This peer carries Codec2
+              <input id="codec2" v-model="form.codec2" type="checkbox" :disabled="!isAdmin" />{{ t('text.thisPeerCarriesCodec2') }}
             </label>
           </div>
         </CardContent>
@@ -92,13 +91,13 @@
             class="border-destructive-foreground/50 text-destructive-foreground"
             data-test="delete"
             @click="deleting = true"
-          >Delete</ShadButton>
-          <ShadButton type="button" size="sm" :disabled="saving" data-test="save" @click="save">Save</ShadButton>
+          >{{ t('text.delete') }}</ShadButton>
+          <ShadButton type="button" size="sm" :disabled="saving" data-test="save" @click="save">{{ t('text.save') }}</ShadButton>
         </CardFooter>
       </Card>
 
       <Card class="gap-5">
-        <CardHeader><CardTitle>Connection details</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{{ t('text.connectionDetails') }}</CardTitle></CardHeader>
         <CardContent>
           <div class="details overflow-hidden rounded-[10px] border" data-test="details">
             <template v-for="row in details" :key="row.label">
@@ -108,16 +107,16 @@
                 <CopyButton :text="row.value" />
               </div>
             </template>
-            <div class="details-k">Password</div>
+            <div class="details-k">{{ t('text.password') }}</div>
             <div v-if="secret" class="details-v justify-between">
               <span
                 class="rounded-md border bg-muted px-2.5 py-1 font-mono text-xl font-semibold tracking-[0.04em] break-all"
                 data-test="secret"
               >{{ secret }}</span>
-              <CopyButton :text="secret" label="Copy password" />
+              <CopyButton :text="secret" :label="t('text.copyPassword')" />
             </div>
             <div v-else class="details-v justify-between">
-              <span class="text-muted-foreground" data-test="secret-hidden">Hidden</span>
+              <span class="text-muted-foreground" data-test="secret-hidden">{{ t('text.hidden') }}</span>
               <ShadButton
                 type="button"
                 variant="outline"
@@ -125,16 +124,16 @@
                 class="h-7 border-destructive-foreground/50 px-2.5 text-[13px] text-destructive-foreground"
                 data-test="rotate"
                 @click="confirming = true"
-              >Rotate password</ShadButton>
+              >{{ t('text.rotatePassword') }}</ShadButton>
             </div>
           </div>
           <template v-if="secret">
             <div class="mt-3.5 rounded-[10px] border border-warn-border bg-warn-bg px-3.5 py-3 text-sm text-warn-fg" data-test="copy-now">
-              <b>Copy the password now.</b> DMRHub does not show it again. If you lose it, open this peer and click
-              <b>Rotate password</b>.
+              <b>{{ t('text.copyThePasswordNow') }}</b> {{ t('text.dmrhubDoesNotShowItAgainIfYou') }}
+              <b>{{ t('text.rotatePassword') }}</b>.
             </div>
             <div v-if="rotatedAt" class="mt-3.5 rounded-[10px] border bg-muted px-3.5 py-3 text-sm" data-test="rotated">
-              The old password stopped working.
+              {{ t('text.theOldPasswordStoppedWorking') }}
             </div>
           </template>
         </CardContent>
@@ -157,48 +156,48 @@
             class="h-auto w-full justify-start gap-0.5 overflow-x-auto rounded-none border-b bg-transparent p-0 px-6"
           >
             <TabsTrigger
-              v-for="t in tabs"
-              :key="t"
-              :value="t"
+              v-for="tab in tabs"
+              :key="tab"
+              :value="tab"
               class="-mb-px h-auto flex-none rounded-none border-0 border-b-2 border-transparent px-3 py-2 font-semibold text-muted-foreground shadow-none data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none dark:text-muted-foreground dark:data-[state=active]:border-primary dark:data-[state=active]:bg-transparent"
-              :data-test="`tab-${t}`"
+              :data-test="`tab-${tab}`"
             >
-              {{ tabInfo[t].name }}
-              <span v-if="tabInfo[t].tested === true" class="size-1.5 rounded-full bg-success" title="Tested" />
+              {{ tabInfo[tab].name }}
+              <span v-if="tabInfo[tab].tested === true" class="size-1.5 rounded-full bg-success" :title="t('text.tested')" />
             </TabsTrigger>
           </TabsList>
           <TabsContent
-            v-for="t in tabs"
-            :key="t"
-            :value="t"
+            v-for="tab in tabs"
+            :key="tab"
+            :value="tab"
             class="px-6"
             :class="tabs.length > 1 ? 'pt-5' : ''"
-            :data-test="`panel-${t}`"
+            :data-test="`panel-${tab}`"
           >
-            <PeerSteps :tab="t" :values="values" />
+            <PeerSteps :tab="tab" :values="values" />
           </TabsContent>
         </Tabs>
       </Card>
 
       <Card class="gap-5">
-        <CardHeader><CardTitle>Next</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{{ t('text.next') }}</CardTitle></CardHeader>
         <CardContent class="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
           <RouterLink
             :to="listPath"
             class="no-underline block rounded-[10px] border px-3.5 py-3 font-bold text-inherit hover:bg-accent"
-          >Back to Peers</RouterLink>
+          >{{ t('text.backToPeers') }}</RouterLink>
         </CardContent>
       </Card>
 
       <ShadDialog :open="confirming" @update:open="confirming = $event">
         <DialogContent data-test="rotate-dialog">
-          <DialogTitle>Rotate the password of {{ peer.id }}?</DialogTitle>
+          <DialogTitle>{{ t('text.rotateThePasswordOfPeerId', { p1: peer.id }) }}</DialogTitle>
           <DialogDescription class="text-foreground">
-            <b>The link stops at once.</b> It stays down until you put the new password in the other server.
+            <b>{{ t('text.theLinkStopsAtOnce') }}</b> {{ t('text.itStaysDownUntilYouPutTheNew') }}
           </DialogDescription>
           <div class="flex flex-wrap justify-end gap-2">
             <ShadButton type="button" variant="outline" size="sm" data-test="rotate-cancel" @click="confirming = false">
-              Cancel
+              {{ t('text.cancel') }}
             </ShadButton>
             <ShadButton
               type="button"
@@ -208,20 +207,20 @@
               :disabled="rotating"
               data-test="rotate-confirm"
               @click="rotate"
-            >Rotate password</ShadButton>
+            >{{ t('text.rotatePassword') }}</ShadButton>
           </div>
         </DialogContent>
       </ShadDialog>
 
       <ShadDialog :open="deleting" @update:open="deleting = $event">
         <DialogContent data-test="delete-dialog">
-          <DialogTitle>Delete peer {{ peer.id }}?</DialogTitle>
+          <DialogTitle>{{ t('text.deletePeerPeerId', { p1: peer.id }) }}</DialogTitle>
           <DialogDescription class="text-foreground">
-            <b>The link stops at once.</b> DMRHub deletes the peer and its rules.
+            <b>{{ t('text.theLinkStopsAtOnce') }}</b> {{ t('text.dmrhubDeletesThePeerAndItsRules') }}
           </DialogDescription>
           <div class="flex flex-wrap justify-end gap-2">
             <ShadButton type="button" variant="outline" size="sm" data-test="delete-cancel" @click="deleting = false">
-              Cancel
+              {{ t('text.cancel') }}
             </ShadButton>
             <ShadButton
               type="button"
@@ -230,7 +229,7 @@
               class="border-destructive-foreground/50 text-destructive-foreground"
               data-test="delete-confirm"
               @click="remove"
-            >Delete</ShadButton>
+            >{{ t('text.delete') }}</ShadButton>
           </div>
         </DialogContent>
       </ShadDialog>
@@ -239,6 +238,8 @@
 </template>
 
 <script lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { Button as ShadButton } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog as ShadDialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -289,6 +290,7 @@ const timeOf = (s: string | undefined): number => {
 };
 
 export default {
+  setup: () => ({ t: useI18n().t }),
   components: {
     Card,
     CardContent,
@@ -311,7 +313,7 @@ export default {
     TabsTrigger,
   },
   head: {
-    title: 'OpenBridge Peer',
+    title: tr('text.openbridgePeer'),
   },
   data() {
     return {
@@ -370,7 +372,7 @@ export default {
     },
     details(): { label: string; value: string }[] {
       return [
-        { label: 'Server address', value: this.host },
+        { label: tr('text.serverAddress'), value: this.host },
         { label: 'Port', value: String(this.port) },
         { label: 'Peer ID', value: String(this.peer?.id ?? '') },
       ];
@@ -380,7 +382,7 @@ export default {
     },
     setupTitle(): string {
       const first = this.tabs[0];
-      return this.tabs.length === 1 && first ? `Set up ${PEER_TABS[first].name}` : 'Set up the other server';
+      return this.tabs.length === 1 && first ? `Set up ${PEER_TABS[first].name}` : tr('text.setUpTheOtherServer');
     },
     values(): PeerValues {
       return {
@@ -436,7 +438,7 @@ export default {
         .then((res) => this.load(res.data))
         .catch((err) => {
           console.error(err);
-          this.error = errorText(err, 'Could not load the peer.');
+          this.error = errorText(err, tr('text.couldNotLoadThePeer'));
         });
     },
     fetchPing() {

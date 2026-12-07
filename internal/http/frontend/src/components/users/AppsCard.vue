@@ -22,20 +22,20 @@
 <template>
   <Card data-test="apps-card">
     <CardHeader>
-      <CardTitle>Apps</CardTitle>
+      <CardTitle>{{ t('text.apps') }}</CardTitle>
       <CardDescription>
-        Web apps that you allowed to use your DMRHub account. Removing one signs it out at once.
+        {{ t('text.webAppsThatYouAllowedToUseYour') }}
       </CardDescription>
     </CardHeader>
     <CardContent class="flex flex-col gap-4">
       <Table v-if="apps.length > 0">
         <TableHeader>
           <TableRow>
-            <TableHead>App</TableHead>
-            <TableHead>Can use</TableHead>
-            <TableHead>Allowed</TableHead>
-            <TableHead>Last used</TableHead>
-            <TableHead><span class="sr-only">Actions</span></TableHead>
+            <TableHead>{{ t('text.app') }}</TableHead>
+            <TableHead>{{ t('text.canUse') }}</TableHead>
+            <TableHead>{{ t('text.allowed') }}</TableHead>
+            <TableHead>{{ t('text.lastUsed') }}</TableHead>
+            <TableHead><span class="sr-only">{{ t('text.actions') }}</span></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -46,20 +46,22 @@
             <TableCell>{{ ago(app.last_used) }}</TableCell>
             <TableCell>
               <ShadButton variant="outline" size="sm" type="button" :disabled="busy" @click="remove(app)">
-                Remove
+                {{ t('text.remove') }}
               </ShadButton>
             </TableCell>
           </TableRow>
         </TableBody>
       </Table>
-      <p v-else-if="loaded" class="text-sm text-muted-foreground">No apps can use your account.</p>
-      <p v-if="removed" class="text-sm text-green-600 dark:text-green-500">Removed {{ removed }}. It is signed out.</p>
+      <p v-else-if="loaded" class="text-sm text-muted-foreground">{{ t('text.noAppsCanUseYourAccount') }}</p>
+      <p v-if="removed" class="text-sm text-green-600 dark:text-green-500">{{ t('text.removedRemovedItIsSignedOut', { p1: removed }) }}</p>
       <p v-if="error" class="text-sm text-destructive">{{ error }}</p>
     </CardContent>
   </Card>
 </template>
 
 <script setup lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { onMounted, ref } from 'vue';
 import { format, formatDistanceToNow } from 'date-fns';
 import { Button as ShadButton } from '@/components/ui/button';
@@ -67,6 +69,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { getApps, removeApp, type App } from '@/services/oauth';
 import { errorText } from '@/services/settings';
+
+const { t } = useI18n();
 
 const apps = ref<App[]>([]);
 const loaded = ref(false);
@@ -81,7 +85,7 @@ const load = async () => {
   try {
     apps.value = await getApps();
   } catch (err) {
-    error.value = errorText(err, 'Could not load your apps.');
+    error.value = errorText(err, tr('text.couldNotLoadYourApps'));
   } finally {
     loaded.value = true;
   }

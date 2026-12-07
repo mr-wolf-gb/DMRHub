@@ -22,27 +22,27 @@
 <template>
   <Card data-test="email-card">
     <CardHeader>
-      <CardTitle>Email</CardTitle>
+      <CardTitle>{{ t('text.email') }}</CardTitle>
       <CardDescription v-if="canEmail">
-        DMRHub sends password reset links only to a confirmed email address.
+        {{ t('text.dmrhubSendsPasswordResetLinksOnlyToA') }}
       </CardDescription>
     </CardHeader>
     <CardContent class="flex flex-col gap-4">
       <p v-if="!canEmail" class="text-sm" data-test="email-off">
-        This network cannot send email. To reset a forgotten password, ask an admin.
+        {{ t('text.thisNetworkCannotSendEmailToResetA') }}
       </p>
       <template v-else>
         <p v-if="saved" class="text-sm" data-test="email-status">
           {{ saved }}
           <span :class="badgeClass(verified ? 'ok' : 'warn')" class="ml-1">{{ verified ? 'Confirmed' : 'Not confirmed' }}</span>
         </p>
-        <p v-else class="text-sm text-muted-foreground" data-test="email-status">No email address.</p>
+        <p v-else class="text-sm text-muted-foreground" data-test="email-status">{{ t('text.noEmailAddress') }}</p>
         <form class="flex flex-wrap items-end gap-2" novalidate @submit.prevent="save">
           <div class="flex min-w-0 flex-[1_1_16rem] flex-col gap-1">
-            <label for="email" class="text-sm">Email address</label>
+            <label for="email" class="text-sm">{{ t('text.emailAddress') }}</label>
             <ShadInput id="email" v-model="email" type="email" autocomplete="email" placeholder="n0call@example.com" />
           </div>
-          <ShadButton type="submit" :disabled="busy">Save</ShadButton>
+          <ShadButton type="submit" :disabled="busy">{{ t('text.save') }}</ShadButton>
         </form>
         <p v-if="error" class="text-sm text-destructive" data-test="email-error">{{ error }}</p>
         <p v-if="message" class="text-sm text-green-600 dark:text-green-500" data-test="email-ok">{{ message }}</p>
@@ -52,6 +52,8 @@
 </template>
 
 <script setup lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { computed, onMounted, ref } from 'vue';
 import { Button as ShadButton } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -60,6 +62,8 @@ import { badgeClass } from '@/lib/badge';
 import { setEmail } from '@/services/password';
 import { errorText } from '@/services/settings';
 import { useSettingsStore } from '@/store';
+
+const { t } = useI18n();
 
 const props = defineProps<{ current: string; verified: boolean }>();
 
@@ -89,7 +93,7 @@ const save = async () => {
     saved.value = value;
     verified.value = false;
   } catch (err) {
-    error.value = errorText(err, 'Could not save your email address.');
+    error.value = errorText(err, tr('text.couldNotSaveYourEmailAddress'));
   } finally {
     busy.value = false;
   }

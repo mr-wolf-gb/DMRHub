@@ -21,7 +21,7 @@
 
 <template>
   <div class="mx-auto max-w-[1180px]">
-    <h1 class="mb-1 text-2xl font-bold">Setup</h1>
+    <h1 class="mb-1 text-2xl font-bold">{{ t('text.setup') }}</h1>
     <div
       v-if="applyErrors.length > 0"
       role="alert"
@@ -41,7 +41,7 @@
       class="my-4 flex flex-col gap-2 rounded-lg border border-amber-500/55 bg-amber-500/10 px-4 py-3 text-sm"
       data-test="replicas-differ"
     >
-      <b class="font-semibold">The replicas do not run with the same settings.</b>
+      <b class="font-semibold">{{ t('text.theReplicasDoNotRunWithTheSame') }}</b>
       <p>
         {{ differText }} A setting that the deployment sets on one replica stays as the deployment sets it there. Look
         for the amber mark on the tabs.
@@ -65,16 +65,16 @@
       </span>
       <span v-if="setupState.loaded">{{ revisionText }}</span>
       <span class="inline-flex items-center gap-1.5 rounded-full border px-2 text-xs font-semibold leading-5 text-foreground">
-        <span class="size-1.5 rounded-full bg-green-600 dark:bg-green-400" />Saved in Setup
+        <span class="size-1.5 rounded-full bg-green-600 dark:bg-green-400" />{{ t('text.savedInSetup') }}
       </span>
       <span class="inline-flex items-center gap-1.5 rounded-full border px-2 text-xs font-semibold leading-5">
-        <span class="size-1.5 rounded-full bg-muted-foreground" />Default
+        <span class="size-1.5 rounded-full bg-muted-foreground" />{{ t('text.default') }}
       </span>
       <span class="inline-flex items-center gap-1.5 rounded-full border px-2 text-xs font-semibold leading-5">
-        <Lock class="size-3" aria-hidden="true" />Set by the deployment
+        <Lock class="size-3" aria-hidden="true" />{{ t('text.setByTheDeployment') }}
       </span>
       <span class="inline-flex items-center gap-1.5 rounded-full border px-2 text-xs font-semibold leading-5">
-        <span class="size-1.5 rounded-[2px] border border-muted-foreground" />Read at start
+        <span class="size-1.5 rounded-[2px] border border-muted-foreground" />{{ t('text.readAtStart') }}
       </span>
     </div>
     <SetupMenu
@@ -100,10 +100,10 @@
           >{{ saveText }}</span>
           <template v-if="!readOnly">
             <ShadButton type="button" variant="outline" size="sm" :disabled="!dirty[tab.id] || saving" data-test="reset" @click="reset">
-              Reset
+              {{ t('text.reset') }}
             </ShadButton>
             <ShadButton type="button" size="sm" :disabled="!dirty[tab.id] || saving" data-test="save" @click="save">
-              Save {{ tab.name }}
+              {{ t('text.saveTabName', { p1: tab.name }) }}
             </ShadButton>
           </template>
         </div>
@@ -113,6 +113,8 @@
 </template>
 
 <script lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import type { AxiosResponse } from 'axios';
 import { defineComponent } from 'vue';
 import { Lock } from 'lucide-vue-next';
@@ -167,7 +169,7 @@ const showApplyError = (e: ApplyError, self: boolean): ShownApplyError => {
       detail: e.error,
     };
   }
-  const state = e.running ? 'It keeps running with its previous settings.' : 'It is not running.';
+  const state = e.running ? tr('text.itKeepsRunningWithItsPreviousSettings') : tr('text.itIsNotRunning');
   const of = self || !replica ? '' : ` of replica ${replica}`;
   return { summary: `The ${serverName(e.server)} server${of} could not start with the new settings. ${state}`, detail: e.error };
 };
@@ -177,9 +179,10 @@ const fieldsByPath: Record<string, FieldDef> = Object.fromEntries(TABS.flatMap(t
 const now = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZoneName: 'short' });
 
 export default defineComponent({
+  setup: () => ({ t: useI18n().t }),
   components: { Lock, SetupMenu, ShadButton },
   head() {
-    return { title: 'Admin Setup' };
+    return { title: tr('text.adminSetup') };
   },
   provide() {
     return { [setupStateKey as symbol]: this.setupState };
@@ -219,7 +222,7 @@ export default defineComponent({
     },
     saveText(): string {
       if (this.readOnly) {
-        return 'Nothing on this tab can change while DMRHub runs.';
+        return tr('text.nothingOnThisTabCanChangeWhileDmrhub');
       }
       if (this.savedMsg[this.tab.id]) {
         return this.savedMsg[this.tab.id] as string;
@@ -240,7 +243,7 @@ export default defineComponent({
     revisionText(): string {
       const rev = this.setupState.revision;
       if (rev === 0) {
-        return 'Nothing is saved in Setup yet.';
+        return tr('text.nothingIsSavedInSetupYet');
       }
       const n = this.setupState.replicas.length;
       if (!this.allCurrent) {
@@ -254,7 +257,7 @@ export default defineComponent({
     },
     applyHeading(): string {
       if (this.failedReplicas.length === 0) {
-        return 'The settings were saved, but some could not be put into effect.';
+        return tr('text.theSettingsWereSavedButSomeCouldNot');
       }
       const names = this.failedReplicas.map(replicaName);
       const who = names.length === 1 ? `replica ${names[0]}` : `replicas ${listNames(names)}`;
@@ -335,7 +338,7 @@ export default defineComponent({
       const local = this.localError(tab);
       if (Object.keys(local).length > 0) {
         this.errors = local;
-        this.failMsg = 'Some settings on this tab are not valid. Fix the marked fields and save again.';
+        this.failMsg = tr('text.someSettingsOnThisTabAreNotValid');
         return;
       }
       const payload = tabPayload(tab, this.original, this.edited);
@@ -346,7 +349,7 @@ export default defineComponent({
           this.errors = flatErrors(check.data?.errors);
           const here = tabPaths(tab).some((p) => p in this.errors);
           this.failMsg = here
-            ? 'Some settings on this tab are not valid. Fix the marked fields and save again.'
+            ? tr('text.someSettingsOnThisTabAreNotValid')
             : `Some saved settings on other tabs are not valid: ${listNames(Object.keys(this.errors).map(settingLabel))}.`;
           return;
         }

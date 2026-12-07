@@ -60,6 +60,14 @@ if (typeof document !== 'undefined') {
   applyDocumentLang(document, i18n.global.locale.value as Locale);
 }
 
+/**
+ * translate resolves a key against the active language. It is for code that
+ * runs outside a component, such as module-level messages and helpers.
+ */
+export function translate(key: string, named?: Record<string, unknown>): string {
+  return named ? i18n.global.t(key, named) : i18n.global.t(key);
+}
+
 /** currentLocale returns the active language. */
 export function currentLocale(): Locale {
   return i18n.global.locale.value as Locale;

@@ -23,44 +23,43 @@
   <Dialog :open="open" @update:open="close">
     <DialogContent data-test="require-password-dialog">
       <template v-if="password === ''">
-        <DialogTitle>Require a new password from {{ callsign }}</DialogTitle>
+        <DialogTitle>{{ t('text.requireANewPasswordFromCallsign', { p1: callsign }) }}</DialogTitle>
         <DialogDescription>
-          DMRHub logs {{ callsign }} out everywhere. They must choose a new password when they next log in.
+          {{ t('text.dmrhubLogsCallsignOutEverywhereTheyMustChoose', { p1: callsign }) }}
         </DialogDescription>
         <div class="flex items-center gap-2">
           <Checkbox id="require-generate" v-model="generate" data-test="require-generate" />
-          <label for="require-generate" class="text-sm">Generate a random password</label>
+          <label for="require-generate" class="text-sm">{{ t('text.generateARandomPassword') }}</label>
         </div>
         <p v-if="generate" class="text-sm text-muted-foreground">
-          Their current password stops working. You give them the new one.
+          {{ t('text.theirCurrentPasswordStopsWorkingYouGiveThem') }}
         </p>
         <div class="flex flex-wrap gap-2">
           <ShadButton type="button" :disabled="saving" data-test="require-confirm" @click="confirm">
-            Require password change
+            {{ t('text.requirePasswordChange') }}
           </ShadButton>
           <ShadButton variant="outline" type="button" data-test="require-cancel" @click="close(false)">
-            Cancel
+            {{ t('text.cancel') }}
           </ShadButton>
         </div>
       </template>
       <template v-else>
-        <DialogTitle>New password of {{ callsign }}</DialogTitle>
+        <DialogTitle>{{ t('text.newPasswordOfCallsign', { p1: callsign }) }}</DialogTitle>
         <DialogDescription>
-          Give this password to {{ callsign }}. It will not be shown again. They choose their own password when they
-          log in with it.
+          {{ t('text.giveThisPasswordToCallsignItWillNot', { p1: callsign }) }}
         </DialogDescription>
         <div class="flex min-w-0 flex-col gap-1">
-          <label for="require-password" class="text-sm">Temporary password</label>
+          <label for="require-password" class="text-sm">{{ t('text.temporaryPassword') }}</label>
           <div class="flex items-center gap-2">
             <ShadInput id="require-password" :model-value="password" class="font-mono" readonly />
             <ShadButton variant="outline" size="sm" type="button" data-test="require-copy" @click="copy">
-              Copy
+              {{ t('text.copy') }}
             </ShadButton>
           </div>
         </div>
-        <p v-if="copied" class="text-sm text-green-600 dark:text-green-500" data-test="require-copied">Copied.</p>
+        <p v-if="copied" class="text-sm text-green-600 dark:text-green-500" data-test="require-copied">{{ t('text.copied') }}</p>
         <div class="flex flex-wrap gap-2">
-          <ShadButton type="button" data-test="require-done" @click="close(false)">Done</ShadButton>
+          <ShadButton type="button" data-test="require-done" @click="close(false)">{{ t('text.done') }}</ShadButton>
         </div>
       </template>
     </DialogContent>
@@ -68,6 +67,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { ref, watch } from 'vue';
 import { Button as ShadButton } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -76,6 +76,8 @@ import { Input as ShadInput } from '@/components/ui/input';
 import { toast } from '@/components/ui/toast';
 import { requirePasswordChange } from '@/services/password';
 import { errorText } from '@/services/settings';
+
+const { t } = useI18n();
 
 const props = defineProps<{ open: boolean; userId: number; callsign: string }>();
 const emit = defineEmits<{ 'update:open': [value: boolean]; done: [] }>();

@@ -23,55 +23,54 @@
   <InsidePlugin v-if="state === 'ready' && saved && isInside(saved)" :initial="saved" />
   <div v-else class="flex flex-col gap-6">
     <div class="flex flex-col gap-1.5">
-      <RouterLink to="/admin/plugins" class="text-sm text-primary underline-offset-4 hover:underline">Plugins</RouterLink>
+      <RouterLink to="/admin/plugins" class="text-sm text-primary underline-offset-4 hover:underline">{{ t('text.plugins') }}</RouterLink>
       <h1 class="text-2xl font-semibold">{{ isNew ? 'Add a plugin' : saved?.name }}</h1>
       <p v-if="saved" class="text-sm text-muted-foreground" data-test="plugin-subtitle">
         {{ status(saved) }} · {{ saved.calls_today }} {{ saved.calls_today === 1 ? 'call' : 'calls' }} today
       </p>
     </div>
 
-    <p v-if="state === 'missing'" class="text-sm" data-test="plugin-missing">No such plugin.</p>
-    <p v-else-if="state === 'error'" class="text-sm text-destructive">Could not load the plugin.</p>
+    <p v-if="state === 'missing'" class="text-sm" data-test="plugin-missing">{{ t('text.noSuchPlugin') }}</p>
+    <p v-else-if="state === 'error'" class="text-sm text-destructive">{{ t('text.couldNotLoadThePlugin') }}</p>
 
     <div v-else-if="state === 'ready'" class="grid items-start gap-6 lg:grid-cols-2">
       <Card>
         <CardHeader>
-          <CardTitle>Plugin</CardTitle>
+          <CardTitle>{{ t('text.plugin') }}</CardTitle>
         </CardHeader>
         <CardContent>
           <form class="flex flex-col gap-5" @submit.prevent="save">
             <div class="flex flex-col gap-1.5">
-              <label for="plugin-name" class="text-sm font-medium">Name</label>
+              <label for="plugin-name" class="text-sm font-medium">{{ t('text.name') }}</label>
               <ShadInput id="plugin-name" v-model="form.name" maxlength="64" />
             </div>
             <fieldset class="flex flex-col gap-2">
-              <legend class="mb-2 text-sm font-medium">IDs</legend>
+              <legend class="mb-2 text-sm font-medium">{{ t('text.ids') }}</legend>
               <div v-for="(r, i) in form.ranges" :key="i" class="flex flex-wrap items-center gap-2" :data-test="`range-${i}`">
-                <label :for="`from-${i}`" class="text-sm text-muted-foreground">From</label>
+                <label :for="`from-${i}`" class="text-sm text-muted-foreground">{{ t('text.from') }}</label>
                 <ShadInput :id="`from-${i}`" v-model="r.first" inputmode="numeric" class="w-32" />
                 <label :for="`to-${i}`" class="text-sm text-muted-foreground">to</label>
                 <ShadInput :id="`to-${i}`" v-model="r.last" inputmode="numeric" class="w-32" />
-                <ShadButton type="button" variant="outline" size="sm" :data-test="`remove-${i}`" @click="form.ranges.splice(i, 1)">Remove</ShadButton>
+                <ShadButton type="button" variant="outline" size="sm" :data-test="`remove-${i}`" @click="form.ranges.splice(i, 1)">{{ t('text.remove') }}</ShadButton>
               </div>
               <div>
                 <ShadButton type="button" variant="outline" size="sm" data-test="add-range" @click="form.ranges.push({ first: '', last: '' })">
-                  Add a range
+                  {{ t('text.addARange') }}
                 </ShadButton>
               </div>
               <span class="text-[13px] text-muted-foreground">
-                Private calls to these IDs go only to the plugin. Group calls to a talkgroup among them still reach its
-                subscribers, and the plugin gets a copy. IDs may not overlap another plugin's.
+                {{ t('text.privateCallsToTheseIdsGoOnlyTo') }}
               </span>
             </fieldset>
             <div class="flex items-center justify-between gap-4">
               <div class="flex flex-col gap-0.5">
-                <span id="plugin-on-label" class="text-sm font-medium">Plugin on</span>
-                <span class="text-[13px] text-muted-foreground">When off, the plugin cannot connect and gets no calls.</span>
+                <span id="plugin-on-label" class="text-sm font-medium">{{ t('text.pluginOn') }}</span>
+                <span class="text-[13px] text-muted-foreground">{{ t('text.whenOffThePluginCannotConnectAndGets') }}</span>
               </div>
               <Switch v-model="form.enabled" aria-labelledby="plugin-on-label" data-test="plugin-on" />
             </div>
             <div class="flex items-center gap-3">
-              <ShadButton type="submit" :disabled="busy" data-test="save">Save</ShadButton>
+              <ShadButton type="submit" :disabled="busy" data-test="save">{{ t('text.save') }}</ShadButton>
               <span v-if="message" class="text-sm" :class="failed ? 'text-destructive' : 'text-muted-foreground'" data-test="save-message">{{ message }}</span>
             </div>
           </form>
@@ -81,35 +80,35 @@
       <div v-if="saved" class="flex flex-col gap-6">
         <Card>
           <CardHeader>
-            <CardTitle>Connection</CardTitle>
+            <CardTitle>{{ t('text.connection') }}</CardTitle>
           </CardHeader>
           <CardContent class="flex flex-col gap-4">
             <dl class="grid grid-cols-[140px_minmax(0,1fr)] gap-x-4 gap-y-2.5 text-sm" data-test="connection">
-              <dt class="text-muted-foreground">Address</dt>
+              <dt class="text-muted-foreground">{{ t('text.address') }}</dt>
               <dd class="font-mono">{{ connection?.address || 'Set the URL of the hub in Setup' }}</dd>
               <template v-if="connection?.own_certificate && connection.fingerprint">
-                <dt class="text-muted-foreground">Certificate</dt>
+                <dt class="text-muted-foreground">{{ t('text.certificate') }}</dt>
                 <dd class="break-all font-mono">SHA-256 {{ connection.fingerprint }}</dd>
               </template>
-              <dt class="text-muted-foreground">Token</dt>
-              <dd>Made on {{ formatDay(saved.token_created_at) }}</dd>
+              <dt class="text-muted-foreground">{{ t('text.token') }}</dt>
+              <dd>{{ t('text.madeOnFormatdaySavedTokenCreatedAt', { p1: formatDay(saved.token_created_at) }) }}</dd>
             </dl>
             <div>
-              <ShadButton type="button" variant="outline" size="sm" :disabled="busy" data-test="new-token" @click="rotate">Make a new token</ShadButton>
+              <ShadButton type="button" variant="outline" size="sm" :disabled="busy" data-test="new-token" @click="rotate">{{ t('text.makeANewToken') }}</ShadButton>
             </div>
             <span class="text-[13px] text-muted-foreground">
-              A new token replaces the old one, and the plugin is disconnected until it uses the new one.
+              {{ t('text.aNewTokenReplacesTheOldOneAnd') }}
             </span>
           </CardContent>
         </Card>
         <Card class="border-red-200 dark:border-red-900">
           <CardHeader>
-            <CardTitle>Delete this plugin</CardTitle>
+            <CardTitle>{{ t('text.deleteThisPlugin') }}</CardTitle>
           </CardHeader>
           <CardContent class="flex flex-col gap-3">
-            <p class="text-sm text-muted-foreground">The plugin is disconnected and its IDs are free again.</p>
+            <p class="text-sm text-muted-foreground">{{ t('text.thePluginIsDisconnectedAndItsIdsAre') }}</p>
             <div>
-              <ShadButton type="button" variant="destructive" size="sm" :disabled="busy" data-test="delete" @click="remove">Delete</ShadButton>
+              <ShadButton type="button" variant="destructive" size="sm" :disabled="busy" data-test="delete" @click="remove">{{ t('text.delete') }}</ShadButton>
             </div>
           </CardContent>
         </Card>
@@ -119,24 +118,24 @@
     <div v-if="token" class="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/45 p-4">
       <div role="dialog" aria-modal="true" aria-labelledby="token-title" class="flex w-full max-w-[600px] flex-col gap-4 rounded-xl bg-background p-7 shadow-xl" data-test="token-dialog">
         <div class="flex flex-col gap-1.5">
-          <h2 id="token-title" class="text-lg font-semibold">Copy the token of {{ saved?.name }}</h2>
-          <p class="text-sm text-muted-foreground">This is the only time it is shown. The plugin sends it when it connects.</p>
+          <h2 id="token-title" class="text-lg font-semibold">{{ t('text.copyTheTokenOfSavedName', { p1: saved?.name }) }}</h2>
+          <p class="text-sm text-muted-foreground">{{ t('text.thisIsTheOnlyTimeItIsShown') }}</p>
         </div>
         <div class="flex gap-2">
-          <label for="plugin-token" class="sr-only">Token</label>
+          <label for="plugin-token" class="sr-only">{{ t('text.token') }}</label>
           <ShadInput id="plugin-token" ref="tokenInput" :model-value="token" readonly class="min-w-0 grow bg-muted/40 font-mono" />
           <ShadButton type="button" variant="outline" data-test="copy-token" @click="copy">{{ copied ? 'Copied' : 'Copy' }}</ShadButton>
         </div>
         <dl class="grid grid-cols-[110px_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
-          <dt class="text-muted-foreground">Address</dt>
+          <dt class="text-muted-foreground">{{ t('text.address') }}</dt>
           <dd class="font-mono">{{ connection?.address || 'Set the URL of the hub in Setup' }}</dd>
           <template v-if="connection?.own_certificate && connection.fingerprint">
-            <dt class="text-muted-foreground">Certificate</dt>
+            <dt class="text-muted-foreground">{{ t('text.certificate') }}</dt>
             <dd class="break-all font-mono">SHA-256 {{ connection.fingerprint }}</dd>
           </template>
         </dl>
         <div class="flex justify-end">
-          <ShadButton type="button" data-test="token-done" @click="done">Done</ShadButton>
+          <ShadButton type="button" data-test="token-done" @click="done">{{ t('text.done') }}</ShadButton>
         </div>
       </div>
     </div>
@@ -144,6 +143,8 @@
 </template>
 
 <script setup lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { useHead } from '@unhead/vue';
@@ -167,6 +168,8 @@ import {
   type PluginRange,
 } from '@/services/plugins';
 import { errorText } from '@/services/settings';
+
+const { t } = useI18n();
 
 const route = useRoute();
 const router = useRouter();
@@ -219,7 +222,7 @@ const save = async () => {
   failed.value = false;
   const rs = ranges();
   if (rs === null) {
-    fail('IDs are whole numbers.');
+    fail(tr('text.idsAreWholeNumbers'));
     return;
   }
   busy.value = true;
@@ -237,7 +240,7 @@ const save = async () => {
       message.value = 'Saved.';
     }
   } catch (err) {
-    fail(errorText(err, 'Could not save. Try again later.'));
+    fail(errorText(err, tr('text.couldNotSaveTryAgainLater')));
   } finally {
     busy.value = false;
   }
@@ -254,7 +257,7 @@ const rotate = async () => {
     fill(made.plugin);
     token.value = made.token;
   } catch (err) {
-    fail(errorText(err, 'Could not make a new token. Try again later.'));
+    fail(errorText(err, tr('text.couldNotMakeANewTokenTryAgain')));
   } finally {
     busy.value = false;
   }
@@ -269,7 +272,7 @@ const remove = async () => {
     await deletePlugin(saved.value.id);
     await router.push('/admin/plugins');
   } catch (err) {
-    fail(errorText(err, 'Could not delete. Try again later.'));
+    fail(errorText(err, tr('text.couldNotDeleteTryAgainLater')));
   } finally {
     busy.value = false;
   }

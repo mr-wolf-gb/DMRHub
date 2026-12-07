@@ -21,8 +21,8 @@
 
 <template>
   <div class="flex flex-col gap-4">
-    <div class="flex flex-wrap items-center gap-2" aria-label="Filter by type">
-      <span class="text-sm text-muted-foreground">Type:</span>
+    <div class="flex flex-wrap items-center gap-2" :aria-label="t('text.filterByType')">
+      <span class="text-sm text-muted-foreground">{{ t('text.type') }}</span>
       <button
         v-for="t in types"
         :key="t.key"
@@ -36,7 +36,7 @@
         <span class="size-2 rounded-full" :class="[colors[t.key].dot, isOn(t.key) ? 'opacity-100' : 'opacity-35']"></span>
         {{ t.label }}
       </button>
-      <ShadButton variant="outline" size="sm" data-testid="type-all" @click="all">All</ShadButton>
+      <ShadButton variant="outline" size="sm" data-testid="type-all" @click="all">{{ t('text.all') }}</ShadButton>
     </div>
     <label class="inline-flex items-center gap-2 text-sm">
       <input
@@ -46,17 +46,19 @@
         data-testid="type-idle"
         @change="setIdle(($event.target as HTMLInputElement).checked)"
       />
-      Show idle and USBD rows
+      {{ t('text.showIdleAndUsbdRows') }}
     </label>
   </div>
 </template>
 
 <script lang="ts">
+import { useI18n } from 'vue-i18n';
 import type { PropType } from 'vue';
 import { Button as ShadButton } from '@/components/ui/button';
 import { TYPES, TYPE_COLORS, type TypeFilterValue, type TypeKey } from '@/lib/transmissions';
 
 export default {
+  setup: () => ({ t: useI18n().t }),
   name: 'TypeFilter',
   components: {
     ShadButton,

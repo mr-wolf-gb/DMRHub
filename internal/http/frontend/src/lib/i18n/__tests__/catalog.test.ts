@@ -38,9 +38,13 @@ function flatten(catalog: Catalog, prefix = ''): Record<string, string> {
   return out;
 }
 
-/** placeholders lists the named {vars} a message interpolates. */
+/**
+ * placeholders lists the distinct named {vars} a message interpolates. A
+ * translation may mention a value once where English repeats it, so only the
+ * set matters, not how often each name appears.
+ */
 function placeholders(message: string): string[] {
-  return [...message.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
+  return [...new Set([...message.matchAll(/\{(\w+)\}/g)].map((match) => match[1]))].sort();
 }
 
 const english = flatten(en as Catalog);

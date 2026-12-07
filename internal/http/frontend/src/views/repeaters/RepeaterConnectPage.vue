@@ -30,7 +30,7 @@
     <template v-else-if="repeater && kind">
       <div>
         <div class="mb-1.5 text-[13px] text-muted-foreground">
-          <RouterLink to="/repeaters">Repeaters</RouterLink> / <span>{{ repeater.id }}</span>
+          <RouterLink to="/repeaters">{{ t('text.repeaters') }}</RouterLink> / <span>{{ repeater.id }}</span>
         </div>
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div class="min-w-0 flex-[1_1_20rem]">
@@ -49,7 +49,7 @@
       </div>
 
       <Card class="gap-5">
-        <CardHeader><CardTitle>Connection details</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{{ t('text.connectionDetails') }}</CardTitle></CardHeader>
         <CardContent>
           <div class="details overflow-hidden rounded-[10px] border" data-test="details">
             <template v-for="row in details" :key="row.label">
@@ -68,7 +68,7 @@
               <CopyButton :text="secret" :label="`Copy ${secretWord}`" />
             </div>
             <div v-else class="details-v justify-between">
-              <span class="text-muted-foreground" data-test="secret-hidden">Hidden</span>
+              <span class="text-muted-foreground" data-test="secret-hidden">{{ t('text.hidden') }}</span>
               <ShadButton
                 v-if="canRotate"
                 type="button"
@@ -77,18 +77,16 @@
                 class="h-7 border-destructive-foreground/50 px-2.5 text-[13px] text-destructive-foreground"
                 data-test="rotate"
                 @click="confirming = true"
-              >Rotate {{ secretWord }}</ShadButton>
+              >{{ t('text.rotateSecretword', { p1: secretWord }) }}</ShadButton>
             </div>
           </div>
           <template v-if="secret">
             <div class="mt-3.5 rounded-[10px] border border-warn-border bg-warn-bg px-3.5 py-3 text-sm text-warn-fg" data-test="copy-now">
-              <b>Copy the {{ secretWord }} now. This page shows it only once.</b> When you leave this page, DMRHub does
-              not show it again. If you lose it, open this {{ noun }} on the Repeaters page and click
-              <b>Rotate {{ secretWord }}</b>. DMRHub then makes a new one and shows it once.
+              <b>{{ t('text.copyTheSecretwordNowThisPageShowsIt', { p1: secretWord }) }}</b> {{ t('text.whenYouLeaveThisPageDmrhubDoesNot', { p1: noun }) }}
+              <b>{{ t('text.rotateSecretword', { p1: secretWord }) }}</b>. DMRHub then makes a new one and shows it once.
             </div>
             <div v-if="rotatedAt" class="mt-3.5 rounded-[10px] border bg-muted px-3.5 py-3 text-sm" data-test="rotated">
-              The old {{ secretWord }} stopped working. Put the new {{ secretWord }} in your software and it logs in
-              again.
+              {{ t('text.theOldSecretwordStoppedWorkingPutTheNew', { p1: secretWord }) }}
             </div>
           </template>
         </CardContent>
@@ -96,30 +94,30 @@
 
       <Card class="gap-5 pb-5">
         <CardHeader>
-          <CardTitle>Set up your software</CardTitle>
+          <CardTitle>{{ t('text.setUpYourSoftware') }}</CardTitle>
         </CardHeader>
         <Tabs v-model="tab" class="gap-0">
           <TabsList class="h-auto w-full justify-start gap-0.5 overflow-x-auto rounded-none border-b bg-transparent p-0 px-6">
             <TabsTrigger
-              v-for="t in tabs"
-              :key="t"
-              :value="t"
+              v-for="tabKey in tabs"
+              :key="tabKey"
+              :value="tabKey"
               class="-mb-px h-auto flex-none rounded-none border-0 border-b-2 border-transparent px-3 py-2 font-semibold text-muted-foreground shadow-none data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none dark:text-muted-foreground dark:data-[state=active]:border-primary dark:data-[state=active]:bg-transparent"
-              :data-test="`tab-${t}`"
+              :data-test="`tab-${tabKey}`"
             >
-              {{ tabInfo[t].name }}
-              <span v-if="tabInfo[t].tested === true" class="size-1.5 rounded-full bg-success" title="Tested" />
-              <span v-else-if="tabInfo[t].tested === false" class="size-1.5 rounded-full bg-warn-border" title="Not tested" />
+              {{ tabInfo[tabKey].name }}
+              <span v-if="tabInfo[tabKey].tested === true" class="size-1.5 rounded-full bg-success" :title="t('text.tested')" />
+              <span v-else-if="tabInfo[tabKey].tested === false" class="size-1.5 rounded-full bg-warn-border" :title="t('text.notTested')" />
             </TabsTrigger>
           </TabsList>
-          <TabsContent v-for="t in tabs" :key="t" :value="t" class="px-6 pt-5" :data-test="`panel-${t}`">
-            <ClientSteps :tab="t" :values="values" @goto="tab = $event" />
+          <TabsContent v-for="tabKey in tabs" :key="tabKey" :value="tabKey" class="px-6 pt-5" :data-test="`panel-${tabKey}`">
+            <ClientSteps :tab="tabKey" :values="values" @goto="tab = $event" />
           </TabsContent>
         </Tabs>
       </Card>
 
       <Card class="gap-5">
-        <CardHeader><CardTitle>Next</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{{ t('text.next') }}</CardTitle></CardHeader>
         <CardContent class="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
           <RouterLink
             v-for="n in next"
@@ -132,14 +130,13 @@
 
       <ShadDialog :open="confirming" @update:open="confirming = $event">
         <DialogContent data-test="rotate-dialog">
-          <DialogTitle>Rotate the {{ secretWord }} of {{ repeater.id }}?</DialogTitle>
+          <DialogTitle>{{ t('text.rotateTheSecretwordOfRepeaterId', { p1: secretWord, p2: repeater.id }) }}</DialogTitle>
           <DialogDescription class="text-foreground">
-            <b>The {{ noun }} disconnects at once.</b> It stays disconnected until you put the new {{ secretWord }} in
-            its software and it logs in with it.
+            <b>{{ t('text.theNounDisconnectsAtOnce', { p1: noun }) }}</b> {{ t('text.itStaysDisconnectedUntilYouPutTheNew', { p1: secretWord }) }}
           </DialogDescription>
           <div class="flex flex-wrap justify-end gap-2">
             <ShadButton type="button" variant="outline" size="sm" data-test="rotate-cancel" @click="confirming = false">
-              Cancel
+              {{ t('text.cancel') }}
             </ShadButton>
             <ShadButton
               type="button"
@@ -149,7 +146,7 @@
               :disabled="rotating"
               data-test="rotate-confirm"
               @click="rotate"
-            >Rotate {{ secretWord }}</ShadButton>
+            >{{ t('text.rotateSecretword', { p1: secretWord }) }}</ShadButton>
           </div>
         </DialogContent>
       </ShadDialog>
@@ -158,6 +155,8 @@
 </template>
 
 <script lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { Button as ShadButton } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog as ShadDialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -204,6 +203,7 @@ const timeOf = (s: string | undefined): number => {
 };
 
 export default {
+  setup: () => ({ t: useI18n().t }),
   components: {
     Card,
     CardContent,
@@ -271,7 +271,7 @@ export default {
       return this.kind ? secretName(this.kind) : 'password';
     },
     secretLabel(): string {
-      return this.kind === 'ipsc' ? 'Auth key' : 'Password';
+      return this.kind === 'ipsc' ? tr('text.authKey') : 'Password';
     },
     tabs(): ClientTab[] {
       return this.kind ? clientTabs(this.kind) : [];
@@ -285,9 +285,9 @@ export default {
     },
     details(): { label: string; value: string }[] {
       return [
-        { label: 'Server address', value: this.host },
+        { label: tr('text.serverAddress'), value: this.host },
         { label: 'Port', value: String(this.port) },
-        { label: this.kind === 'hotspot' ? 'Hotspot ID' : 'Repeater ID', value: String(this.repeater?.id ?? '') },
+        { label: this.kind === 'hotspot' ? tr('text.hotspotId') : tr('text.repeaterId'), value: String(this.repeater?.id ?? '') },
       ];
     },
     values(): ConnectValues {
@@ -310,7 +310,7 @@ export default {
     lead(): string {
       const owner = this.repeater?.owner?.id ? `Owner ${this.repeater.owner.callsign} (${this.repeater.owner.id}). ` : '';
       if (this.firstVisit) {
-        const where = this.kind === 'ipsc' ? 'CPS of the repeater' : `program that runs your ${this.noun}`;
+        const where = this.kind === 'ipsc' ? tr('text.cpsOfTheRepeater') : `program that runs your ${this.noun}`;
         return `${owner}Put the values below in the ${where}.`;
       }
       return owner.trim();
@@ -329,7 +329,7 @@ export default {
       }
       if (this.rotatedAt) return `Waiting for a login with the new ${this.secretWord}`;
       if (this.lastPing) return `Not connected. Last ping ${formatDistanceStrict(this.lastPing, this.now)} ago`;
-      return 'Waiting for the first login';
+      return tr('text.waitingForTheFirstLogin');
     },
     canRotate(): boolean {
       const user = useUserStore();
@@ -338,9 +338,9 @@ export default {
     },
     next(): { label: string; to: string }[] {
       return [
-        { label: 'Pick your talkgroups', to: '/repeaters' },
-        { label: 'Check the connection', to: `/repeaters/${this.repeaterID}` },
-        { label: 'Call the parrot', to: '/lastheard' },
+        { label: tr('text.pickYourTalkgroups'), to: '/repeaters' },
+        { label: tr('text.checkTheConnection'), to: `/repeaters/${this.repeaterID}` },
+        { label: tr('text.callTheParrot'), to: '/lastheard' },
       ];
     },
   },
@@ -355,13 +355,13 @@ export default {
         .then((res) => {
           this.repeater = res.data;
           if (this.repeater && !connectKind(this.repeater.type || 'mmdvm', this.repeater.id)) {
-            this.error = 'This repeater does not connect over the network.';
+            this.error = tr('text.thisRepeaterDoesNotConnectOverTheNetwork');
           }
         })
         .catch((err) => {
           if (this.repeater) return;
           console.error(err);
-          this.error = errorText(err, 'Could not load the repeater.');
+          this.error = errorText(err, tr('text.couldNotLoadTheRepeater'));
         });
     },
     rotate() {

@@ -22,12 +22,12 @@
 <template>
   <Card data-test="prompt-voice-card">
     <CardHeader>
-      <CardTitle>Spoken prompts</CardTitle>
-      <CardDescription>The voice that tells your radio why DMRHub refused a call.</CardDescription>
+      <CardTitle>{{ t('text.spokenPrompts') }}</CardTitle>
+      <CardDescription>{{ t('text.theVoiceThatTellsYourRadioWhyDmrhub') }}</CardDescription>
     </CardHeader>
     <CardContent class="flex flex-col gap-3">
       <div class="flex flex-wrap items-center gap-2">
-        <label for="prompt-voice" class="text-sm font-medium">Voice</label>
+        <label for="prompt-voice" class="text-sm font-medium">{{ t('text.voice') }}</label>
         <select
           id="prompt-voice"
           :value="voice"
@@ -36,10 +36,10 @@
           data-test="prompt-voice"
           @change="save(($event.target as HTMLSelectElement).value)"
         >
-          <option value="">Network default ({{ nameOf(defaultVoice) }})</option>
+          <option value="">{{ t('text.networkDefaultNameofDefaultvoice', { p1: nameOf(defaultVoice) }) }}</option>
           <option v-for="v in voices" :key="v.id" :value="v.id">{{ v.name }}</option>
         </select>
-        <ShadButton type="button" variant="outline" size="sm" data-test="prompt-voice-play" @click="play">Play</ShadButton>
+        <ShadButton type="button" variant="outline" size="sm" data-test="prompt-voice-play" @click="play">{{ t('text.play') }}</ShadButton>
       </div>
       <p v-if="error" class="text-sm text-destructive" data-test="prompt-voice-error">{{ error }}</p>
     </CardContent>
@@ -47,12 +47,16 @@
 </template>
 
 <script setup lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { onMounted, ref } from 'vue';
 import { Button as ShadButton } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { playPrompt } from '@/lib/prompts';
 import { getPrompts, previewURL, setPromptVoice, type PromptVoice } from '@/services/prompts';
 import { errorText } from '@/services/settings';
+
+const { t } = useI18n();
 
 const props = defineProps<{ voice: string; defaultVoice: string }>();
 const voice = ref(props.voice);
@@ -69,7 +73,7 @@ onMounted(async () => {
     voices.value = list.voices;
     defaultVoice.value = list.default;
   } catch (err) {
-    error.value = errorText(err, 'Could not load the voices.');
+    error.value = errorText(err, tr('text.couldNotLoadTheVoices'));
   }
 });
 
@@ -80,7 +84,7 @@ const save = async (value: string) => {
     const res = await setPromptVoice(value);
     voice.value = res.prompt_voice ?? value;
   } catch (err) {
-    error.value = errorText(err, 'Could not save the voice.');
+    error.value = errorText(err, tr('text.couldNotSaveTheVoice'));
   } finally {
     saving.value = false;
   }
@@ -91,7 +95,7 @@ const play = async () => {
   try {
     await playPrompt(previewURL(voice.value || defaultVoice.value, 'talkgroup-not-found'));
   } catch {
-    error.value = 'Could not play the prompt.';
+    error.value = tr('text.couldNotPlayThePrompt');
   }
 };
 </script>

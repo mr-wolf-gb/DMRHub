@@ -38,7 +38,7 @@
     <!-- Error state -->
     <Card v-else-if="error">
       <CardHeader>
-        <CardTitle>Error</CardTitle>
+        <CardTitle>{{ t('text.error') }}</CardTitle>
       </CardHeader>
       <CardContent>
         <p class="text-destructive">{{ error }}</p>
@@ -65,10 +65,10 @@
               </span>
               <span v-if="repeater.simplex_repeater"
                 class="inline-flex items-center rounded-md bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-                Simplex
+                {{ t('text.simplex') }}
               </span>
               <ShadButton v-if="canConnect" as-child variant="outline" size="sm" data-test="connect">
-                <RouterLink :to="`/repeaters/${repeater.id}/connect`" class="no-underline">Connect</RouterLink>
+                <RouterLink :to="`/repeaters/${repeater.id}/connect`" class="no-underline">{{ t("text.connect") }}</RouterLink>
               </ShadButton>
               <ShadButton
                 v-if="canEditCodec && isOnline"
@@ -76,7 +76,7 @@
                 size="sm"
                 data-test="reset-connection"
                 @click="resetOpen = true"
-              >Reset connection</ShadButton>
+              >{{ t('text.resetConnection') }}</ShadButton>
             </div>
           </div>
         </CardHeader>
@@ -89,15 +89,15 @@
         :data-test="`local-ask-${ask.id}`"
       >
         <p class="text-sm font-semibold">
-          {{ ask.asked_by.callsign || ask.owner.callsign }} asks to add this repeater to the local group {{ ask.name }}.
+          {{ t('text.askAskedByCallsignAskOwnerCallsignAsks', { p1: ask.asked_by.callsign || ask.owner.callsign, p2: ask.name }) }}
         </p>
         <p class="text-sm">
           Calls to TG {{ ask.talkgroup }} on timeslot {{ ask.slot }} here then go to the
           {{ ask.repeaters === 1 ? 'repeater' : `${ask.repeaters} repeaters` }} of the group.
         </p>
         <div class="flex flex-wrap items-center gap-2">
-          <ShadButton type="button" size="sm" :disabled="localBusy" data-test="local-accept" @click="acceptAsk(ask.id)">Add it</ShadButton>
-          <ShadButton type="button" variant="outline" size="sm" :disabled="localBusy" data-test="local-decline" @click="declineAsk(ask.id)">Say no</ShadButton>
+          <ShadButton type="button" size="sm" :disabled="localBusy" data-test="local-accept" @click="acceptAsk(ask.id)">{{ t('text.addIt') }}</ShadButton>
+          <ShadButton type="button" variant="outline" size="sm" :disabled="localBusy" data-test="local-decline" @click="declineAsk(ask.id)">{{ t('text.sayNo') }}</ShadButton>
           <span v-if="localError" class="text-sm text-destructive">{{ localError }}</span>
         </div>
       </div>
@@ -108,9 +108,9 @@
           <DialogDescription>{{ resetDescription }}</DialogDescription>
           <p v-if="resetMessage" class="text-sm text-destructive" data-test="reset-message">{{ resetMessage }}</p>
           <div class="flex flex-wrap justify-end gap-2">
-            <ShadButton variant="outline" type="button" data-test="reset-cancel" @click="resetOpen = false">Cancel</ShadButton>
+            <ShadButton variant="outline" type="button" data-test="reset-cancel" @click="resetOpen = false">{{ t('text.cancel') }}</ShadButton>
             <ShadButton type="button" :disabled="resetting" data-test="reset-confirm" @click="resetConnection">
-              Reset connection
+              {{ t('text.resetConnection') }}
             </ShadButton>
           </div>
         </DialogContent>
@@ -118,24 +118,23 @@
 
       <Card v-if="canManageKey" data-test="auth-key">
         <CardHeader>
-          <CardTitle>IPSC authentication key</CardTitle>
+          <CardTitle>{{ t('text.ipscAuthenticationKey') }}</CardTitle>
           <CardDescription>
-            The key this repeater uses to authenticate. DMRHub never shows a stored key. Keep it unless you are
-            replacing it with the key that is already programmed in the repeater.
+            {{ t('text.theKeyThisRepeaterUsesToAuthenticateDmrhub') }}
           </CardDescription>
         </CardHeader>
         <CardContent class="flex flex-col gap-4">
           <label class="flex items-start gap-2 text-sm">
             <input v-model="authKeyMode" type="radio" value="keep" name="auth-key-mode" data-test="auth-key-keep" />
-            <span><b>Keep the existing key</b><br /><span class="text-muted-foreground">The default. Saving other repeater settings never changes the key.</span></span>
+            <span><b>{{ t('text.keepTheExistingKey') }}</b><br /><span class="text-muted-foreground">{{ t('text.theDefaultSavingOtherRepeaterSettingsNeverChanges') }}</span></span>
           </label>
           <label class="flex items-start gap-2 text-sm">
             <input v-model="authKeyMode" type="radio" value="manual" name="auth-key-mode" data-test="auth-key-manual" />
-            <span><b>Use an existing key</b><br /><span class="text-muted-foreground">Enter the 40 hexadecimal characters from the repeater's configuration.</span></span>
+            <span><b>{{ t('text.useAnExistingKey') }}</b><br /><span class="text-muted-foreground">{{ t('text.enterThe40HexadecimalCharactersFromTheRepeater') }}</span></span>
           </label>
           <label class="flex items-start gap-2 text-sm">
             <input v-model="authKeyMode" type="radio" value="generate" name="auth-key-mode" data-test="auth-key-generate" />
-            <span><b>Generate a new key</b><br /><span class="text-muted-foreground">The previous key stops working at once, so update the repeater too.</span></span>
+            <span><b>{{ t('text.generateANewKey') }}</b><br /><span class="text-muted-foreground">{{ t('text.thePreviousKeyStopsWorkingAtOnceSo') }}</span></span>
           </label>
           <ShadInput
             v-if="authKeyMode === 'manual'"
@@ -146,7 +145,7 @@
             autocomplete="off"
             maxlength="40"
             spellcheck="false"
-            placeholder="40 hexadecimal characters"
+            :placeholder="t('text.40HexadecimalCharacters')"
             data-test="auth-key-input"
           />
           <div class="flex flex-wrap items-center gap-3">
@@ -157,7 +156,7 @@
               data-test="auth-key-save"
               @click="requestAuthKey"
             >
-              Save key
+              {{ t('text.saveKey') }}
             </ShadButton>
             <span
               v-if="authKeyMessage"
@@ -167,10 +166,10 @@
             >{{ authKeyMessage }}</span>
           </div>
           <div v-if="authKeyGenerated" class="flex flex-col gap-2 rounded-lg border bg-muted p-3" data-test="auth-key-generated">
-            <span class="text-sm">Copy the new key now. DMRHub does not show it again.</span>
+            <span class="text-sm">{{ t('text.copyTheNewKeyNowDmrhubDoesNot') }}</span>
             <div class="flex flex-wrap items-center gap-2">
               <code class="font-mono text-sm break-all">{{ authKeyGenerated }}</code>
-              <CopyButton :text="authKeyGenerated" label="Copy key" />
+              <CopyButton :text="authKeyGenerated" :label="t('text.copyKey')" />
             </div>
           </div>
         </CardContent>
@@ -187,7 +186,7 @@
               : 'The key you entered replaces the stored key. The previous key stops working at once.' }}
           </DialogDescription>
           <div class="flex flex-wrap justify-end gap-2">
-            <ShadButton variant="outline" type="button" data-test="auth-key-cancel" @click="authKeyOpen = false">Cancel</ShadButton>
+            <ShadButton variant="outline" type="button" data-test="auth-key-cancel" @click="authKeyOpen = false">{{ t('text.cancel') }}</ShadButton>
             <ShadButton type="button" :disabled="authKeySaving" data-test="auth-key-confirm" @click="applyAuthKey">
               {{ authKeyMode === 'generate' ? 'Generate key' : 'Replace key' }}
             </ShadButton>
@@ -199,10 +198,9 @@
 
       <Card v-if="repeater.type !== 'ipsc'" data-test="voice-codec">
         <CardHeader>
-          <CardTitle>Voice codec</CardTitle>
+          <CardTitle>{{ t('text.voiceCodec') }}</CardTitle>
           <CardDescription>
-            The codec this repeater's radios use on each timeslot. DMRHub sends AMBE calls to a Codec2 timeslot as
-            Codec2, and Codec2 calls to AMBE targets as AMBE.
+            {{ t('text.theCodecThisRepeaterSRadiosUseOn') }}
           </CardDescription>
         </CardHeader>
         <CardContent class="flex flex-col gap-4">
@@ -210,7 +208,7 @@
             <div v-for="slot in codecSlots" :key="slot.key" class="flex flex-col gap-2 rounded-lg border p-4">
               <h4 class="text-sm font-semibold">{{ slot.title }}</h4>
               <div class="flex flex-col gap-1">
-                <label class="text-sm" :for="`${slot.key}-codec`">Codec</label>
+                <label class="text-sm" :for="`${slot.key}-codec`">{{ t('text.codec') }}</label>
                 <ShadSelect
                   :model-value="codecs[slot.key]"
                   :disabled="!canEditCodec"
@@ -234,11 +232,10 @@
             </div>
           </div>
           <p class="text-sm text-muted-foreground">
-            Automatic follows the last call heard on the timeslot. A timeslot counts as Codec2 only when a call starts
-            with a Codec2 voice header; until then it is AMBE.
+            {{ t('text.automaticFollowsTheLastCallHeardOnThe') }}
           </p>
           <div v-if="canEditCodec" class="flex items-center gap-3">
-            <ShadButton type="button" :disabled="codecSaving" data-test="codec-save" @click="saveCodecs">Save</ShadButton>
+            <ShadButton type="button" :disabled="codecSaving" data-test="codec-save" @click="saveCodecs">{{ t('text.save') }}</ShadButton>
             <span
               v-if="codecMessage"
               class="text-sm"
@@ -277,36 +274,36 @@
         <!-- Radio Configuration -->
         <Card>
           <CardHeader>
-            <CardTitle>Radio Configuration</CardTitle>
+            <CardTitle>{{ t('text.radioConfiguration') }}</CardTitle>
           </CardHeader>
           <CardContent>
             <dl class="detail-list">
               <div v-if="protocol" class="detail-row">
-                <dt class="detail-label">Protocol</dt>
+                <dt class="detail-label">{{ t('text.protocol') }}</dt>
                 <dd class="detail-value">{{ protocol }}</dd>
               </div>
               <div class="detail-row">
-                <dt class="detail-label">RX Frequency</dt>
+                <dt class="detail-label">{{ t('text.rxFrequency') }}</dt>
                 <dd class="detail-value">{{ formatFrequency(repeater.rx_frequency) }}</dd>
               </div>
               <div class="detail-row">
-                <dt class="detail-label">TX Frequency</dt>
+                <dt class="detail-label">{{ t('text.txFrequency') }}</dt>
                 <dd class="detail-value">{{ formatFrequency(repeater.tx_frequency) }}</dd>
               </div>
               <div class="detail-row">
-                <dt class="detail-label">TX Power</dt>
+                <dt class="detail-label">{{ t('text.txPower') }}</dt>
                 <dd class="detail-value">{{ repeater.tx_power }}W</dd>
               </div>
               <div class="detail-row">
-                <dt class="detail-label">Color Code</dt>
+                <dt class="detail-label">{{ t('text.colorCode') }}</dt>
                 <dd class="detail-value">{{ repeater.color_code }}</dd>
               </div>
               <div v-if="repeater.slots" class="detail-row">
-                <dt class="detail-label">Timeslots</dt>
+                <dt class="detail-label">{{ t('text.timeslots') }}</dt>
                 <dd class="detail-value">{{ repeater.slots }}</dd>
               </div>
               <div v-if="repeater.height" class="detail-row">
-                <dt class="detail-label">Height</dt>
+                <dt class="detail-label">{{ t('text.height') }}</dt>
                 <dd class="detail-value">{{ repeater.height }}m</dd>
               </div>
             </dl>
@@ -316,44 +313,44 @@
         <!-- Location & Owner -->
         <Card>
           <CardHeader>
-            <CardTitle>Location &amp; Owner</CardTitle>
+            <CardTitle>{{ t('text.locationAmpOwner') }}</CardTitle>
           </CardHeader>
           <CardContent>
             <dl class="detail-list">
               <div v-if="repeater.owner" class="detail-row">
-                <dt class="detail-label">Owner</dt>
+                <dt class="detail-label">{{ t('text.owner') }}</dt>
                 <dd class="detail-value">
                   <User :user="repeater.owner" />
                 </dd>
               </div>
               <div v-if="repeater.location" class="detail-row">
-                <dt class="detail-label">Location</dt>
+                <dt class="detail-label">{{ t('text.location') }}</dt>
                 <dd class="detail-value">{{ repeater.location }}</dd>
               </div>
               <div v-if="hasCoordinates" class="detail-row">
-                <dt class="detail-label">Coordinates</dt>
+                <dt class="detail-label">{{ t('text.coordinates') }}</dt>
                 <dd class="detail-value">{{ repeater.latitude.toFixed(6) }}, {{ repeater.longitude.toFixed(6) }}</dd>
               </div>
               <div v-if="repeater.url" class="detail-row">
-                <dt class="detail-label">URL</dt>
+                <dt class="detail-label">{{ t('text.url') }}</dt>
                 <dd class="detail-value">
                   <a :href="repeater.url" target="_blank" class="text-primary underline">{{ repeater.url }}</a>
                 </dd>
               </div>
               <div class="detail-row">
-                <dt class="detail-label">Created</dt>
+                <dt class="detail-label">{{ t('text.created') }}</dt>
                 <dd class="detail-value">
                   <RelativeTimestamp :time="repeater.created_at" />
                 </dd>
               </div>
               <div v-if="hasTimestamp(repeater.connected_time)" class="detail-row">
-                <dt class="detail-label">Last Connected</dt>
+                <dt class="detail-label">{{ t('text.lastConnected') }}</dt>
                 <dd class="detail-value">
                   <RelativeTimestamp :time="repeater.connected_time" />
                 </dd>
               </div>
               <div v-if="hasTimestamp(repeater.last_ping_time)" class="detail-row">
-                <dt class="detail-label">Last Ping</dt>
+                <dt class="detail-label">{{ t('text.lastPing') }}</dt>
                 <dd class="detail-value">
                   <RelativeTimestamp :time="repeater.last_ping_time" />
                 </dd>
@@ -365,16 +362,16 @@
         <!-- Software Info -->
         <Card v-if="repeater.software_id || repeater.package_id">
           <CardHeader>
-            <CardTitle>Software</CardTitle>
+            <CardTitle>{{ t('text.software') }}</CardTitle>
           </CardHeader>
           <CardContent>
             <dl class="detail-list">
               <div v-if="repeater.software_id" class="detail-row">
-                <dt class="detail-label">Software ID</dt>
+                <dt class="detail-label">{{ t('text.softwareId') }}</dt>
                 <dd class="detail-value">{{ repeater.software_id }}</dd>
               </div>
               <div v-if="repeater.package_id" class="detail-row">
-                <dt class="detail-label">Package ID</dt>
+                <dt class="detail-label">{{ t('text.packageId') }}</dt>
                 <dd class="detail-value">{{ repeater.package_id }}</dd>
               </div>
             </dl>
@@ -384,23 +381,23 @@
         <!-- Talkgroup Subscriptions -->
         <Card>
           <CardHeader>
-            <CardTitle>Talkgroup Subscriptions</CardTitle>
+            <CardTitle>{{ t('text.talkgroupSubscriptions') }}</CardTitle>
           </CardHeader>
           <CardContent>
             <div class="space-y-4">
               <!-- TS1 -->
               <div>
-                <h4 class="text-sm font-semibold mb-2">Timeslot 1</h4>
+                <h4 class="text-sm font-semibold mb-2">{{ t('text.timeslot1') }}</h4>
                 <div class="space-y-1">
                   <div class="flex items-center gap-2">
-                    <span class="text-xs text-muted-foreground w-16">Static:</span>
+                    <span class="text-xs text-muted-foreground w-16">{{ t('text.static') }}</span>
                     <div v-if="repeater.ts1_static_talkgroups && repeater.ts1_static_talkgroups.length > 0" class="flex flex-wrap gap-1">
                       <Talkgroup v-for="tg in repeater.ts1_static_talkgroups" :key="tg.id" :talkgroup="tg" />
                     </div>
-                    <span v-else class="text-sm text-muted-foreground">None</span>
+                    <span v-else class="text-sm text-muted-foreground">{{ t('text.none') }}</span>
                   </div>
                   <div class="flex items-center gap-2">
-                    <span class="text-xs text-muted-foreground w-16">Dynamic:</span>
+                    <span class="text-xs text-muted-foreground w-16">{{ t('text.dynamic') }}</span>
                     <Talkgroup v-if="repeater.ts1_dynamic_talkgroup && repeater.ts1_dynamic_talkgroup.id"
                       :talkgroup="repeater.ts1_dynamic_talkgroup" />
                     <ShadButton
@@ -409,11 +406,11 @@
                       size="sm"
                       data-test="drop-dynamic-ts1"
                       @click="dropDynamic(1)"
-                    >Drop</ShadButton>
-                    <span v-else class="text-sm text-muted-foreground">None</span>
+                    >{{ t('text.drop') }}</ShadButton>
+                    <span v-else class="text-sm text-muted-foreground">{{ t('text.none') }}</span>
                   </div>
                   <div v-for="g in localOn(1)" :key="`local-${g.id}`" class="flex items-center gap-2" :data-test="`ts1-local`">
-                    <span class="text-xs text-muted-foreground w-16">Local:</span>
+                    <span class="text-xs text-muted-foreground w-16">{{ t('text.local') }}</span>
                     <span class="font-medium">TG {{ g.talkgroup }}</span>
                     <RouterLink v-if="loggedIn" :to="`/localgroups/${g.id}`" class="text-primary underline">{{ g.name }}</RouterLink>
                     <span v-else>{{ g.name }}</span>
@@ -423,17 +420,17 @@
               <Separator />
               <!-- TS2 -->
               <div>
-                <h4 class="text-sm font-semibold mb-2">Timeslot 2</h4>
+                <h4 class="text-sm font-semibold mb-2">{{ t('text.timeslot2') }}</h4>
                 <div class="space-y-1">
                   <div class="flex items-center gap-2">
-                    <span class="text-xs text-muted-foreground w-16">Static:</span>
+                    <span class="text-xs text-muted-foreground w-16">{{ t('text.static') }}</span>
                     <div v-if="repeater.ts2_static_talkgroups && repeater.ts2_static_talkgroups.length > 0" class="flex flex-wrap gap-1">
                       <Talkgroup v-for="tg in repeater.ts2_static_talkgroups" :key="tg.id" :talkgroup="tg" />
                     </div>
-                    <span v-else class="text-sm text-muted-foreground">None</span>
+                    <span v-else class="text-sm text-muted-foreground">{{ t('text.none') }}</span>
                   </div>
                   <div class="flex items-center gap-2">
-                    <span class="text-xs text-muted-foreground w-16">Dynamic:</span>
+                    <span class="text-xs text-muted-foreground w-16">{{ t('text.dynamic') }}</span>
                     <Talkgroup v-if="repeater.ts2_dynamic_talkgroup && repeater.ts2_dynamic_talkgroup.id"
                       :talkgroup="repeater.ts2_dynamic_talkgroup" />
                     <ShadButton
@@ -442,11 +439,11 @@
                       size="sm"
                       data-test="drop-dynamic-ts2"
                       @click="dropDynamic(2)"
-                    >Drop</ShadButton>
-                    <span v-else class="text-sm text-muted-foreground">None</span>
+                    >{{ t('text.drop') }}</ShadButton>
+                    <span v-else class="text-sm text-muted-foreground">{{ t('text.none') }}</span>
                   </div>
                   <div v-for="g in localOn(2)" :key="`local-${g.id}`" class="flex items-center gap-2" :data-test="`ts2-local`">
-                    <span class="text-xs text-muted-foreground w-16">Local:</span>
+                    <span class="text-xs text-muted-foreground w-16">{{ t('text.local') }}</span>
                     <span class="font-medium">TG {{ g.talkgroup }}</span>
                     <RouterLink v-if="loggedIn" :to="`/localgroups/${g.id}`" class="text-primary underline">{{ g.name }}</RouterLink>
                     <span v-else>{{ g.name }}</span>
@@ -461,8 +458,8 @@
       <!-- Last Heard -->
       <Card>
         <CardHeader>
-          <CardTitle>Last Heard</CardTitle>
-          <CardDescription>Recent calls through this repeater</CardDescription>
+          <CardTitle>{{ t('text.lastHeard') }}</CardTitle>
+          <CardDescription>{{ t('text.recentCallsThroughThisRepeater') }}</CardDescription>
         </CardHeader>
         <CardContent class="flex flex-col gap-4">
           <TypeFilter v-model="filter" />
@@ -486,6 +483,8 @@
 </template>
 
 <script lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import type { AcceptableValue } from 'reka-ui';
 import { Button as ShadButton } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -599,6 +598,7 @@ const CODEC_OPTIONS: { value: SlotCodec; label: string }[] = [
 const slotCodec = (v: unknown): SlotCodec => (v === 'codec2' || v === 'ambe' ? v : 'auto');
 
 export default {
+  setup: () => ({ t: useI18n().t }),
   components: {
     ShadButton,
     ShadSelect,
@@ -631,7 +631,7 @@ export default {
     User,
   },
   head: {
-    title: 'Repeater Details',
+    title: tr('text.repeaterDetails'),
   },
   created() {},
   mounted() {
@@ -802,7 +802,7 @@ export default {
         await fn();
         await this.fetchLocalGroups();
       } catch (err) {
-        this.localError = errorText(err, 'Could not answer the request');
+        this.localError = errorText(err, tr('text.couldNotAnswerTheRequest'));
       } finally {
         this.localBusy = false;
       }
@@ -833,7 +833,7 @@ export default {
         })
         .catch((err) => {
           console.error(err);
-          this.error = 'Failed to load repeater details. You may not have permission to view this repeater.';
+          this.error = tr('text.failedToLoadRepeaterDetailsYouMayNot');
           this.loading = false;
         });
     },
@@ -847,7 +847,7 @@ export default {
           log?.load?.();
         })
         .catch((err) => {
-          this.resetMessage = errorText(err, 'Could not reset the connection. Try again.');
+          this.resetMessage = errorText(err, tr('text.couldNotResetTheConnectionTryAgain'));
         })
         .finally(() => {
           this.resetting = false;
@@ -856,12 +856,12 @@ export default {
     requestAuthKey() {
       if (this.authKeyMode === 'keep') {
         this.authKeyFailed = false;
-        this.authKeyMessage = 'The existing authentication key was kept.';
+        this.authKeyMessage = tr('text.theExistingAuthenticationKeyWasKept');
         return;
       }
       if (this.authKeyMode === 'manual' && !this.authKeyValid) {
         this.authKeyFailed = true;
-        this.authKeyMessage = 'Enter exactly 40 hexadecimal characters.';
+        this.authKeyMessage = tr('text.enterExactly40HexadecimalCharacters');
         return;
       }
       this.authKeyOpen = true;
@@ -880,12 +880,12 @@ export default {
           this.authKeyFailed = false;
           this.authKeyGenerated = generated ? String(res.data?.key ?? '') : '';
           this.authKeyMessage = generated
-            ? 'A new key was generated. The previous key stopped working.'
-            : 'Authentication key updated. The previous key stopped working.';
+            ? tr('text.aNewKeyWasGeneratedThePreviousKey')
+            : tr('text.authenticationKeyUpdatedThePreviousKeyStoppedWorking');
         })
         .catch((err) => {
           this.authKeyFailed = true;
-          this.authKeyMessage = errorText(err, 'Could not change the authentication key. Try again.');
+          this.authKeyMessage = errorText(err, tr('text.couldNotChangeTheAuthenticationKeyTryAgain'));
         })
         .finally(() => {
           this.authKeySaving = false;
@@ -941,7 +941,7 @@ export default {
         .catch((err) => {
           console.error(err);
           this.codecFailed = true;
-          this.codecMessage = errorText(err, 'Could not save. Try again later.');
+          this.codecMessage = errorText(err, tr('text.couldNotSaveTryAgainLater'));
         })
         .finally(() => {
           this.codecSaving = false;

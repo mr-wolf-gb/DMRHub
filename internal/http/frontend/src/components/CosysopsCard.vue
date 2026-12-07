@@ -22,22 +22,21 @@
 <template>
   <Card data-test="cosysops">
     <CardHeader>
-      <CardTitle>Co-sysops</CardTitle>
+      <CardTitle>{{ t('text.coSysops') }}</CardTitle>
       <CardDescription v-if="manages">
-        They can change this repeater's talkgroups, rules and codec, drop calls and see its connection log. An invite
-        waits 7 days for its answer.
+        {{ t('text.theyCanChangeThisRepeaterSTalkgroupsRules') }}
       </CardDescription>
-      <CardDescription v-else-if="data.owner">Owner: {{ data.owner.callsign }}.</CardDescription>
+      <CardDescription v-else-if="data.owner">{{ t('text.ownerDataOwnerCallsign', { p1: data.owner.callsign }) }}</CardDescription>
     </CardHeader>
     <CardContent class="flex flex-col gap-4">
       <div v-if="data.cosysops.length > 0" class="overflow-x-auto rounded-lg border">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Callsign</TableHead>
-              <TableHead>Username</TableHead>
-              <TableHead>Added</TableHead>
-              <TableHead v-if="hasActions"><span class="sr-only">Actions</span></TableHead>
+              <TableHead>{{ t('text.callsign') }}</TableHead>
+              <TableHead>{{ t('text.username') }}</TableHead>
+              <TableHead>{{ t('text.added') }}</TableHead>
+              <TableHead v-if="hasActions"><span class="sr-only">{{ t('text.actions') }}</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -45,7 +44,7 @@
               <TableCell>{{ c.callsign }}</TableCell>
               <TableCell>{{ c.username }}</TableCell>
               <TableCell>
-                <span v-if="c.pending" class="text-muted-foreground">Invited, answer by {{ day(c.expires_at) }}</span>
+                <span v-if="c.pending" class="text-muted-foreground">{{ t('text.invitedAnswerByDayCExpiresAt', { p1: day(c.expires_at) }) }}</span>
                 <span v-else>{{ day(c.accepted_at) }}</span>
               </TableCell>
               <TableCell v-if="hasActions" class="text-right">
@@ -62,17 +61,17 @@
           </TableBody>
         </Table>
       </div>
-      <p v-else-if="manages" class="text-sm text-muted-foreground">No co-sysops yet.</p>
+      <p v-else-if="manages" class="text-sm text-muted-foreground">{{ t('text.noCoSysopsYet') }}</p>
       <form v-if="manages" class="flex flex-wrap items-center gap-2" novalidate @submit.prevent="invite">
         <ShadInput
           v-model="name"
           class="h-9 min-w-0 flex-[0_1_16rem]"
-          placeholder="Callsign or username"
-          aria-label="Callsign or username"
+          :placeholder="t('text.callsignOrUsername')"
+          :aria-label="t('text.callsignOrUsername')"
           :aria-invalid="failed"
           data-test="invite-user"
         />
-        <ShadButton type="submit" variant="outline" :disabled="busy || !name.trim()" data-test="invite">Invite</ShadButton>
+        <ShadButton type="submit" variant="outline" :disabled="busy || !name.trim()" data-test="invite">{{ t('text.invite') }}</ShadButton>
       </form>
       <p v-if="message" class="text-sm" :class="failed ? 'text-destructive' : 'text-muted-foreground'" data-test="cosysops-message">
         {{ message }}
@@ -82,6 +81,8 @@
 </template>
 
 <script setup lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { computed, ref } from 'vue';
 import { format } from 'date-fns';
 import { Button as ShadButton } from '@/components/ui/button';
@@ -91,6 +92,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import API from '@/services/API';
 import { errorText } from '@/services/settings';
 import type { Cosysop, Cosysops } from '@/lib/cosysops';
+
+const { t } = useI18n();
 
 const props = defineProps<{ repeaterId: number; data: Cosysops; myId: number }>();
 const emit = defineEmits<{ changed: [] }>();
@@ -107,7 +110,7 @@ const day = (iso: string | null) => (iso ? format(new Date(iso), 'MMM d, yyyy') 
 
 const removeLabel = (c: Cosysop) => {
   if (c.id === props.myId) return 'Leave';
-  return c.pending ? 'Cancel invite' : 'Remove';
+  return c.pending ? tr('text.cancelInvite') : 'Remove';
 };
 
 const invite = async () => {
@@ -123,7 +126,7 @@ const invite = async () => {
     emit('changed');
   } catch (err) {
     failed.value = true;
-    message.value = errorText(err, 'Could not invite. Try again later.');
+    message.value = errorText(err, tr('text.couldNotInviteTryAgainLater'));
   } finally {
     busy.value = false;
   }
@@ -138,7 +141,7 @@ const remove = async (c: Cosysop) => {
     emit('changed');
   } catch (err) {
     failed.value = true;
-    message.value = errorText(err, 'Could not remove. Try again later.');
+    message.value = errorText(err, tr('text.couldNotRemoveTryAgainLater'));
   } finally {
     busy.value = false;
   }

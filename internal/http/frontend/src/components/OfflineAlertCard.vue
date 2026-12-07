@@ -22,12 +22,12 @@
 <template>
   <Card v-if="alert && alert.smtp" data-test="offline-alert">
     <CardHeader>
-      <CardTitle>Offline alert</CardTitle>
-      <CardDescription>Get an email when this {{ device }} stops talking to DMRHub.</CardDescription>
+      <CardTitle>{{ t('text.offlineAlert') }}</CardTitle>
+      <CardDescription>{{ t('text.getAnEmailWhenThisDeviceStopsTalking', { p1: device }) }}</CardDescription>
     </CardHeader>
     <CardContent class="flex flex-col gap-4">
       <div class="flex items-center justify-between gap-4">
-        <label id="alert-on-label" for="alert-on" class="text-sm font-semibold">Email me when it is offline</label>
+        <label id="alert-on-label" for="alert-on" class="text-sm font-semibold">{{ t('text.emailMeWhenItIsOffline') }}</label>
         <Switch
           id="alert-on"
           aria-labelledby="alert-on-label"
@@ -38,12 +38,11 @@
         />
       </div>
       <p v-if="!alert.email_verified" class="text-sm text-muted-foreground" data-test="alert-no-email">
-        Add an email address in <RouterLink to="/settings" class="text-primary underline">Settings</RouterLink> and
-        verify it to get these emails.
+        {{ t('text.addAnEmailAddressIn') }} <RouterLink to="/settings" class="text-primary underline">{{ t('text.settings') }}</RouterLink> {{ t('text.andVerifyItToGetTheseEmails') }}
       </p>
       <template v-if="alert.enabled">
         <div class="flex flex-col gap-1">
-          <label for="alert-delay" class="text-sm">After</label>
+          <label for="alert-delay" class="text-sm">{{ t('text.after') }}</label>
           <select
             id="alert-delay"
             class="h-9 w-48 rounded-md border bg-transparent px-3 text-sm"
@@ -52,7 +51,7 @@
             data-test="alert-delay"
             @change="(e) => save({ delay_minutes: Number((e.target as HTMLSelectElement).value) })"
           >
-            <option v-for="d in alert.delays" :key="d" :value="d">{{ d }} minutes</option>
+            <option v-for="d in alert.delays" :key="d" :value="d">{{ t('text.dMinutes', { p1: d }) }}</option>
           </select>
         </div>
         <label class="flex items-center gap-2 text-sm">
@@ -64,9 +63,9 @@
             data-test="alert-back"
             @change="(e) => save({ back: (e.target as HTMLInputElement).checked })"
           />
-          Also email me when it is back
+          {{ t('text.alsoEmailMeWhenItIsBack') }}
         </label>
-        <p class="text-xs text-muted-foreground" data-test="alert-email">Emails go to {{ alert.email }}.</p>
+        <p class="text-xs text-muted-foreground" data-test="alert-email">{{ t('text.emailsGoToAlertEmail', { p1: alert.email }) }}</p>
       </template>
       <p v-if="message" class="text-sm text-destructive" data-test="alert-message">{{ message }}</p>
     </CardContent>
@@ -74,11 +73,15 @@
 </template>
 
 <script setup lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { onMounted, ref } from 'vue';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import API from '@/services/API';
 import { errorText } from '@/services/settings';
+
+const { t } = useI18n();
 
 type Alert = {
   smtp: boolean;
@@ -119,7 +122,7 @@ const save = async (change: Partial<Pick<Alert, 'enabled' | 'delay_minutes' | 'b
     const res = await API.put(`/repeaters/${props.repeaterId}/alert`, body);
     alert.value = res.data as Alert;
   } catch (err) {
-    message.value = errorText(err, 'Could not save. Try again later.');
+    message.value = errorText(err, tr('text.couldNotSaveTryAgainLater'));
   } finally {
     saving.value = false;
   }

@@ -38,7 +38,7 @@
     <!-- Error state -->
     <Card v-else-if="error">
       <CardHeader>
-        <CardTitle>Error</CardTitle>
+        <CardTitle>{{ t('text.error') }}</CardTitle>
       </CardHeader>
       <CardContent>
         <p class="text-destructive">{{ error }}</p>
@@ -64,24 +64,24 @@
         <!-- Talkgroup Information -->
         <Card>
           <CardHeader>
-            <CardTitle>Talkgroup Information</CardTitle>
+            <CardTitle>{{ t('text.talkgroupInformation') }}</CardTitle>
           </CardHeader>
           <CardContent>
             <dl class="detail-list">
               <div class="detail-row">
-                <dt class="detail-label">Channel</dt>
+                <dt class="detail-label">{{ t('text.channel') }}</dt>
                 <dd class="detail-value">{{ talkgroup.id }}</dd>
               </div>
               <div class="detail-row">
-                <dt class="detail-label">Name</dt>
+                <dt class="detail-label">{{ t('text.name') }}</dt>
                 <dd class="detail-value">{{ talkgroup.name }}</dd>
               </div>
               <div v-if="talkgroup.description" class="detail-row">
-                <dt class="detail-label">Description</dt>
+                <dt class="detail-label">{{ t('text.description') }}</dt>
                 <dd class="detail-value">{{ talkgroup.description }}</dd>
               </div>
               <div class="detail-row">
-                <dt class="detail-label">Created</dt>
+                <dt class="detail-label">{{ t('text.created') }}</dt>
                 <dd class="detail-value">
                   <RelativeTimestamp :time="talkgroup.created_at" />
                 </dd>
@@ -93,24 +93,24 @@
         <!-- Admins & NCOs -->
         <Card>
           <CardHeader>
-            <CardTitle>Management</CardTitle>
+            <CardTitle>{{ t('text.management') }}</CardTitle>
           </CardHeader>
           <CardContent>
             <div class="space-y-4">
               <div>
-                <h4 class="text-sm font-semibold mb-2">Admins</h4>
+                <h4 class="text-sm font-semibold mb-2">{{ t('text.admins') }}</h4>
                 <div v-if="talkgroup.admins && talkgroup.admins.length > 0" class="flex flex-wrap gap-2">
                   <User v-for="admin in talkgroup.admins" :key="admin.id" :user="admin" />
                 </div>
-                <p v-else class="text-sm text-muted-foreground">None</p>
+                <p v-else class="text-sm text-muted-foreground">{{ t('text.none') }}</p>
               </div>
               <Separator />
               <div>
-                <h4 class="text-sm font-semibold mb-2">Net Control Operators</h4>
+                <h4 class="text-sm font-semibold mb-2">{{ t('text.netControlOperators') }}</h4>
                 <div v-if="talkgroup.ncos && talkgroup.ncos.length > 0" class="flex flex-wrap gap-2">
                   <User v-for="nco in talkgroup.ncos" :key="nco.id" :user="nco" />
                 </div>
-                <p v-else class="text-sm text-muted-foreground">None</p>
+                <p v-else class="text-sm text-muted-foreground">{{ t('text.none') }}</p>
               </div>
             </div>
           </CardContent>
@@ -124,10 +124,10 @@
       <Card>
         <CardHeader>
           <div class="flex items-center justify-between">
-            <CardTitle>Net Control</CardTitle>
+            <CardTitle>{{ t('text.netControl') }}</CardTitle>
             <div class="flex gap-2">
               <RouterLink v-if="canRunNets && !activeNet" :to="`/nets/scheduled/new?talkgroup_id=${talkgroupID}`">
-                <ShadButton variant="outline" size="sm">Schedule Net</ShadButton>
+                <ShadButton variant="outline" size="sm">{{ t('text.scheduleNet') }}</ShadButton>
               </RouterLink>
             </div>
           </div>
@@ -137,17 +137,17 @@
           <div v-if="activeNet" class="space-y-3">
             <div class="flex items-center gap-2">
               <span class="inline-block h-2 w-2 rounded-full bg-green-500 animate-pulse" />
-              <span class="text-sm font-semibold text-green-600">Active Net</span>
+              <span class="text-sm font-semibold text-green-600">{{ t('text.activeNet') }}</span>
             </div>
             <p v-if="activeNet.description" class="text-sm text-muted-foreground">{{ activeNet.description }}</p>
             <div class="flex items-center gap-4 text-sm">
-              <span>Started by {{ activeNet.started_by_user.callsign }}</span>
-              <span>{{ activeNet.check_in_count + recentCheckIns.length }} check-ins</span>
+              <span>{{ t('text.startedByActivenetStartedByUserCallsign', { p1: activeNet.started_by_user.callsign }) }}</span>
+              <span>{{ t('text.activenetCheckInCountRecentcheckinsLengthCheckIns', { p1: activeNet.check_in_count + recentCheckIns.length }) }}</span>
             </div>
 
             <!-- Recent check-ins panel -->
             <div v-if="recentCheckIns.length > 0" class="mt-2 rounded-md border p-3 space-y-1">
-              <h4 class="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Recent Check-Ins</h4>
+              <h4 class="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">{{ t('text.recentCheckIns') }}</h4>
               <div
                 v-for="ci in recentCheckIns.slice(0, 5)"
                 :key="ci.call_id"
@@ -159,21 +159,21 @@
                 </span>
               </div>
               <div v-if="recentCheckIns.length > 5" class="text-xs text-muted-foreground pt-1">
-                and {{ recentCheckIns.length - 5 }} more...
+                {{ t('text.andRecentcheckinsLength5More', { p1: recentCheckIns.length - 5 }) }}
               </div>
             </div>
 
             <div class="flex gap-2">
               <RouterLink :to="`/nets/${activeNet.id}`">
-                <ShadButton variant="outline" size="sm">View Check-Ins</ShadButton>
+                <ShadButton variant="outline" size="sm">{{ t('text.viewCheckIns') }}</ShadButton>
               </RouterLink>
-              <ShadButton v-if="canRunNets" variant="destructive" size="sm" @click="handleStopNet">Stop Net</ShadButton>
+              <ShadButton v-if="canRunNets" variant="destructive" size="sm" @click="handleStopNet">{{ t('text.stopNet') }}</ShadButton>
             </div>
           </div>
 
           <!-- No active net -->
           <div v-else class="space-y-3">
-            <p class="text-sm text-muted-foreground">No active net on this talkgroup.</p>
+            <p class="text-sm text-muted-foreground">{{ t('text.noActiveNetOnThisTalkgroup') }}</p>
             <div v-if="canRunNets" class="flex gap-2">
               <ShadButton variant="outline" size="sm" @click="showStartNet = !showStartNet">
                 {{ showStartNet ? 'Cancel' : 'Start Net' }}
@@ -184,35 +184,35 @@
               <ShadInput
                 type="text"
                 v-model="netDescription"
-                placeholder="Net description (optional)"
+                :placeholder="t('text.netDescriptionOptional')"
               />
               <ShadInput
                 type="number"
                 v-model="netDuration"
-                placeholder="Duration in minutes (optional)"
+                :placeholder="t('text.durationInMinutesOptional')"
                 min="1"
                 max="1440"
               />
-              <ShadButton variant="outline" size="sm" @click="handleStartNet">Start</ShadButton>
+              <ShadButton variant="outline" size="sm" @click="handleStartNet">{{ t('text.start') }}</ShadButton>
             </div>
           </div>
 
           <!-- Scheduled Nets -->
           <div v-if="scheduledNets.length > 0" class="mt-4 pt-4 border-t">
-            <h4 class="text-sm font-semibold mb-2">Scheduled Nets</h4>
+            <h4 class="text-sm font-semibold mb-2">{{ t('text.scheduledNets') }}</h4>
             <ul class="space-y-1">
               <li v-for="sn in scheduledNets" :key="sn.id" class="text-sm flex items-center justify-between">
                 <span>
                   <strong>{{ sn.name }}</strong> —
                   {{ netSchedule(sn.day_of_week, sn.time_of_day, sn.timezone) }}
                   <span v-if="sn.duration_minutes">({{ sn.duration_minutes }}m)</span>
-                  <span v-if="!sn.enabled" class="text-muted-foreground"> (disabled)</span>
+                  <span v-if="!sn.enabled" class="text-muted-foreground"> {{ t('text.disabled') }}</span>
                 </span>
                 <span v-if="canRunNets">
                   <RouterLink :to="`/nets/scheduled/${sn.id}/edit`">
-                    <ShadButton variant="ghost" size="sm">Edit</ShadButton>
+                    <ShadButton variant="ghost" size="sm">{{ t('text.edit') }}</ShadButton>
                   </RouterLink>
-                  <ShadButton variant="destructive" size="sm" @click="handleDeleteScheduledNet(sn)">Delete</ShadButton>
+                  <ShadButton variant="destructive" size="sm" @click="handleDeleteScheduledNet(sn)">{{ t('text.delete') }}</ShadButton>
                 </span>
               </li>
             </ul>
@@ -223,8 +223,8 @@
       <!-- Last Heard -->
       <Card>
         <CardHeader>
-          <CardTitle>Last Heard</CardTitle>
-          <CardDescription>Recent calls on this talkgroup</CardDescription>
+          <CardTitle>{{ t('text.lastHeard') }}</CardTitle>
+          <CardDescription>{{ t('text.recentCallsOnThisTalkgroup') }}</CardDescription>
         </CardHeader>
         <CardContent class="flex flex-col gap-4">
           <TypeFilter v-model="filter" />
@@ -248,6 +248,8 @@
 </template>
 
 <script lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -300,6 +302,7 @@ type TalkgroupData = {
 };
 
 export default {
+  setup: () => ({ t: useI18n().t }),
   components: {
     Card,
     CardContent,
@@ -318,7 +321,7 @@ export default {
     User,
   },
   head: {
-    title: 'Talkgroup Details',
+    title: tr('text.talkgroupDetails'),
   },
   created() {},
   mounted() {
@@ -422,7 +425,7 @@ export default {
         })
         .catch((err) => {
           console.error(err);
-          this.error = 'Failed to load talkgroup details.';
+          this.error = tr('text.failedToLoadTalkgroupDetails');
           this.loading = false;
         });
     },

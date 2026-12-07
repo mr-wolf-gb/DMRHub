@@ -21,7 +21,7 @@
 
 <template>
   <div class="mx-auto max-w-[1180px]">
-    <h1 class="mb-1 text-2xl font-bold">Set up DMRHub</h1>
+    <h1 class="mb-1 text-2xl font-bold">{{ t('text.setUpDmrhub') }}</h1>
     <div
       v-if="closed"
       role="alert"
@@ -32,15 +32,15 @@
       <p>{{ closedText.advice }}</p>
     </div>
     <template v-else>
-      <p class="mb-5 text-muted-foreground">Check each area, then save. You can change all of it later in Admin, Setup.</p>
+      <p class="mb-5 text-muted-foreground">{{ t('text.checkEachAreaThenSaveYouCanChange') }}</p>
       <div
         v-if="fixLost"
         role="alert"
         class="my-4 flex flex-col gap-2 rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm"
         data-test="fix-lost"
       >
-        <b class="font-semibold">DMRHub did not answer after the database fix.</b>
-        <p>Check that DMRHub runs. This page goes on to DMRHub once it answers.</p>
+        <b class="font-semibold">{{ t('text.dmrhubDidNotAnswerAfterTheDatabaseFix') }}</b>
+        <p>{{ t('text.checkThatDmrhubRunsThisPageGoesOn') }}</p>
       </div>
       <div
         v-if="databasePhase"
@@ -48,7 +48,7 @@
         class="my-4 flex flex-col gap-2 rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm"
         data-test="database-problem"
       >
-        <b class="font-semibold">DMRHub cannot reach its database.</b>
+        <b class="font-semibold">{{ t('text.dmrhubCannotReachItsDatabase') }}</b>
         <p>{{ databaseAdvice }}</p>
         <p v-if="setupState.wizard?.database_error" class="font-mono text-xs break-all text-muted-foreground">
           {{ setupState.wizard.database_error }}
@@ -73,7 +73,7 @@
         class="my-4 flex flex-col gap-2 rounded-lg border border-amber-500/55 bg-amber-500/10 px-4 py-3 text-sm"
         data-test="replicas-differ"
       >
-        <b class="font-semibold">The replicas do not run with the same settings.</b>
+        <b class="font-semibold">{{ t('text.theReplicasDoNotRunWithTheSame') }}</b>
         <p>
           {{ differText }} A setting that the deployment sets on one replica stays as the deployment sets it there. Look
           for the amber mark on the tabs.
@@ -103,7 +103,7 @@
           <template v-if="tab.id === 'database' && card === tab.cards[0]">
             <div v-if="databaseEditable" class="flex flex-wrap items-center gap-3" data-test="database-test">
               <ShadButton type="button" variant="outline" size="sm" :disabled="testing || saving" @click="testDatabase">
-                Test the connection
+                {{ t('text.testTheConnection') }}
               </ShadButton>
               <span
                 v-if="tested.text"
@@ -116,7 +116,7 @@
               v-else-if="setupState.loaded && !databasePhase"
               class="text-sm text-green-700 dark:text-green-400"
               data-test="database-reached"
-            >Connected.</p>
+            >{{ t('text.connected') }}</p>
           </template>
         </template>
         <template #savebar>
@@ -130,7 +130,7 @@
               data-test="savebar-message"
             >{{ saveText.text }}</span>
             <ShadButton type="button" size="sm" :disabled="saving || !setupState.loaded" data-test="save" @click="save">
-              Save and continue
+              {{ t('text.saveAndContinue') }}
             </ShadButton>
           </div>
         </template>
@@ -140,6 +140,8 @@
 </template>
 
 <script lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import type { AxiosResponse } from 'axios';
 import { defineComponent } from 'vue';
 
@@ -213,7 +215,7 @@ const showApplyError = (e: ApplyError, self: boolean): ShownApplyError => {
       detail: e.error,
     };
   }
-  const state = e.running ? 'It keeps running with its previous settings.' : 'It is not running.';
+  const state = e.running ? tr('text.itKeepsRunningWithItsPreviousSettings') : tr('text.itIsNotRunning');
   const of = self || !replica ? '' : ` of replica ${replica}`;
   return { summary: `The ${serverName(e.server)} server${of} could not start with the new settings. ${state}`, detail: e.error };
 };
@@ -221,6 +223,7 @@ const showApplyError = (e: ApplyError, self: boolean): ShownApplyError => {
 const fieldsByPath: Record<string, FieldDef> = Object.fromEntries(TABS.flatMap(tabFields).map((f) => [f.path, f]));
 
 export default defineComponent({
+  setup: () => ({ t: useI18n().t }),
   components: { SetupMenu, ShadButton },
   head() {
     return { title: 'Setup' };
@@ -305,7 +308,7 @@ export default defineComponent({
     databaseAdvice(): string {
       const w = this.setupState.wizard;
       if (w?.database_locked) {
-        return 'The deployment sets the database. Fix it in the config file or the environment, then restart DMRHub.';
+        return tr('text.theDeploymentSetsTheDatabaseFixItIn');
       }
       if (w?.store_error) {
         return `The setup wizard cannot keep a database setting here: ${w.store_error}. Set the database in the config file or the environment of the deployment, then restart DMRHub.`;
@@ -320,13 +323,13 @@ export default defineComponent({
         };
       }
       return {
-        heading: 'DMRHub needs an admin to fix its settings.',
+        heading: tr('text.dmrhubNeedsAnAdminToFixItsSettings'),
         advice: 'DMRHub has an admin, so the setup wizard cannot change the settings. An admin must fix them in the config file, the environment or the flags, then restart DMRHub.',
       };
     },
     applyHeading(): string {
       if (this.failedReplicas.length === 0) {
-        return 'The settings were saved, but some could not be put into effect.';
+        return tr('text.theSettingsWereSavedButSomeCouldNot');
       }
       const names = this.failedReplicas.map(replicaName);
       const who = names.length === 1 ? `replica ${names[0]}` : `replicas ${listNames(names)}`;
@@ -509,7 +512,7 @@ export default defineComponent({
             : '';
           this.unanswered = replicas.filter((r) => !r.self && !r.answered).map((r) => r.id);
           await this.load();
-          this.failMsg = 'The settings were saved, but some could not be put into effect.';
+          this.failMsg = tr('text.theSettingsWereSavedButSomeCouldNot');
           return;
         }
         this.saveFailed(data);

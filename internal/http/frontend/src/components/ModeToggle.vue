@@ -23,26 +23,26 @@
   <div class="mode-toggle" :class="{ compact }">
     <DropdownMenuRoot :modal="false">
       <DropdownMenuTrigger as-child>
-        <ShadButton class="mode-trigger" type="button" aria-label="Toggle theme">
+        <ShadButton class="mode-trigger" type="button" :aria-label="t('text.toggleTheme')">
           <Sun v-if="mode === 'light'" :size="16" />
           <Moon v-else-if="mode === 'dark'" :size="16" />
           <Monitor v-else :size="16" />
-          <span class="mode-label">Theme: {{ modeLabel }}</span>
+          <span class="mode-label">{{ t('text.themeModelabel', { p1: modeLabel }) }}</span>
         </ShadButton>
       </DropdownMenuTrigger>
 
       <DropdownMenuContent class="mode-menu" :side-offset="8" align="end">
         <DropdownMenuItem class="mode-menu-item" @click="setMode('light')">
           <Sun :size="14" />
-          <span>Light</span>
+          <span>{{ t('text.light') }}</span>
         </DropdownMenuItem>
         <DropdownMenuItem class="mode-menu-item" @click="setMode('dark')">
           <Moon :size="14" />
-          <span>Dark</span>
+          <span>{{ t('text.dark') }}</span>
         </DropdownMenuItem>
         <DropdownMenuItem class="mode-menu-item" @click="setMode('system')">
           <Monitor :size="14" />
-          <span>System</span>
+          <span>{{ t('text.system') }}</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenuRoot>
@@ -50,6 +50,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import {
   DropdownMenuContent,
   DropdownMenuItem,
@@ -59,6 +60,8 @@ import {
 import { Monitor, Moon, Sun } from 'lucide-vue-next';
 import { useColorMode } from '@/composables/useColorMode';
 import { Button as ShadButton } from '@/components/ui/button';
+
+const { t } = useI18n();
 
 defineProps({
   compact: {

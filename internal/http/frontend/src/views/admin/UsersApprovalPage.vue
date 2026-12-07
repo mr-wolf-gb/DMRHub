@@ -21,20 +21,23 @@
 
 <template>
   <div>
-    <h1>User Approvals</h1>
+    <h1>{{ t('text.userApprovals') }}</h1>
     <UserTable approval />
   </div>
 </template>
 
 <script lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import UserTable from '@/components/UserTable.vue';
 
 export default {
+  setup: () => ({ t: useI18n().t }),
   components: {
     UserTable,
   },
   head: {
-    title: 'User Approval',
+    title: tr('text.userApproval'),
     titleTemplate: 'Admin | %s | ' + (localStorage.getItem('title') || 'DMRHub'),
   },
   created() {},

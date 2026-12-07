@@ -18,6 +18,7 @@
 // The source code is available at <https://github.com/USA-RedDragon/DMRHub>
 
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { translate as tr } from '@/lib/i18n';
 
 const COLOR_MODE_KEY = 'color-mode';
 type ColorMode = 'light' | 'dark' | 'system';
@@ -97,12 +98,12 @@ export function useColorMode() {
     isDark,
     modeLabel: computed(() => {
       if (mode.value === 'system') {
-        return 'System';
+        return tr('text.systemMode');
       }
       if (mode.value === 'dark') {
-        return 'Dark';
+        return tr('text.dark');
       }
-      return 'Light';
+      return tr('text.light');
     }),
     setMode,
     cycleMode,

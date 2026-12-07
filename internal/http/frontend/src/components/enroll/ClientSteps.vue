@@ -23,19 +23,19 @@
   <div class="enroll-panel">
     <template v-if="tab === 'pistar'">
       <TestedPill tested text="Pi-Star 4.3.7" />
-      <h3>1. Add DMRHub to the host list</h3>
+      <h3>{{ t('text.1AddDmrhubToTheHostList') }}</h3>
       <p>
-        In the dashboard, open <b>Configuration</b>, then <b>Expert</b>, then <b>SSH Access</b>, and log in as
-        <code>pi-star</code>. Then run:
+        {{ t('text.inTheDashboardOpen') }} <b>{{ t('text.configuration') }}</b>, then <b>{{ t('text.expert') }}</b>, then <b>{{ t('text.sshAccess') }}</b>, and log in as
+        <code>{{ t('text.piStar') }}</code>. Then run:
       </p>
-      <CodeBlock title="Shell" :segments="piStarShell" />
-      <h3>2. Turn on DMR</h3>
+      <CodeBlock :title="t('text.shell')" :segments="piStarShell" />
+      <h3>{{ t('text.2TurnOnDmr') }}</h3>
       <p>
-        Skip this step if the <b>DMR Configuration</b> section is already on the <b>Configuration</b> page. On a new
-        Pi-Star, open <b>Configuration</b>. In <b>MMDVMHost Configuration</b>, turn on <b>DMR Mode</b>. In
-        <b>General Configuration</b>, set <b>Radio/Modem Type</b> to your modem. Click <b>Apply Changes</b>.
+        {{ t('text.skipThisStepIfThe') }} <b>{{ t('text.dmrConfiguration') }}</b> section is already on the <b>{{ t('text.configuration') }}</b> page. On a new
+        Pi-Star, open <b>{{ t('text.configuration') }}</b>. In <b>{{ t('text.mmdvmhostConfiguration') }}</b>, turn on <b>{{ t('text.dmrMode') }}</b>. In
+        <b>{{ t('text.generalConfiguration') }}</b>, set <b>{{ t('text.radioModemType') }}</b> {{ t('text.toYourModemClick') }} <b>{{ t('text.applyChanges') }}</b>.
       </p>
-      <h3>3. Set the DMR fields</h3>
+      <h3>{{ t('text.3SetTheDmrFields') }}</h3>
       <StepTable
         :head="['Section', 'Field', 'Value']"
         :rows="[
@@ -46,31 +46,31 @@
           ['DMR Configuration', 'DMR Colour Code', 'The color code of your radio'],
         ]"
       />
-      <p>Click <b>Apply Changes</b>.</p>
+      <p>Click <b>{{ t('text.applyChanges') }}</b>.</p>
       <p>
-        <b>Optional:</b> after that Apply, a <b>DMR Options</b> row appears. Type <FilledValue>TS2=3100;</FilledValue> after
-        <code>Options=</code> and apply again.
+        <b>{{ t('text.optional') }}</b> after that Apply, a <b>{{ t('text.dmrOptions') }}</b> row appears. Type <FilledValue>{{ t('text.ts23100') }}</FilledValue> after
+        <code>Options=</code> {{ t('text.andApplyAgain') }}
       </p>
-      <h3>4. Put the password in MMDVMHost</h3>
+      <h3>{{ t('text.4PutThePasswordInMmdvmhost') }}</h3>
       <p>
-        Open <b>Configuration</b>, <b>Expert</b>, <b>MMDVMHost</b>. In <b>DMR Network</b>, set <b>Password</b> to
-        <FilledValue>{{ values.password }}</FilledValue> and click <b>Apply Changes</b>. Pi-Star does not take the password from the
+        {{ t('text.open') }} <b>{{ t('text.configuration') }}</b>, <b>{{ t('text.expert') }}</b>, <b>{{ t('text.mmdvmhost') }}</b>. In <b>{{ t('text.dmrNetwork') }}</b>, set <b>{{ t('text.password') }}</b> to
+        <FilledValue>{{ values.password }}</FilledValue> {{ t('text.andClick') }} <b>{{ t('text.applyChanges') }}</b>. Pi-Star does not take the password from the
         host list.
       </p>
     </template>
 
     <template v-else-if="tab === 'wpsd'">
       <TestedPill tested text="WPSD Trixie, 2026-10-26" />
-      <h3>1. Turn on DMR</h3>
+      <h3>{{ t('text.1TurnOnDmr') }}</h3>
       <p>
-        Skip this step if the <b>DMR Configuration</b> section is already on the <b>Configuration</b> page. On a new
-        WPSD, open <b>Configuration</b>. In <b>General Configuration</b>, set <b>Node Callsign</b> to
-        <FilledValue>{{ values.callsign }}</FilledValue>, <b>DMR/CCS7 ID</b> to <FilledValue>{{ values.ownerId }}</FilledValue>, and
-        <b>Radio/Modem Type</b> to your modem. In <b>Radio/MMDVMHost Modem Configuration</b>, turn on <b>DMR Mode</b>.
-        Click <b>Apply Changes</b>.
+        {{ t('text.skipThisStepIfThe') }} <b>{{ t('text.dmrConfiguration') }}</b> section is already on the <b>{{ t('text.configuration') }}</b> page. On a new
+        WPSD, open <b>{{ t('text.configuration') }}</b>. In <b>{{ t('text.generalConfiguration') }}</b>, set <b>{{ t('text.nodeCallsign') }}</b> to
+        <FilledValue>{{ values.callsign }}</FilledValue>, <b>{{ t('text.dmrCcs7Id') }}</b> to <FilledValue>{{ values.ownerId }}</FilledValue>, and
+        <b>{{ t('text.radioModemType') }}</b> {{ t('text.toYourModemIn') }} <b>{{ t('text.radioMmdvmhostModemConfiguration') }}</b>, turn on <b>{{ t('text.dmrMode') }}</b>.
+        Click <b>{{ t('text.applyChanges') }}</b>.
       </p>
-      <h3>2. Add DMRHub as the custom network</h3>
-      <p>In <b>DMR Configuration</b>, go to <b>Custom DMR Network Settings</b>:</p>
+      <h3>{{ t('text.2AddDmrhubAsTheCustomNetwork') }}</h3>
+      <p>In <b>{{ t('text.dmrConfiguration') }}</b>, go to <b>{{ t('text.customDmrNetworkSettings') }}</b>:</p>
       <StepTable
         :head="['Field', 'Value']"
         :rows="[
@@ -85,9 +85,9 @@
           ['Automatic Rewrite Rules', 'On'],
         ]"
       />
-      <p>Click <b>Apply Changes</b>.</p>
-      <h3>3. Pick how you dial DMRHub talkgroups</h3>
-      <p><b>Primary DMR Network</b>, next to <b>DMR Mode</b>, decides the prefix:</p>
+      <p>Click <b>{{ t('text.applyChanges') }}</b>.</p>
+      <h3>{{ t('text.3PickHowYouDialDmrhubTalkgroups') }}</h3>
+      <p><b>{{ t('text.primaryDmrNetwork') }}</b>, next to <b>{{ t('text.dmrMode') }}</b>, decides the prefix:</p>
       <StepTable
         :head="['Primary DMR Network', 'WPSD shows', 'To reach TG 3100', 'To reach the parrot']"
         :rows="[
@@ -100,30 +100,29 @@
     <template v-else-if="tab === 'mmdvmhost'">
       <TestedPill tested text="MMDVMHost 9384d68" />
       <p>
-        The current MMDVMHost connects only to DMRGateway on the same host, and DMRGateway logs in to DMRHub. Put this
-        in <code>MMDVM-Host.ini</code> (older builds: <code>MMDVM.ini</code>), and then set up the
-        <a href="#" data-goto="dmrgateway" @click.prevent="emit('goto', 'dmrgateway')">DMRGateway</a> tab.
+        {{ t('text.theCurrentMmdvmhostConnectsOnlyToDmrgatewayOn') }} <code>{{ t('text.mmdvmHostIni') }}</code> (older builds: <code>{{ t('text.mmdvmIni') }}</code>), and then set up the
+        <a href="#" data-goto="dmrgateway" @click.prevent="emit('goto', 'dmrgateway')">{{ t('text.dmrgateway') }}</a> tab.
       </p>
-      <CodeBlock title="MMDVM-Host.ini" :segments="mmdvmHostIni" />
-      <h3>Older MMDVMHost builds that connect directly</h3>
+      <CodeBlock :title="t('text.mmdvmHostIni')" :segments="mmdvmHostIni" />
+      <h3>{{ t('text.olderMmdvmhostBuildsThatConnectDirectly') }}</h3>
       <TestedPill tested text="MMDVMHost 0ecf2de" />
-      <CodeBlock title="MMDVM.ini, [DMR Network]" :segments="mmdvmDirect" />
+      <CodeBlock :title="t('text.mmdvmIniDmrNetwork')" :segments="mmdvmDirect" />
     </template>
 
     <template v-else-if="tab === 'dmrgateway'">
       <TestedPill tested text="DMRGateway 20260713" />
       <p>
-        Add this section to <code>DMRGateway.ini</code>. Use a network number that is free in your file:
+        {{ t('text.addThisSectionTo') }} <code>{{ t('text.dmrgatewayIni') }}</code>. Use a network number that is free in your file:
         <select
           v-model="network"
-          aria-label="Network number"
+          :aria-label="t('text.networkNumber')"
           class="rounded-md border bg-background px-1 py-px text-xs text-foreground"
           data-test="dg-network"
         >
           <option v-for="n in 5" :key="n" :value="String(n)">{{ n }}</option>
         </select>
       </p>
-      <CodeBlock title="DMRGateway.ini" :segments="dmrGatewayIni" />
+      <CodeBlock :title="t('text.dmrgatewayIni')" :segments="dmrGatewayIni" />
     </template>
 
     <DroidStarSteps v-else-if="tab === 'droidstar'" :values="values" />
@@ -131,14 +130,14 @@
     <template v-else-if="tab === 'hblink3'">
       <TestedPill tested text="HBlink3 1db2730" />
       <p>
-        HBlink3 logs in to DMRHub as a repeater with a <code>PEER</code> system. Add this system to
-        <code>hblink.cfg</code>, and bridge it to your <code>MASTER</code> system in <code>rules.py</code>.
+        {{ t('text.hblink3LogsInToDmrhubAsARepeater') }} <code>PEER</code> system. Add this system to
+        <code>{{ t('text.hblinkCfg') }}</code>, and bridge it to your <code>MASTER</code> {{ t('text.systemIn') }} <code>{{ t('text.rulesPy') }}</code>.
       </p>
-      <CodeBlock title="hblink.cfg" :segments="hblinkCfg" />
+      <CodeBlock :title="t('text.hblinkCfg')" :segments="hblinkCfg" />
     </template>
 
     <template v-else-if="tab === 'other'">
-      <p>Any program that speaks the MMDVM network protocol works. Give it these values:</p>
+      <p>{{ t('text.anyProgramThatSpeaksTheMmdvmNetworkProtocol') }}</p>
       <StepTable
         :head="['Setting', 'Value']"
         :rows="[
@@ -154,8 +153,7 @@
     <template v-else-if="tab === 'cps'">
       <TestedPill :tested="false" />
       <p>
-        In the CPS of the repeater, open <b>Network</b> and set up an IPSC link with these values. Then write the
-        codeplug to the repeater.
+        {{ t('text.inTheCpsOfTheRepeaterOpen') }} <b>{{ t('text.network') }}</b> {{ t('text.andSetUpAnIpscLinkWithThese') }}
       </p>
       <StepTable
         :head="['Field', 'Value']"
@@ -170,7 +168,7 @@
     </template>
 
     <template v-else-if="tab === 'ipsc-other'">
-      <p>Any program that speaks Motorola IPSC works. Give it these values:</p>
+      <p>{{ t('text.anyProgramThatSpeaksMotorolaIpscWorksGive') }}</p>
       <StepTable
         :head="['Setting', 'Value']"
         :rows="[
@@ -185,6 +183,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { computed, ref } from 'vue';
 import { plain, snippet, val, type ClientTab, type ConnectValues } from '@/lib/enroll';
 import CodeBlock from './CodeBlock.vue';
@@ -192,6 +191,8 @@ import DroidStarSteps from './DroidStarSteps.vue';
 import StepTable from './StepTable.vue';
 import TestedPill from './TestedPill.vue';
 import FilledValue from './FilledValue.vue';
+
+const { t } = useI18n();
 
 const props = defineProps<{ tab: ClientTab; values: ConnectValues }>();
 const emit = defineEmits<{ goto: [tab: ClientTab] }>();

@@ -39,12 +39,12 @@
       <div class="grid max-w-2xl gap-4">
         <div class="flex items-center gap-3">
           <Switch id="pp-on" v-model="enabled" aria-labelledby="pp-on-label" data-test="inside-on" @update:model-value="saved = false" />
-          <label id="pp-on-label" for="pp-on" class="text-sm">On</label>
+          <label id="pp-on-label" for="pp-on" class="text-sm">{{ t("text.on") }}</label>
         </div>
         <div class="flex flex-col gap-1.5">
-          <label for="pp-ids" class="text-sm font-medium">IDs</label>
+          <label for="pp-ids" class="text-sm font-medium">{{ t('text.ids') }}</label>
           <ShadInput id="pp-ids" v-model="ids" />
-          <p class="text-sm text-muted-foreground">Radio and talkgroup IDs, and ranges such as 9990-9999, separated by commas.</p>
+          <p class="text-sm text-muted-foreground">{{ t('text.radioAndTalkgroupIdsAndRangesSuchAs') }}</p>
           <p v-if="error" class="text-sm text-destructive" data-test="inside-error">{{ error }}</p>
         </div>
         <PluginHosts
@@ -54,32 +54,31 @@
           intro="The hosts this plugin asks to reach. It can reach only the ones you allow."
         />
         <div v-if="uploaded" class="flex flex-col gap-1.5">
-          <label for="pp-file" class="text-sm font-medium">Upload a new version</label>
+          <label for="pp-file" class="text-sm font-medium">{{ t('text.uploadANewVersion') }}</label>
           <ShadInput id="pp-file" type="file" accept=".wasm" class="pt-1.5" @change="chooseFile" />
           <p v-for="(m, i) in fileErrors" :key="i" class="text-sm text-destructive" data-test="inside-file-error">{{ m }}</p>
           <p class="text-sm text-muted-foreground">
-            Upload a newer .wasm file of this plugin. It takes over when the current calls end. Hosts that the new version
-            adds start out not allowed.
+            {{ t('text.uploadANewerWasmFileOfThisPlugin') }}
           </p>
         </div>
       </div>
       <div class="flex flex-wrap gap-2">
-        <ShadButton type="button" :disabled="busy" data-test="inside-save" @click="save">Save</ShadButton>
+        <ShadButton type="button" :disabled="busy" data-test="inside-save" @click="save">{{ t('text.save') }}</ShadButton>
         <ShadButton v-if="uploaded" type="button" variant="destructive" :disabled="busy" data-test="inside-remove" @click="confirming = true">
-          Remove plugin
+          {{ t('text.removePlugin') }}
         </ShadButton>
       </div>
-      <p v-if="saved" class="text-sm text-green-600 dark:text-green-500" data-test="inside-saved">Saved.</p>
+      <p v-if="saved" class="text-sm text-green-600 dark:text-green-500" data-test="inside-saved">{{ t('text.saved') }}</p>
       <div
         v-if="confirming"
         role="alert"
         class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-yellow-600/40 bg-yellow-600/10 px-3.5 py-3 text-sm"
         data-test="inside-confirm"
       >
-        <span>Remove {{ plugin.name }}? Calls to {{ formatRanges(plugin.ranges) }} will go nowhere.</span>
+        <span>{{ t('text.removePluginNameCallsToFormatrangesPluginRanges', { p1: plugin.name, p2: formatRanges(plugin.ranges) }) }}</span>
         <div class="flex gap-2">
-          <ShadButton type="button" variant="destructive" size="sm" :disabled="busy" data-test="inside-yes" @click="remove">Remove</ShadButton>
-          <ShadButton type="button" variant="outline" size="sm" data-test="inside-keep" @click="confirming = false">Keep it</ShadButton>
+          <ShadButton type="button" variant="destructive" size="sm" :disabled="busy" data-test="inside-yes" @click="remove">{{ t('text.remove') }}</ShadButton>
+          <ShadButton type="button" variant="outline" size="sm" data-test="inside-keep" @click="confirming = false">{{ t('text.keepIt') }}</ShadButton>
         </div>
       </div>
     </CardContent>
@@ -87,6 +86,8 @@
 </template>
 
 <script setup lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
@@ -109,6 +110,8 @@ import {
   type AdminPlugin,
 } from '@/services/plugins';
 import { errorText } from '@/services/settings';
+
+const { t } = useI18n();
 
 const props = defineProps<{ initial: AdminPlugin }>();
 
@@ -162,7 +165,7 @@ const save = async () => {
   fileErrors.value = [];
   const ranges = parseIDs(ids.value);
   if (ranges === null) {
-    error.value = 'Use IDs and ranges such as 9990, 5050-5059.';
+    error.value = tr('text.useIdsAndRangesSuchAs99905050');
     return;
   }
   busy.value = true;
@@ -180,7 +183,7 @@ const save = async () => {
       fileErrors.value = [...problemsFor(refusal.problems, 'file'), ...problemsFor(refusal.problems, 'hosts')];
       error.value = problemsFor(refusal.problems, 'ids').join(' ');
     } else {
-      error.value = errorText(err, 'Could not save. Try again later.');
+      error.value = errorText(err, tr('text.couldNotSaveTryAgainLater'));
     }
   } finally {
     busy.value = false;
@@ -195,7 +198,7 @@ const remove = async () => {
     await router.push('/admin/plugins');
   } catch (err) {
     confirming.value = false;
-    error.value = errorText(err, 'Could not delete. Try again later.');
+    error.value = errorText(err, tr('text.couldNotDeleteTryAgainLater'));
   } finally {
     busy.value = false;
   }

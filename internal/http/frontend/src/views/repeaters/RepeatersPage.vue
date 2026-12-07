@@ -21,7 +21,7 @@
 
 <template>
   <div class="space-y-4">
-    <h1 id="repeaters-heading">Repeaters</h1>
+    <h1 id="repeaters-heading">{{ t('text.repeaters') }}</h1>
     <div v-if="loggedIn" class="flex flex-wrap items-center justify-between gap-2">
       <SegmentPicker
         name="repeaters-view"
@@ -31,7 +31,7 @@
         @update:model-value="setView"
       />
       <ShadButton v-if="view === 'local'" as-child size="sm" class="no-underline" data-test="new-local-group">
-        <RouterLink to="/localgroups/new">New local group</RouterLink>
+        <RouterLink to="/localgroups/new">{{ t('text.newLocalGroup') }}</RouterLink>
       </ShadButton>
     </div>
     <CosysopInvites @accepted="reload += 1" />
@@ -41,6 +41,7 @@
 </template>
 
 <script lang="ts">
+import { useI18n } from 'vue-i18n';
 import CosysopInvites from '@/components/CosysopInvites.vue';
 import { RouterLink } from 'vue-router';
 import { Button as ShadButton } from '@/components/ui/button';
@@ -55,6 +56,7 @@ const VIEWS = [
 ];
 
 export default {
+  setup: () => ({ t: useI18n().t }),
   components: {
     CosysopInvites,
     LocalGroupTable,

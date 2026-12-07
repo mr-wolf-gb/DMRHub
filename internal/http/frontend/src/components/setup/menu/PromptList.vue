@@ -24,8 +24,8 @@
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>When</TableHead>
-          <TableHead>The radio hears</TableHead>
+          <TableHead>{{ t('text.when') }}</TableHead>
+          <TableHead>{{ t('text.theRadioHears') }}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -41,7 +41,7 @@
                 data-test="prompt-play"
                 @click="play(r.clip)"
               >
-                Play
+                {{ t('text.play') }}
               </ShadButton>
               "{{ r.text }}"
             </span>
@@ -54,12 +54,16 @@
 </template>
 
 <script setup lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { computed, ref } from 'vue';
 import { Button as ShadButton } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { playPrompt, SPOKEN_REFUSALS } from '@/lib/prompts';
 import type { Read } from '@/lib/setupMenu';
 import { setupPreviewURL } from '@/services/prompts';
+
+const { t } = useI18n();
 
 const props = defineProps<{ read: Read }>();
 const error = ref('');
@@ -71,7 +75,7 @@ const play = async (clip: string) => {
   try {
     await playPrompt(setupPreviewURL(clip, typeof voice === 'string' ? voice : undefined));
   } catch {
-    error.value = 'Could not play the prompt.';
+    error.value = tr('text.couldNotPlayThePrompt');
   }
 };
 </script>

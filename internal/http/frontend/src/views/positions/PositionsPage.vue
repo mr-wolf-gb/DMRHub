@@ -23,12 +23,12 @@
   <div class="flex flex-col gap-6">
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div class="flex flex-col gap-1.5">
-        <h1 class="text-2xl font-semibold">Positions</h1>
-        <p class="text-sm text-muted-foreground">Where your radios last reported from, and their tracks.</p>
+        <h1 class="text-2xl font-semibold">{{ t('text.positions') }}</h1>
+        <p class="text-sm text-muted-foreground">{{ t('text.whereYourRadiosLastReportedFromAndTheir') }}</p>
       </div>
       <div v-if="state === 'ready'" class="flex flex-wrap items-center gap-2">
-        <span class="text-sm text-muted-foreground">Show</span>
-        <div role="group" aria-label="Track window" class="flex overflow-hidden rounded-lg border">
+        <span class="text-sm text-muted-foreground">{{ t('text.show') }}</span>
+        <div role="group" :aria-label="t('text.trackWindow')" class="flex overflow-hidden rounded-lg border">
           <button
             v-for="(w, i) in WINDOWS"
             :key="w.hours"
@@ -44,20 +44,20 @@
         </div>
         <label class="ml-3 flex items-center gap-2 text-sm">
           <input v-model="showShared" type="checkbox" class="h-4 w-4" data-test="show-shared" />
-          Show shared radios
+          {{ t('text.showSharedRadios') }}
         </label>
       </div>
     </div>
 
     <Card v-if="state === 'anon'" data-test="positions-anon">
       <CardHeader>
-        <CardTitle>Log in to see your positions</CardTitle>
+        <CardTitle>{{ t('text.logInToSeeYourPositions') }}</CardTitle>
       </CardHeader>
       <CardContent class="flex flex-col gap-4">
-        <p class="text-sm">Positions are private to the owner of each radio unless they share them.</p>
+        <p class="text-sm">{{ t('text.positionsArePrivateToTheOwnerOfEach') }}</p>
         <div>
           <ShadButton as-child>
-            <RouterLink to="/login">Login</RouterLink>
+            <RouterLink to="/login">{{ t('text.login') }}</RouterLink>
           </ShadButton>
         </div>
       </CardContent>
@@ -65,10 +65,10 @@
 
     <Card v-else-if="state === 'error'">
       <CardHeader>
-        <CardTitle>Error</CardTitle>
+        <CardTitle>{{ t('text.error') }}</CardTitle>
       </CardHeader>
       <CardContent>
-        <p class="text-destructive">Could not load your positions.</p>
+        <p class="text-destructive">{{ t('text.couldNotLoadYourPositions') }}</p>
       </CardContent>
     </Card>
 
@@ -88,11 +88,11 @@
       </div>
       <Card class="lg:col-span-2">
         <CardHeader>
-          <CardTitle>Radios</CardTitle>
+          <CardTitle>{{ t('text.radios') }}</CardTitle>
         </CardHeader>
         <CardContent class="flex flex-col gap-4">
           <p v-if="rows.length === 0" class="text-sm text-muted-foreground" data-test="no-radios">
-            You have no radio IDs yet. Add them in your settings.
+            {{ t('text.youHaveNoRadioIdsYetAddThem') }}
           </p>
           <ul class="flex flex-col">
             <li
@@ -132,12 +132,12 @@
                 class="text-[13px] text-primary underline-offset-4 hover:underline"
                 @click.stop
               >
-                Settings
+                {{ t('text.settings') }}
               </RouterLink>
             </li>
           </ul>
           <div v-if="repeaters.length > 0" class="flex flex-col gap-1" data-test="repeaters">
-            <h3 class="text-sm font-semibold">Repeaters</h3>
+            <h3 class="text-sm font-semibold">{{ t('text.repeaters') }}</h3>
             <ul class="flex flex-col">
               <li
                 v-for="r in repeaters"
@@ -167,15 +167,15 @@
                   <span v-if="repeaterPlace(r)" class="text-[13px] text-muted-foreground">{{ repeaterPlace(r) }}</span>
                 </div>
                 <RouterLink :to="`/repeaters/${r.id}`" class="text-[13px] text-primary underline-offset-4 hover:underline" @click.stop>
-                  Details
+                  {{ t('text.details') }}
                 </RouterLink>
               </li>
             </ul>
           </div>
           <div class="mt-auto flex items-center justify-between gap-3 border-t pt-4">
             <div class="flex flex-col gap-0.5">
-              <span id="share-label" class="text-sm font-medium">Share my positions</span>
-              <span class="text-[13px] text-muted-foreground">Every logged-in user sees your radios on this map.</span>
+              <span id="share-label" class="text-sm font-medium">{{ t('text.shareMyPositions') }}</span>
+              <span class="text-[13px] text-muted-foreground">{{ t('text.everyLoggedInUserSeesYourRadiosOn') }}</span>
             </div>
             <Switch
               aria-labelledby="share-label"
@@ -193,6 +193,8 @@
 </template>
 
 <script setup lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useHead } from '@unhead/vue';
@@ -222,6 +224,8 @@ import {
 import { errorStatus, errorText, getSettings, setSharePositions } from '@/services/settings';
 import { getWebsocketURI } from '@/services/util';
 import ws from '@/services/ws';
+
+const { t } = useI18n();
 
 useHead({ title: 'Positions' });
 
@@ -271,7 +275,7 @@ const rows = computed<Row[]>(() => {
     return [];
   }
   const own: Row[] = r.radios.map((s, i) => {
-    let status = 'Tracking is off';
+    let status = tr('text.trackingIsOff');
     if (s.tracking) {
       status = `Tracking every ${s.interval_minutes} min`;
       if (s.aprs) {
@@ -471,7 +475,7 @@ const onShare = async (value: boolean) => {
     share.value = !!s.share_positions;
     await loadTracks();
   } catch (err) {
-    shareError.value = errorText(err, 'Could not change sharing. Try again later.');
+    shareError.value = errorText(err, tr('text.couldNotChangeSharingTryAgainLater'));
   } finally {
     saving.value = false;
   }

@@ -22,14 +22,14 @@
   <Card data-test="lrrp-card">
     <CardHeader>
       <CardTitle class="flex items-center justify-between gap-3">
-        <span>LRRP subscription</span>
+        <span>{{ t('text.lrrpSubscription') }}</span>
         <span v-if="data" class="rounded-full px-2 py-0.5 text-xs font-semibold" :class="TONES[badge.tone]" data-test="lrrp-badge">
           {{ badge.label }}
         </span>
       </CardTitle>
     </CardHeader>
     <CardContent class="flex flex-col gap-3">
-      <p v-if="loading" class="text-sm text-muted-foreground">Loading.</p>
+      <p v-if="loading" class="text-sm text-muted-foreground">{{ t('text.loading2') }}</p>
       <template v-if="data">
         <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[13px]" data-test="lrrp-details">
           <template v-for="row in rows" :key="row.label">
@@ -43,7 +43,7 @@
             <b>{{ cmd.name }}</b
             >: {{ cmd.text }}
             <ShadButton type="button" variant="outline" size="sm" :disabled="busy" data-test="lrrp-cancel" @click="send('cancel')">
-              Cancel
+              {{ t('text.cancel') }}
             </ShadButton>
           </template>
           <template v-else>{{ cmd.text }}</template>
@@ -63,20 +63,22 @@
             {{ b.label }}<template v-if="cooling && !commandActiveNow"> ({{ formatDuration(retry) }})</template>
           </ShadButton>
         </div>
-        <p v-if="cooling" class="text-xs text-muted-foreground">A radio takes one command at a time.</p>
+        <p v-if="cooling" class="text-xs text-muted-foreground">{{ t('text.aRadioTakesOneCommandAtATime') }}</p>
       </template>
       <p v-if="error" class="text-[13px] text-destructive" role="alert" data-test="lrrp-error">
         {{ error }}
-        <ShadButton type="button" variant="outline" size="sm" :disabled="busy" data-test="lrrp-refresh" @click="refresh">Refresh</ShadButton>
+        <ShadButton type="button" variant="outline" size="sm" :disabled="busy" data-test="lrrp-refresh" @click="refresh">{{ t('text.refresh') }}</ShadButton>
       </p>
       <div v-else-if="data && !polling" class="flex">
-        <ShadButton type="button" variant="outline" size="sm" :disabled="busy" data-test="lrrp-refresh" @click="refresh">Refresh</ShadButton>
+        <ShadButton type="button" variant="outline" size="sm" :disabled="busy" data-test="lrrp-refresh" @click="refresh">{{ t('text.refresh') }}</ShadButton>
       </div>
     </CardContent>
   </Card>
 </template>
 
 <script setup lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useDocumentVisibility } from '@vueuse/core';
 
@@ -102,6 +104,8 @@ import {
   type LocationSubscription,
 } from '@/services/positions';
 import { errorText } from '@/services/settings';
+
+const { t } = useI18n();
 
 const props = defineProps<{
   radio: number;
@@ -163,8 +167,8 @@ const rows = computed<Row[]>(() => {
     out.push({ label: 'Detail', value: sub.detail ?? '' });
   }
   if (intervalChanging(d)) {
-    out.push({ label: 'Interval set', value: minutes(d.interval_seconds) });
-    out.push({ label: 'Radio runs', value: `${minutes(sub.interval_seconds)} (not yet applied)`, bad: true });
+    out.push({ label: tr('text.intervalSet'), value: minutes(d.interval_seconds) });
+    out.push({ label: tr('text.radioRuns'), value: `${minutes(sub.interval_seconds)} (not yet applied)`, bad: true });
   } else if (sub.state !== 'stopped' && sub.state !== 'stop_failed') {
     out.push({ label: 'Interval', value: minutes(sub.interval_seconds) });
   }
@@ -175,15 +179,15 @@ const rows = computed<Row[]>(() => {
       break;
     case 'accepted':
       at('Accepted', sub.acknowledged_at, '');
-      at('Last report', sub.reported_at, 'none yet');
+      at(tr('text.lastReport'), sub.reported_at, 'none yet');
       break;
     case 'reporting':
     case 'stale':
     case 'stopped':
-      at('Last report', sub.reported_at, 'none yet');
+      at(tr('text.lastReport'), sub.reported_at, 'none yet');
       break;
     case 'stopping':
-      at('Stop sent', sub.sent_at, '');
+      at(tr('text.stopSent'), sub.sent_at, '');
       break;
     default:
       break;
@@ -204,7 +208,7 @@ const cmd = computed(() => {
     case 'pending':
       return { active: true, name, text: `sent ${when(sent)}, waiting for the radio (fails after 1 min).`, bad: false };
     case 'failed':
-      return { active: false, name, text: `${name} failed: ${c.detail ?? 'No answer in time'}.`, bad: true };
+      return { active: false, name, text: `${name} failed: ${c.detail ?? tr('text.noAnswerInTime')}.`, bad: true };
     default:
       return { active: false, name, text: `${name}: ${c.state} ${when(sent)}.`, bad: false };
   }
@@ -232,7 +236,7 @@ const send = async (action: LocationAction) => {
     now.value = fetchedAt.value;
     error.value = '';
   } catch (err) {
-    error.value = errorText(err, 'Could not send the command. Try again later.');
+    error.value = errorText(err, tr('text.couldNotSendTheCommandTryAgainLater'));
   } finally {
     busy.value = false;
   }

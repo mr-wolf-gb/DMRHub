@@ -25,19 +25,19 @@
 
     <Card v-if="state === 'denied'" data-test="admin-messages-denied">
       <CardHeader>
-        <CardTitle>Admins only</CardTitle>
-        <CardDescription>You need admin access to search all messages.</CardDescription>
+        <CardTitle>{{ t('text.adminsOnly') }}</CardTitle>
+        <CardDescription>{{ t('text.youNeedAdminAccessToSearchAllMessages') }}</CardDescription>
       </CardHeader>
     </Card>
 
     <template v-else-if="state !== 'loading'">
       <p class="text-sm text-muted-foreground">
-        Search every stored message, in every format, from every user. No cap and no opt-in filter.
+        {{ t('text.searchEveryStoredMessageInEveryFormatFrom') }}
       </p>
 
       <Card>
         <CardHeader>
-          <CardTitle>Search</CardTitle>
+          <CardTitle>{{ t('text.search') }}</CardTitle>
         </CardHeader>
         <CardContent>
           <form
@@ -46,40 +46,40 @@
             @submit.prevent="search(1)"
           >
             <div class="flex min-w-0 flex-col gap-1">
-              <label for="f-src" class="text-sm">From ID</label>
+              <label for="f-src" class="text-sm">{{ t('text.fromId') }}</label>
               <ShadInput id="f-src" v-model="filters.src" inputmode="numeric" placeholder="3000001" />
             </div>
             <div class="flex min-w-0 flex-col gap-1">
-              <label for="f-dst" class="text-sm">To ID or talkgroup</label>
+              <label for="f-dst" class="text-sm">{{ t('text.toIdOrTalkgroup') }}</label>
               <ShadInput id="f-dst" v-model="filters.dst" inputmode="numeric" placeholder="3000002 or 3100" />
             </div>
             <div class="flex min-w-0 flex-col gap-1">
-              <label for="f-format" class="text-sm">Format</label>
+              <label for="f-format" class="text-sm">{{ t('text.format') }}</label>
               <ShadSelect v-model="formatChoice">
                 <SelectTrigger id="f-format" class="w-full">
-                  <SelectValue placeholder="Any format" />
+                  <SelectValue :placeholder="t('text.anyFormat')" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="any">Any format</SelectItem>
+                  <SelectItem value="any">{{ t('text.anyFormat') }}</SelectItem>
                   <SelectItem v-for="f in FORMAT_ORDER" :key="f" :value="f">{{ formatLabel(f) }}</SelectItem>
                 </SelectContent>
               </ShadSelect>
             </div>
             <div class="flex min-w-0 flex-col gap-1">
-              <label for="f-from" class="text-sm">From date</label>
+              <label for="f-from" class="text-sm">{{ t('text.fromDate') }}</label>
               <ShadInput id="f-from" v-model="filters.from" type="date" />
             </div>
             <div class="flex min-w-0 flex-col gap-1">
-              <label for="f-to" class="text-sm">To date</label>
+              <label for="f-to" class="text-sm">{{ t('text.toDate') }}</label>
               <ShadInput id="f-to" v-model="filters.to" type="date" />
             </div>
             <div class="flex min-w-0 flex-col gap-1">
-              <label for="f-text" class="text-sm">Text contains</label>
+              <label for="f-text" class="text-sm">{{ t('text.textContains') }}</label>
               <ShadInput id="f-text" v-model="filters.text" placeholder="TEST" />
             </div>
             <div class="flex flex-wrap gap-2">
-              <ShadButton type="submit">Search</ShadButton>
-              <ShadButton type="button" variant="outline" @click="clear">Clear</ShadButton>
+              <ShadButton type="submit">{{ t('text.search') }}</ShadButton>
+              <ShadButton type="button" variant="outline" @click="clear">{{ t('text.clear') }}</ShadButton>
             </div>
           </form>
           <p v-if="searchError" class="mt-3 text-sm text-destructive" data-test="admin-search-error">
@@ -105,7 +105,7 @@
 
       <Card v-if="selected" data-test="admin-message-detail">
         <CardHeader>
-          <CardTitle>Message {{ selected.id }}</CardTitle>
+          <CardTitle>{{ t('text.messageSelectedId', { p1: selected.id }) }}</CardTitle>
           <CardDescription>{{ longTime(selected.received_at) }}</CardDescription>
         </CardHeader>
         <CardContent class="flex flex-col gap-4">
@@ -116,18 +116,20 @@
             </div>
           </dl>
           <div>
-            <div class="mb-1 text-sm">Raw (data header, then reassembled user data)</div>
+            <div class="mb-1 text-sm">{{ t('text.rawDataHeaderThenReassembledUserData') }}</div>
             <pre class="overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs" data-test="admin-raw">{{ hexDump(selected.raw) }}</pre>
           </div>
         </CardContent>
       </Card>
       <p v-else-if="detailError" class="text-sm text-destructive">{{ detailError }}</p>
-      <p v-else class="text-sm text-muted-foreground">Select a row to see the raw message.</p>
+      <p v-else class="text-sm text-muted-foreground">{{ t('text.selectARowToSeeTheRawMessage') }}</p>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useHead } from '@unhead/vue';
 import MessageTable from '@/components/MessageTable.vue';
@@ -154,6 +156,8 @@ import {
   type AdminMessageFilters,
 } from '@/services/messages';
 import { errorStatus, errorText } from '@/services/settings';
+
+const { t } = useI18n();
 
 useHead({
   title: 'Messages',
@@ -234,7 +238,7 @@ const search = async (nextPage = 1) => {
       return;
     }
     state.value = 'ready';
-    searchError.value = errorText(err, 'The search failed.');
+    searchError.value = errorText(err, tr('text.theSearchFailed'));
   } finally {
     loading.value = false;
   }

@@ -21,20 +21,23 @@
 
 <template>
   <div>
-    <h1>Owned Talkgroups</h1>
+    <h1>{{ t('text.ownedTalkgroups') }}</h1>
     <TalkgroupTable owner />
   </div>
 </template>
 
 <script lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import TalkgroupTable from '@/components/TalkgroupTable.vue';
 
 export default {
+  setup: () => ({ t: useI18n().t }),
   components: {
     TalkgroupTable,
   },
   head: {
-    title: 'Owned Talkgroups',
+    title: tr('text.ownedTalkgroups'),
   },
   created() {},
   mounted() {},

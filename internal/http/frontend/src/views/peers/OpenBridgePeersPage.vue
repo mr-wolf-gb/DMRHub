@@ -21,20 +21,23 @@
 
 <template>
   <div>
-    <h1>OpenBridge Peers</h1>
+    <h1>{{ t('text.openbridgePeers') }}</h1>
     <PeerTable />
   </div>
 </template>
 
 <script lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import PeerTable from '@/components/PeerTable.vue';
 
 export default {
+  setup: () => ({ t: useI18n().t }),
   components: {
     PeerTable,
   },
   head: {
-    title: 'OpenBridge Peers',
+    title: tr('text.openbridgePeers'),
   },
   created() {},
   mounted() {},

@@ -37,12 +37,12 @@
       <TableRow v-if="(row as UserRow).radioIDCallsign !== undefined" class="bg-warn-bg text-warn-fg hover:bg-warn-bg" data-test="user-radioid-prompt">
         <TableCell :colspan="colspan" class="whitespace-normal">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span v-if="(row as UserRow).radioIDCallsign">RadioID lists {{ (row as UserRow).id }} as <b>{{ (row as UserRow).radioIDCallsign }}</b>.</span>
-            <span v-else>RadioID does not list {{ (row as UserRow).id }}.</span>
+            <span v-if="(row as UserRow).radioIDCallsign">{{ t('text.radioidListsRowAsUserrowIdAs', { p1: (row as UserRow).id }) }} <b>{{ (row as UserRow).radioIDCallsign }}</b>.</span>
+            <span v-else>{{ t('text.radioidDoesNotListRowAsUserrowId', { p1: (row as UserRow).id }) }}</span>
             <span class="flex gap-2">
-              <ShadButton variant="outline" size="sm" type="button" @click="cancelEditingUser(row as UserRow)">Cancel</ShadButton>
+              <ShadButton variant="outline" size="sm" type="button" @click="cancelEditingUser(row as UserRow)">{{ t('text.cancel') }}</ShadButton>
               <ShadButton size="sm" type="button" data-test="user-radioid-override" @click="finishEditingUser(row as UserRow, true)">
-                Save {{ (row as UserRow).callsign.toUpperCase() }} anyway
+                {{ t('text.saveRowAsUserrowCallsignTouppercaseAnyway', { p1: (row as UserRow).callsign.toUpperCase() }) }}
               </ShadButton>
             </span>
           </div>
@@ -59,6 +59,8 @@
 </template>
 
 <script lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import type { DataTableColumn } from '@/components/ui/data-table';
 import { h } from 'vue';
 import { DataTable } from '@/components/ui/data-table';
@@ -94,6 +96,7 @@ type UserRow = {
 };
 
 export default {
+  setup: () => ({ t: useI18n().t }),
   name: 'UserTable',
   props: {
     approval: Boolean,
@@ -189,7 +192,7 @@ export default {
     resetOnAirCode(user: UserRow) {
       this.$confirm.require({
         message: `Turn off the on-air code of ${user.callsign}? Anyone can then transmit with their radio IDs.`,
-        header: 'Turn off on-air code',
+        header: tr('text.turnOffOnAirCode'),
         icon: 'pi pi-exclamation-triangle',
         acceptClass: 'p-button-danger',
         accept: () => {
@@ -197,7 +200,7 @@ export default {
             .then(() => {
               user.onAirCode = false;
               this.$toast.add({
-                summary: 'On-air code off',
+                summary: tr('text.onAirCodeOff'),
                 severity: 'success',
                 detail: `The on-air code of ${user.callsign} is off.`,
                 life: 3000,
@@ -208,7 +211,7 @@ export default {
               this.$toast.add({
                 summary: 'Error',
                 severity: 'error',
-                detail: 'Could not turn off the on-air code.',
+                detail: tr('text.couldNotTurnOffTheOnAirCode'),
                 life: 3000,
               });
             });
@@ -217,8 +220,8 @@ export default {
     },
     handleApprovePage(user: UserRow) {
       this.$confirm.require({
-        message: 'Are you sure you want to approve this user?',
-        header: 'Approve User',
+        message: tr('text.areYouSureYouWantToApproveThis'),
+        header: tr('text.approveUser'),
         icon: 'pi pi-exclamation-triangle',
         acceptClass: 'p-button-danger',
         accept: () => {
@@ -286,7 +289,7 @@ export default {
             this.$toast.add({
               severity: 'error',
               summary: 'Error',
-              detail: 'An unknown error occurred',
+              detail: tr('text.anUnknownErrorOccurred'),
               life: 3000,
             });
           }
@@ -321,7 +324,7 @@ export default {
               this.$toast.add({
                 severity: 'error',
                 summary: 'Error',
-                detail: 'An unknown error occurred',
+                detail: tr('text.anUnknownErrorOccurred'),
                 life: 3000,
               });
             }
@@ -329,7 +332,7 @@ export default {
           });
       } else {
         this.$toast.add({
-          summary: 'Only the System Admin can do this.',
+          summary: tr('text.onlyTheSystemAdminCanDoThis'),
           severity: 'error',
           detail: `Standard Admins cannot promote other users.`,
           life: 3000,
@@ -402,8 +405,8 @@ export default {
     deleteUser(user: UserRow) {
       if (this.userStore.superAdmin) {
         this.$confirm.require({
-          message: 'Are you sure you want to delete this user?',
-          header: 'Delete User',
+          message: tr('text.areYouSureYouWantToDeleteThis5'),
+          header: tr('text.deleteUser'),
           icon: 'pi pi-exclamation-triangle',
           acceptClass: 'p-button-danger',
           accept: () => {
@@ -431,7 +434,7 @@ export default {
         });
       } else {
         this.$toast.add({
-          summary: 'Only the System Admin can do this.',
+          summary: tr('text.onlyTheSystemAdminCanDoThis'),
           severity: 'error',
           detail: `Standard admins cannot delete other users.`,
           life: 3000,
@@ -462,12 +465,12 @@ export default {
             return h('div', { class: 'flex gap-2' }, [
               !user.editing
                 ? actionButton('Edit', () => this.editUser(user.id))
-                : actionButton('Save Changes', () => this.finishEditingUser(user)),
+                : actionButton(tr('text.saveChanges'), () => this.finishEditingUser(user)),
               !user.editing && this.mayRequirePasswordChange(user)
                 ? actionButton('Require password change', () => this.requirePasswordChange(user))
                 : null,
               !user.editing && user.onAirCode
-                ? actionButton('Turn off on-air code', () => this.resetOnAirCode(user))
+                ? actionButton(tr('text.turnOffOnAirCode'), () => this.resetOnAirCode(user))
                 : null,
               user.editing
                 ? actionButton('Cancel', () => this.cancelEditingUser(user))
@@ -568,7 +571,7 @@ export default {
           },
           {
             accessorKey: 'repeaters',
-            header: 'Repeater Count',
+            header: tr('text.repeaterCount'),
             cell: ({ row }: { row: { original: UserRow } }) => `${row.original.repeaters}`,
           },
         );

@@ -25,12 +25,12 @@
       :id="inputId"
       v-model="query"
       type="search"
-      placeholder="Callsign, username or DMR ID"
-      aria-label="Find a user"
+      :placeholder="t('text.callsignUsernameOrDmrId')"
+      :aria-label="t('text.findAUser')"
       :data-test="`${testPrefix}-search`"
     />
     <div class="max-h-56 overflow-y-auto rounded-md border border-border" role="radiogroup" :aria-label="label">
-      <p v-if="matches.length === 0" class="px-3 py-2.5 text-sm text-muted-foreground" :data-test="`${testPrefix}-nomatch`">No user matches</p>
+      <p v-if="matches.length === 0" class="px-3 py-2.5 text-sm text-muted-foreground" :data-test="`${testPrefix}-nomatch`">{{ t('text.noUserMatches') }}</p>
       <label
         v-for="u in matches"
         :key="u.id"
@@ -40,7 +40,7 @@
         <input v-model="picked" type="radio" :name="name" :value="u.id" class="size-4 accent-primary" />
         <span class="flex flex-col">
           <span><b class="font-mono">{{ u.callsign }}</b> {{ u.username }}</span>
-          <span class="font-mono text-xs text-muted-foreground tabular-nums">DMR ID {{ u.id }}</span>
+          <span class="font-mono text-xs text-muted-foreground tabular-nums">{{ t('text.dmrIdUId', { p1: u.id }) }}</span>
         </span>
       </label>
     </div>
@@ -48,9 +48,12 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { computed, ref } from 'vue';
 import { Input as ShadInput } from '@/components/ui/input';
 import type { PickableUser } from '@/services/accounts';
+
+const { t } = useI18n();
 
 const props = withDefaults(defineProps<{
   users: PickableUser[];

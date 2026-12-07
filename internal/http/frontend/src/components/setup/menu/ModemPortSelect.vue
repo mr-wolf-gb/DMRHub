@@ -31,7 +31,7 @@
       data-test="modem-port-select"
       @change="pick(($event.target as HTMLSelectElement).value)"
     >
-      <option v-if="value === '' && !typing" value="" disabled>Choose a port</option>
+      <option v-if="value === '' && !typing" value="" disabled>{{ t('text.chooseAPort') }}</option>
       <template v-if="grouped">
         <optgroup v-for="g in groups" :key="g.replica" :label="`Replica ${replicaName(g.replica)}`">
           <option v-for="p in g.ports" :key="p.path" :value="key(g.replica, p.path)">{{ portLabel(p) }}</option>
@@ -40,7 +40,7 @@
       <template v-else>
         <option v-for="p in ports" :key="p.path" :value="p.path">{{ portLabel(p) }}</option>
       </template>
-      <option :value="OTHER">Another path</option>
+      <option :value="OTHER">{{ t('text.anotherPath') }}</option>
     </select>
     <div v-if="typing" :class="['flex gap-2', ports.length > 0 ? 'mt-2' : '']">
       <ShadInput
@@ -59,25 +59,28 @@
         :class="[boxClass, 'h-9 w-auto bg-background']"
         :disabled="disabled"
         :value="portReplica"
-        aria-label="Replica of the serial port"
+        :aria-label="t('text.replicaOfTheSerialPort')"
         data-test="modem-port-replica"
         @change="portReplica = ($event.target as HTMLSelectElement).value"
       >
-        <option v-for="g in groups" :key="g.replica" :value="g.replica">Replica {{ replicaName(g.replica) }}</option>
+        <option v-for="g in groups" :key="g.replica" :value="g.replica">{{ t('text.replicaReplicanameGReplica', { p1: replicaName(g.replica) }) }}</option>
       </select>
     </div>
     <p class="mt-1.5 text-sm text-muted-foreground">
-      The serial device of the board.
+      {{ t('text.theSerialDeviceOfTheBoard') }}
     </p>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { computed, onMounted, ref } from 'vue';
 import { Input as ShadInput } from '@/components/ui/input';
 import { otherPort, portLabel, portReplica, portsOf, replicaOfPort, type ReplicaPorts } from '@/lib/modem';
 import { replicaName } from '@/lib/setupState';
 import API from '@/services/API';
+
+const { t } = useI18n();
 
 const OTHER = '\u0000other';
 const SEP = '\u0001';

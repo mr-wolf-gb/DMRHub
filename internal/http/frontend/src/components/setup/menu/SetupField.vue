@@ -151,12 +151,12 @@
           :class="[boxClass, 'h-9 max-w-[120px] bg-background']"
           :disabled="disabled"
           :value="String(unit)"
-          aria-label="Unit"
+          :aria-label="t('text.unit')"
           data-test="duration-unit"
           @change="(e) => setDuration(durationCount, Number((e.target as HTMLSelectElement).value))"
         >
-          <option :value="String(HOUR)">hours</option>
-          <option :value="String(DAY)">days</option>
+          <option :value="String(HOUR)">{{ t('text.hours') }}</option>
+          <option :value="String(DAY)">{{ t('text.days') }}</option>
         </select>
       </div>
       <ShadInput
@@ -190,6 +190,8 @@
 </template>
 
 <script setup lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { computed, ref, watch } from 'vue';
 import SettingNote from '@/components/setup/SettingNote.vue';
 import ModemPortSelect from '@/components/setup/menu/ModemPortSelect.vue';
@@ -201,6 +203,8 @@ import {
   DAY, HOUR, defaultNote, durationUnit, fieldLocked, fromInput, inputValue, normalize, type FieldDef, type Read,
 } from '@/lib/setupMenu';
 import type { Setting } from '@/lib/setupState';
+
+const { t } = useI18n();
 
 const props = defineProps<{
   field: FieldDef;
@@ -226,8 +230,8 @@ const entries = computed(() => (Array.isArray(normalized.value) ? normalized.val
 const help = computed(() => (typeof props.field.help === 'function' ? props.field.help(props.read) : props.field.help));
 const defaultText = computed(() => defaultNote(props.field, props.setting, props.value));
 const modes = [
-  { value: false, label: 'Hotspot (simplex)' },
-  { value: true, label: 'Repeater (duplex)' },
+  { value: false, label: tr('text.hotspotSimplex') },
+  { value: true, label: tr('text.repeaterDuplex') },
 ];
 const segments = computed(() => (props.field.kind === 'segment' ? props.field.options ?? [] : modes));
 

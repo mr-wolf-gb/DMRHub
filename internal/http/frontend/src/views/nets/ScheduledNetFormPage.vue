@@ -26,16 +26,16 @@
         <CardHeader>
           <CardTitle>{{ isEdit ? 'Edit Scheduled Net' : 'New Scheduled Net' }}</CardTitle>
           <CardDescription>
-            Times are entered in your local timezone and converted to UTC for storage.
+            {{ t('text.timesAreEnteredInYourLocalTimezoneAnd') }}
           </CardDescription>
         </CardHeader>
         <CardContent class="space-y-4">
           <!-- Talkgroup (only on create) -->
           <div v-if="!isEdit">
-            <label class="field-label" for="talkgroup_id">Talkgroup</label>
+            <label class="field-label" for="talkgroup_id">{{ t('text.talkgroup') }}</label>
             <ShadSelect v-model="talkgroupValue" @update:model-value="onTalkgroupSelect">
               <SelectTrigger id="talkgroup_id">
-                <SelectValue placeholder="Select a talkgroup" />
+                <SelectValue :placeholder="t('text.selectATalkgroup')" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem
@@ -56,13 +56,13 @@
 
           <!-- Name -->
           <div>
-            <label class="field-label" for="name">Name</label>
+            <label class="field-label" for="name">{{ t('text.name') }}</label>
             <ShadInput
               id="name"
               type="text"
               v-model="v$.name.$model"
               :aria-invalid="v$.name.$invalid && submitted"
-              placeholder="Weekly net"
+              :placeholder="t('text.weeklyNet')"
             />
             <span v-if="v$.name.$error && submitted">
               <span v-for="(error, index) of v$.name.$errors" :key="index">
@@ -73,21 +73,21 @@
 
           <!-- Description -->
           <div>
-            <label class="field-label" for="description">Description (optional)</label>
+            <label class="field-label" for="description">{{ t('text.descriptionOptional') }}</label>
             <ShadInput
               id="description"
               type="text"
               v-model="description"
-              placeholder="Weekly check-in net for club members"
+              :placeholder="t('text.weeklyCheckInNetForClubMembers')"
             />
           </div>
 
           <!-- Day of Week -->
           <div>
-            <label class="field-label" for="day_of_week">Day of Week (your local time)</label>
+            <label class="field-label" for="day_of_week">{{ t('text.dayOfWeekYourLocalTime') }}</label>
             <ShadSelect v-model="dayOfWeekLocal">
               <SelectTrigger id="day_of_week">
-                <SelectValue placeholder="Select a day" />
+                <SelectValue :placeholder="t('text.selectADay')" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem
@@ -108,7 +108,7 @@
 
           <!-- Time of Day (local) -->
           <div>
-            <label class="field-label" for="time_of_day">Time (your local time)</label>
+            <label class="field-label" for="time_of_day">{{ t('text.timeYourLocalTime') }}</label>
             <ShadInput
               id="time_of_day"
               type="time"
@@ -124,7 +124,7 @@
 
           <!-- Duration -->
           <div>
-            <label class="field-label" for="duration_minutes">Duration (minutes, optional)</label>
+            <label class="field-label" for="duration_minutes">{{ t('text.durationMinutesOptional') }}</label>
             <ShadInput
               id="duration_minutes"
               type="number"
@@ -142,12 +142,12 @@
               :checked="enabled"
               @update:checked="(val: boolean) => { enabled = val; }"
             />
-            <label for="enabled" class="text-sm font-medium">Enabled</label>
+            <label for="enabled" class="text-sm font-medium">{{ t('text.enabled') }}</label>
           </div>
 
           <!-- UTC preview -->
           <div v-if="utcPreview" class="text-sm text-muted-foreground">
-            Will run at <strong>{{ utcPreview }}</strong> UTC every
+            {{ t('text.willRunAt') }} <strong>{{ utcPreview }}</strong> {{ t('text.utcEvery') }}
             <strong>{{ utcDayPreview }}</strong>
           </div>
         </CardContent>
@@ -164,6 +164,8 @@
 </template>
 
 <script lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { Button as ShadButton } from '@/components/ui/button';
 import { Input as ShadInput } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -218,9 +220,9 @@ export default {
     SelectValue,
   },
   head: {
-    title: 'Scheduled Net',
+    title: tr('text.scheduledNet'),
   },
-  setup: () => ({ v$: useVuelidate() }),
+  setup: () => ({ v$: useVuelidate(), t: useI18n().t }),
   mounted() {
     this.fetchTalkgroups();
     const id = this.$route.params.id;
@@ -308,7 +310,7 @@ export default {
           this.$toast.add({
             summary: 'Error',
             severity: 'error',
-            detail: 'Failed to load scheduled net',
+            detail: tr('text.failedToLoadScheduledNet'),
             life: 3000,
           });
         });
@@ -340,14 +342,14 @@ export default {
             this.$toast.add({
               summary: 'Success',
               severity: 'success',
-              detail: 'Scheduled net updated',
+              detail: tr('text.scheduledNetUpdated'),
               life: 3000,
             });
             setTimeout(() => this.$router.push('/nets'), 2000);
           })
           .catch((err) => {
             console.error(err);
-            const msg = err?.response?.data?.error || 'Failed to update scheduled net';
+            const msg = err?.response?.data?.error || tr('text.failedToUpdateScheduledNet');
             this.$toast.add({ summary: 'Error', severity: 'error', detail: msg, life: 3000 });
           });
       } else {
@@ -366,14 +368,14 @@ export default {
             this.$toast.add({
               summary: 'Success',
               severity: 'success',
-              detail: 'Scheduled net created',
+              detail: tr('text.scheduledNetCreated'),
               life: 3000,
             });
             setTimeout(() => this.$router.push('/nets'), 2000);
           })
           .catch((err) => {
             console.error(err);
-            const msg = err?.response?.data?.error || 'Failed to create scheduled net';
+            const msg = err?.response?.data?.error || tr('text.failedToCreateScheduledNet');
             this.$toast.add({ summary: 'Error', severity: 'error', detail: msg, life: 3000 });
           });
       }

@@ -25,13 +25,13 @@
 
     <Card v-if="state === 'anon'" data-test="messages-anon">
       <CardHeader>
-        <CardTitle>Log in to see your messages</CardTitle>
+        <CardTitle>{{ t('text.logInToSeeYourMessages') }}</CardTitle>
       </CardHeader>
       <CardContent class="flex flex-col gap-4">
-        <p class="text-sm">Messages are private to the owner of each radio ID.</p>
+        <p class="text-sm">{{ t('text.messagesArePrivateToTheOwnerOfEach') }}</p>
         <div>
           <ShadButton as-child>
-            <RouterLink to="/login">Login</RouterLink>
+            <RouterLink to="/login">{{ t('text.login') }}</RouterLink>
           </ShadButton>
         </div>
       </CardContent>
@@ -39,9 +39,9 @@
 
     <Card v-else-if="state === 'off'" data-test="messages-off">
       <CardHeader>
-        <CardTitle>SMS Storage is off</CardTitle>
+        <CardTitle>{{ t('text.smsStorageIsOff') }}</CardTitle>
         <CardDescription>
-          Turn on SMS Storage in Settings to see the text messages sent to and from your radio IDs.
+          {{ t('text.turnOnSmsStorageInSettingsToSee') }}
         </CardDescription>
       </CardHeader>
       <CardContent class="flex flex-col gap-4">
@@ -50,7 +50,7 @@
         </p>
         <div>
           <ShadButton as-child>
-            <RouterLink to="/settings">Go to Settings</RouterLink>
+            <RouterLink to="/settings">{{ t('text.goToSettings') }}</RouterLink>
           </ShadButton>
         </div>
       </CardContent>
@@ -58,22 +58,22 @@
 
     <template v-else-if="state === 'on'">
       <p class="text-sm text-muted-foreground" data-test="messages-ids">
-        Text messages to and from your radio IDs ({{ radioIDList }}).
-        <RouterLink to="/settings">Change in Settings</RouterLink>
+        {{ t('text.textMessagesToAndFromYourRadioIds', { p1: radioIDList }) }}
+        <RouterLink to="/settings">{{ t('text.changeInSettings') }}</RouterLink>
       </p>
 
       <Tabs v-model="box" class="gap-4">
         <TabsList class="self-start">
           <TabsTrigger value="inbox" class="data-[state=inactive]:text-muted-foreground" data-test="tab-inbox">
-            Inbox<span class="text-xs text-muted-foreground">{{ boxes.inbox.count }}</span>
+            {{ t('text.inbox') }}<span class="text-xs text-muted-foreground">{{ boxes.inbox.count }}</span>
           </TabsTrigger>
           <TabsTrigger value="outbox" class="data-[state=inactive]:text-muted-foreground" data-test="tab-outbox">
-            Outbox<span class="text-xs text-muted-foreground">{{ boxes.outbox.count }}</span>
+            {{ t('text.outbox') }}<span class="text-xs text-muted-foreground">{{ boxes.outbox.count }}</span>
           </TabsTrigger>
         </TabsList>
         <TabsContent v-for="name in boxNames" :key="name" :value="name" class="flex flex-col gap-4">
           <p class="text-sm text-muted-foreground">
-            {{ boxDescriptions[name] }} Only the {{ cap }} most recent messages are shown.
+            {{ t('text.boxdescriptionsNameOnlyTheCapMostRecentMessages', { p1: boxDescriptions[name], p2: cap }) }}
           </p>
           <MessageTable
             :data-test="`table-${name}`"
@@ -90,9 +90,9 @@
 
       <Card v-if="stats" data-test="message-stats">
         <CardHeader>
-          <CardTitle>Message Stats</CardTitle>
+          <CardTitle>{{ t('text.messageStats') }}</CardTitle>
           <CardDescription>
-            Counts cover only the messages in your inbox and outbox above, so at most {{ cap }} each.
+            {{ t('text.countsCoverOnlyTheMessagesInYourInbox', { p1: cap }) }}
           </CardDescription>
         </CardHeader>
         <CardContent class="flex flex-col gap-4">
@@ -105,7 +105,7 @@
           <div class="grid gap-4 min-[900px]:grid-cols-2">
             <dl class="flex flex-col gap-2 text-sm" data-test="stats-by-format">
               <div class="flex items-baseline justify-between gap-4">
-                <dt class="font-semibold">By format</dt>
+                <dt class="font-semibold">{{ t('text.byFormat') }}</dt>
                 <dd></dd>
               </div>
               <div v-for="row in formatRows" :key="row.label" class="flex items-baseline justify-between gap-4">
@@ -115,7 +115,7 @@
             </dl>
             <dl class="flex flex-col gap-2 text-sm" data-test="stats-by-day">
               <div class="flex items-baseline justify-between gap-4">
-                <dt class="font-semibold">By day (last 7 days)</dt>
+                <dt class="font-semibold">{{ t('text.byDayLast7Days') }}</dt>
                 <dd></dd>
               </div>
               <div v-for="row in dayRows" :key="row.day" class="flex items-baseline justify-between gap-4">
@@ -130,16 +130,18 @@
 
     <Card v-else-if="state === 'error'">
       <CardHeader>
-        <CardTitle>Error</CardTitle>
+        <CardTitle>{{ t('text.error') }}</CardTitle>
       </CardHeader>
       <CardContent>
-        <p class="text-destructive">Could not load your messages.</p>
+        <p class="text-destructive">{{ t('text.couldNotLoadYourMessages') }}</p>
       </CardContent>
     </Card>
   </div>
 </template>
 
 <script setup lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useHead } from '@unhead/vue';
@@ -164,6 +166,8 @@ import { errorStatus, getRadioIDs, getSettings } from '@/services/settings';
 import { getWebsocketURI } from '@/services/util';
 import ws from '@/services/ws';
 
+const { t } = useI18n();
+
 useHead({ title: 'Messages' });
 
 const privacyText =
@@ -174,8 +178,8 @@ const cap = MESSAGE_BOX_CAP;
 const pageSize = 25;
 const boxNames: MessageBox[] = ['inbox', 'outbox'];
 const boxDescriptions: Record<MessageBox, string> = {
-  inbox: 'Private messages sent to your radio IDs. Group messages to talkgroups are not shown here.',
-  outbox: 'Messages sent from your radio IDs, including group messages to talkgroups.',
+  inbox: tr('text.privateMessagesSentToYourRadioIdsGroup'),
+  outbox: tr('text.messagesSentFromYourRadioIdsIncludingGroup'),
 };
 
 type BoxState = {

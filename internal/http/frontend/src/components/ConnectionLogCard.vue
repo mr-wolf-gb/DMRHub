@@ -24,12 +24,12 @@
     <CardHeader>
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="flex flex-col gap-1.5">
-          <CardTitle>Connection log</CardTitle>
-          <CardDescription>The last 24 hours.</CardDescription>
+          <CardTitle>{{ t('text.connectionLog') }}</CardTitle>
+          <CardDescription>{{ t('text.theLast24Hours') }}</CardDescription>
         </div>
         <label class="flex items-center gap-2 text-sm font-medium" for="log-problems">
           <Switch id="log-problems" v-model="problemsOnly" data-test="problems-only" />
-          Problems only
+          {{ t('text.problemsOnly') }}
         </label>
       </div>
     </CardHeader>
@@ -55,11 +55,14 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import API from '@/services/API';
 import { logLine, type LogLine, type RepeaterEvent } from '@/lib/connectionLog';
+
+const { t } = useI18n();
 
 const props = defineProps<{ repeaterId: number; device: string }>();
 

@@ -22,12 +22,12 @@
 <template>
   <Card data-test="talkgroup-listen">
     <CardHeader>
-      <CardTitle>Listen-only monitor</CardTitle>
-      <CardDescription>Visitors with no account can hear this talkgroup in DMRHub Radio. They cannot talk on it.</CardDescription>
+      <CardTitle>{{ t('text.listenOnlyMonitor') }}</CardTitle>
+      <CardDescription>{{ t('text.visitorsWithNoAccountCanHearThisTalkgroup') }}</CardDescription>
     </CardHeader>
     <CardContent class="flex flex-col gap-2">
       <div class="flex items-center justify-between gap-4">
-        <label id="tg-listen-label" for="tg-listen" class="text-sm font-semibold">Let visitors listen</label>
+        <label id="tg-listen-label" for="tg-listen" class="text-sm font-semibold">{{ t('text.letVisitorsListen') }}</label>
         <Switch
           id="tg-listen"
           aria-labelledby="tg-listen-label"
@@ -43,11 +43,15 @@
 </template>
 
 <script setup lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { ref, watch } from 'vue';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import API from '@/services/API';
 import { errorText } from '@/services/settings';
+
+const { t } = useI18n();
 
 const props = defineProps<{ talkgroupId: number; noListen: boolean }>();
 
@@ -69,7 +73,7 @@ const save = async (on: boolean) => {
     await API.patch(`/talkgroups/${props.talkgroupId}`, { listen: on });
     listen.value = on;
   } catch (err) {
-    message.value = errorText(err, 'Could not save. Try again later.');
+    message.value = errorText(err, tr('text.couldNotSaveTryAgainLater'));
   } finally {
     saving.value = false;
   }

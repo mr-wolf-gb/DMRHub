@@ -23,7 +23,7 @@
   <div class="space-y-4">
     <div class="table-header-container" v-if="admin">
       <RouterLink to="/admin/peers/new">
-        <ShadButton>Enroll New Peer</ShadButton>
+        <ShadButton>{{ t('text.enrollNewPeer') }}</ShadButton>
       </RouterLink>
     </div>
 
@@ -41,13 +41,14 @@
       @update:page-size="handlePageSizeUpdate"
     />
     <p class="text-sm text-muted-foreground" data-test="codec2-hint">
-      Codec2: on, the peer gets every call in the codec it was sent in; turn it on only when every network behind the
-      peer can carry Codec2. Off, the peer gets every call as AMBE.
+      {{ t('text.codec2OnThePeerGetsEveryCallIn') }}
     </p>
   </div>
 </template>
 
 <script lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import type { DataTableColumn } from '@/components/ui/data-table';
 import { h } from 'vue';
 import { format, formatDistanceToNowStrict } from 'date-fns';
@@ -71,6 +72,7 @@ type PeerRow = {
 };
 
 export default {
+  setup: () => ({ t: useI18n().t }),
   name: 'RepeaterTable',
   props: {
     admin: Boolean,
@@ -167,7 +169,7 @@ export default {
             return h('input', {
               id: 'enhanced',
               type: 'checkbox',
-              title: 'FreeDMR enhanced OpenBridge',
+              title: tr('text.freedmrEnhancedOpenbridge'),
               checked: peer.enhanced,
               disabled: !this.admin,
               onChange: (e: Event) => this.setEnhanced(peer, (e.target as HTMLInputElement).checked),
@@ -338,8 +340,8 @@ export default {
             summary: 'Saved',
             severity: 'success',
             detail: codec2 ?
-              'The peer now gets calls in their own codec.' :
-              'The peer now gets every call as AMBE.',
+              tr('text.thePeerNowGetsCallsInTheirOwn') :
+              tr('text.thePeerNowGetsEveryCallAsAmbe'),
             life: 3000,
           });
         })
@@ -358,9 +360,9 @@ export default {
     deletePeer(peer: Record<string, unknown>) {
       // First, show a confirmation dialog
       this.$confirm.require({
-        message: 'Are you sure you want to delete this peer?' +
+        message: tr('text.areYouSureYouWantToDeleteThis4') +
           (this.admin ? '':' Only admins may create them.'),
-        header: 'Delete Peer',
+        header: tr('text.deletePeer'),
         icon: 'pi pi-exclamation-triangle',
         acceptClass: 'p-button-danger',
         accept: () => {
@@ -397,12 +399,12 @@ export default {
       const socket = this.socket;
       if (!socket) return;
       socket.addEventListener('open', () => {
-        console.log('Connected to peers websocket');
+        console.log(tr('text.connectedToPeersWebsocket'));
         socket.send('PING');
       });
 
       socket.addEventListener('error', (event: Event) => {
-        console.error('Error from peers websocket', event);
+        console.error(tr('text.errorFromPeersWebsocket'), event);
         socket.close();
         this.socket = new WebSocket(getWebsocketURI() + '/peers');
         this.mapSocketEvents();

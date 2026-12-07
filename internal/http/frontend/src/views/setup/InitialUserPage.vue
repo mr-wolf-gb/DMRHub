@@ -26,29 +26,31 @@
       class="my-4 flex flex-col gap-2 rounded-lg border border-amber-500/55 bg-amber-500/10 px-4 py-3 text-sm"
       data-test="first-admin-banner"
     >
-      <b class="font-semibold">No admin exists yet. Whoever creates this account first becomes the admin.</b>
+      <b class="font-semibold">{{ t('text.noAdminExistsYetWhoeverCreatesThisAccount') }}</b>
       <p>
-        The admin has full control of this DMRHub. Anyone who can open this page can create the account, so finish
-        setup before you expose DMRHub to the internet.
+        {{ t('text.theAdminHasFullControlOfThisDmrhub') }}
       </p>
     </div>
     <UserRegistrationCard
-      title="Create the first admin"
+      :title="t('text.createTheFirstAdmin')"
       @register="handleRegister"
     />
   </div>
 </template>
 
 <script lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import UserRegistrationCard from '@/components/UserRegistrationCard.vue';
 import API from '@/services/API';
 
 export default {
+  setup: () => ({ t: useI18n().t }),
   components: {
     UserRegistrationCard,
   },
   head: {
-    title: 'Create the first admin',
+    title: tr('text.createTheFirstAdmin'),
   },
   methods: {
     complete() {
@@ -57,7 +59,7 @@ export default {
           this.$toast.add({
             severity: 'success',
             summary: 'Success',
-            detail: 'Setup wizard completed successfully',
+            detail: tr('text.setupWizardCompletedSuccessfully'),
             life: 3000,
           });
           setTimeout(() => {
@@ -69,7 +71,7 @@ export default {
           this.$toast.add({
             severity: 'error',
             summary: 'Error',
-            detail: err.response?.data?.error ?? 'Failed to complete setup wizard',
+            detail: err.response?.data?.error ?? tr('text.failedToCompleteSetupWizard'),
             life: 3000,
           });
         });
@@ -90,7 +92,7 @@ export default {
           this.$toast.add({
             severity: 'error',
             summary: 'Error',
-            detail: err.response?.data?.error ?? 'An unknown error occurred',
+            detail: err.response?.data?.error ?? tr('text.anUnknownErrorOccurred'),
             life: 3000,
           });
           if (err.response?.status === 409) {

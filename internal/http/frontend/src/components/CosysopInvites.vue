@@ -22,10 +22,9 @@
 <template>
   <Card v-if="invites.length > 0" class="mb-6" data-test="cosysop-invites">
     <CardHeader>
-      <CardTitle>Co-sysop invites</CardTitle>
+      <CardTitle>{{ t('text.coSysopInvites') }}</CardTitle>
       <CardDescription>
-        As a co-sysop you can change the talkgroups, rules and codec of a repeater, drop calls and see its connection
-        log.
+        {{ t('text.asACoSysopYouCanChangeThe') }}
       </CardDescription>
     </CardHeader>
     <CardContent class="flex flex-col gap-3">
@@ -37,13 +36,13 @@
       >
         <span class="mr-auto text-sm">
           <strong>{{ inv.owner ? inv.owner.callsign : 'The owner' }}</strong>
-          invited you to manage
+          {{ t('text.invitedYouToManage') }}
           <strong>{{ inv.repeater_callsign || 'repeater' }} {{ inv.repeater_id }}</strong>.
-          <span class="text-muted-foreground">Answer by {{ day(inv.expires_at) }}.</span>
+          <span class="text-muted-foreground">{{ t('text.answerByDayInvExpiresAt', { p1: day(inv.expires_at) }) }}</span>
         </span>
-        <ShadButton size="sm" :disabled="busy" :data-test="`accept-${inv.repeater_id}`" @click="answer(inv, true)">Accept</ShadButton>
+        <ShadButton size="sm" :disabled="busy" :data-test="`accept-${inv.repeater_id}`" @click="answer(inv, true)">{{ t('text.accept') }}</ShadButton>
         <ShadButton size="sm" variant="outline" :disabled="busy" :data-test="`decline-${inv.repeater_id}`" @click="answer(inv, false)">
-          Decline
+          {{ t('text.decline') }}
         </ShadButton>
       </div>
       <p v-if="message" class="text-sm text-destructive">{{ message }}</p>
@@ -52,6 +51,8 @@
 </template>
 
 <script setup lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { onMounted, ref } from 'vue';
 import { format } from 'date-fns';
 import { Button as ShadButton } from '@/components/ui/button';
@@ -59,6 +60,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import API from '@/services/API';
 import { errorText } from '@/services/settings';
 import type { CosysopInvite } from '@/lib/cosysops';
+
+const { t } = useI18n();
 
 const emit = defineEmits<{ accepted: [] }>();
 
@@ -85,7 +88,7 @@ const answer = async (inv: CosysopInvite, accept: boolean) => {
     invites.value = invites.value.filter((i) => i.repeater_id !== inv.repeater_id);
     if (accept) emit('accepted');
   } catch (err) {
-    message.value = errorText(err, 'Could not answer the invite. Try again later.');
+    message.value = errorText(err, tr('text.couldNotAnswerTheInviteTryAgainLater'));
     await load();
   } finally {
     busy.value = false;

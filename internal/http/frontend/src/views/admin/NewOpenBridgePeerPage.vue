@@ -24,17 +24,17 @@
     <form @submit.prevent="handlePeer(!v$.$invalid)">
       <Card>
         <CardHeader>
-          <CardTitle>New Peer</CardTitle>
+          <CardTitle>{{ t('text.newPeer') }}</CardTitle>
         </CardHeader>
         <CardContent>
-          <label class="field-label" for="owner">Owner</label>
+          <label class="field-label" for="owner">{{ t('text.owner') }}</label>
           <select
             id="owner"
             v-model="v$.owner_id.$model"
             class="ui-select"
             :class="{ 'ui-select-invalid': v$.owner_id.$invalid && submitted }"
           >
-            <option value="" disabled>Select owner</option>
+            <option value="" disabled>{{ t('text.selectOwner') }}</option>
             <option v-for="user in allUsers" :key="user.id" :value="user.id">{{ user.display }}</option>
           </select>
           <span v-if="v$.owner_id.$error && submitted">
@@ -51,7 +51,7 @@
             >
           </span>
           <br />
-          <label class="field-label" for="id">Peer ID</label>
+          <label class="field-label" for="id">{{ t('text.peerId') }}</label>
           <ShadInput
             id="id"
             type="text"
@@ -72,7 +72,7 @@
             >
           </span>
           <br />
-          <label class="field-label" for="ip">IP Address</label>
+          <label class="field-label" for="ip">{{ t('text.ipAddress') }}</label>
           <ShadInput
             id="ip"
             type="text"
@@ -94,7 +94,7 @@
             >
           </span>
           <br />
-          <label class="field-label" for="port">Port</label>
+          <label class="field-label" for="port">{{ t('text.port') }}</label>
           <ShadInput
             id="port"
             type="text"
@@ -118,37 +118,35 @@
           <br />
           <div class="checkbox-row">
             <input id="ingress" type="checkbox" v-model="ingress" />
-            <label for="ingress">Receive DMR traffic from this peer</label>
+            <label for="ingress">{{ t('text.receiveDmrTrafficFromThisPeer') }}</label>
           </div>
           <br />
           <br />
           <div class="checkbox-row">
             <input id="egress" type="checkbox" v-model="egress" />
-            <label for="egress">Transmit DMR traffic to this peer</label>
+            <label for="egress">{{ t('text.transmitDmrTrafficToThisPeer') }}</label>
           </div>
           <br />
           <div class="checkbox-row">
             <input id="enhanced" type="checkbox" v-model="enhanced" />
-            <label for="enhanced">Use FreeDMR enhanced OpenBridge with this peer</label>
+            <label for="enhanced">{{ t('text.useFreedmrEnhancedOpenbridgeWithThisPeer') }}</label>
           </div>
           <p>
-            Turn this on for a FreeDMR server whose link to this hub has ENHANCED_OBP on.
-            DMRHub then sends keepalives and keeps the source server and the hop count of each call.
+            {{ t('text.turnThisOnForAFreedmrServerWhose') }}
           </p>
           <br />
           <div class="checkbox-row">
             <input id="codec2" type="checkbox" v-model="codec2" />
-            <label for="codec2">This peer carries Codec2</label>
+            <label for="codec2">{{ t('text.thisPeerCarriesCodec2') }}</label>
           </div>
           <p v-if="codec2">
-            On: this peer gets every call in the codec it was sent in. Turn this on only when every network behind the
-            peer can carry Codec2.
+            {{ t('text.onThisPeerGetsEveryCallInThe') }}
           </p>
-          <p v-else>Off: this peer gets every call as AMBE. Codec2 calls are converted before they go to it.</p>
+          <p v-else>{{ t('text.offThisPeerGetsEveryCallAsAmbe') }}</p>
         </CardContent>
         <CardFooter>
           <div class="card-footer">
-            <ShadButton type="submit">Save</ShadButton>
+            <ShadButton type="submit">{{ t('text.save') }}</ShadButton>
           </div>
         </CardFooter>
       </Card>
@@ -157,6 +155,8 @@
 </template>
 
 <script lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { Button as ShadButton } from '@/components/ui/button';
 import { Input as ShadInput } from '@/components/ui/input';
 import {
@@ -183,9 +183,9 @@ export default {
     ShadInput,
   },
   head: {
-    title: 'New OpenBridge Peer',
+    title: tr('text.newOpenbridgePeer'),
   },
-  setup: () => ({ v$: useVuelidate() }),
+  setup: () => ({ v$: useVuelidate(), t: useI18n().t }),
   created() {
     this.getData();
   },

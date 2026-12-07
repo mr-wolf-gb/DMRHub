@@ -23,7 +23,7 @@
   <Card data-test="talkgroup-access">
     <CardHeader>
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <CardTitle id="tg-access-label">Who can link</CardTitle>
+        <CardTitle id="tg-access-label">{{ t('text.whoCanLink') }}</CardTitle>
         <SegmentPicker
           v-if="loaded"
           name="tg-access"
@@ -47,25 +47,27 @@
           <ShadInput
             v-model="query"
             class="h-8 min-w-0 flex-[1_1_9rem] font-mono"
-            placeholder="Repeater ID"
-            aria-label="Add repeater"
+            :placeholder="t('text.repeaterId')"
+            :aria-label="t('text.addRepeater')"
             :aria-invalid="!!addError"
             data-test="add-repeater"
           />
-          <ShadButton type="submit" variant="outline" size="sm">Add</ShadButton>
+          <ShadButton type="submit" variant="outline" size="sm">{{ t('text.add') }}</ShadButton>
           <p v-if="addError" class="w-full text-sm text-destructive">{{ addError }}</p>
         </form>
       </template>
       <div class="flex flex-wrap items-center justify-end gap-2">
         <span v-if="message" class="mr-auto text-sm" :class="failed ? 'text-destructive' : 'text-muted-foreground'" data-test="access-message">{{ message }}</span>
-        <ShadButton type="button" variant="outline" :disabled="busy" data-test="access-reset" @click="reset">Reset</ShadButton>
-        <ShadButton type="button" :disabled="busy" data-test="access-save" @click="save">Save</ShadButton>
+        <ShadButton type="button" variant="outline" :disabled="busy" data-test="access-reset" @click="reset">{{ t('text.reset') }}</ShadButton>
+        <ShadButton type="button" :disabled="busy" data-test="access-save" @click="save">{{ t('text.save') }}</ShadButton>
       </div>
     </CardContent>
   </Card>
 </template>
 
 <script setup lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { onMounted, reactive, ref } from 'vue';
 import { Button as ShadButton } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -73,6 +75,8 @@ import { Input as ShadInput } from '@/components/ui/input';
 import SegmentPicker from '@/components/SegmentPicker.vue';
 import API from '@/services/API';
 import { errorText } from '@/services/settings';
+
+const { t } = useI18n();
 
 type Mode = 'open' | 'approved';
 type RepeaterRef = { id: number; callsign: string };
@@ -82,7 +86,7 @@ const props = defineProps<{ talkgroupId: number }>();
 
 const modeOptions = [
   { value: 'open', label: 'Open' },
-  { value: 'approved', label: 'Approved repeaters' },
+  { value: 'approved', label: tr('text.approvedRepeaters') },
 ];
 
 const loaded = ref(false);
@@ -121,7 +125,7 @@ const addRepeater = async () => {
   const q = query.value.trim();
   if (!q) return;
   if (!/^\d+$/.test(q)) {
-    addError.value = 'No such repeater';
+    addError.value = tr('text.noSuchRepeater');
     return;
   }
   try {
@@ -133,7 +137,7 @@ const addRepeater = async () => {
     query.value = '';
     addError.value = '';
   } catch {
-    addError.value = 'No such repeater';
+    addError.value = tr('text.noSuchRepeater');
   }
 };
 
@@ -159,7 +163,7 @@ const save = async () => {
     message.value = 'Saved.';
   } catch (err) {
     failed.value = true;
-    message.value = errorText(err, 'Could not save. Try again later.');
+    message.value = errorText(err, tr('text.couldNotSaveTryAgainLater'));
   } finally {
     busy.value = false;
   }

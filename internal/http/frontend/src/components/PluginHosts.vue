@@ -21,7 +21,7 @@
 
 <template>
   <div class="flex flex-col gap-1.5">
-    <span class="text-sm font-medium">Network</span>
+    <span class="text-sm font-medium">{{ t('text.network') }}</span>
     <p class="text-sm text-muted-foreground">{{ intro }}</p>
     <div v-for="(h, i) in hosts" :key="h.address" class="flex flex-col gap-0.5">
       <label class="flex items-center gap-2 text-sm">
@@ -40,7 +40,10 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import type { PluginHost } from '@/services/plugins';
+
+const { t } = useI18n();
 
 const props = defineProps<{ hosts: PluginHost[]; modelValue: string[]; intro: string }>();
 

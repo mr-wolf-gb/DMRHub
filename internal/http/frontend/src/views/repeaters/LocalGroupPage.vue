@@ -23,7 +23,7 @@
   <div class="space-y-6">
     <Card v-if="error && !group">
       <CardHeader>
-        <CardTitle>Local group</CardTitle>
+        <CardTitle>{{ t('text.localGroup') }}</CardTitle>
       </CardHeader>
       <CardContent>
         <p class="text-destructive" data-test="group-error">{{ error }}</p>
@@ -35,24 +35,24 @@
         <CardHeader>
           <CardTitle>{{ isNew ? 'New local group' : group?.name }}</CardTitle>
           <CardDescription>
-            A call to TG {{ talkgroup || '…' }} on one of these repeaters goes to all of them, and nowhere else.
+            {{ t('text.aCallToTgTalkgroupOnOneOf', { p1: talkgroup || '…' }) }}
           </CardDescription>
         </CardHeader>
         <CardContent class="flex flex-col gap-4">
           <div class="grid gap-4 md:grid-cols-2">
             <div class="flex flex-col gap-2">
-              <label for="group-name" class="text-sm font-medium">Name</label>
+              <label for="group-name" class="text-sm font-medium">{{ t('text.name') }}</label>
               <ShadInput id="group-name" v-model="name" :disabled="!canManage" maxlength="64" data-test="group-name" />
             </div>
             <div class="flex flex-col gap-2">
-              <label for="group-talkgroup" class="text-sm font-medium">Talkgroup</label>
+              <label for="group-talkgroup" class="text-sm font-medium">{{ t('text.talkgroup') }}</label>
               <ShadSelect
                 :model-value="String(talkgroup)"
                 :disabled="!canManage"
                 @update:model-value="(v) => (talkgroup = Number(v))"
               >
                 <SelectTrigger id="group-talkgroup" class="w-full" data-test="group-talkgroup">
-                  <SelectValue placeholder="Pick a local talkgroup" />
+                  <SelectValue :placeholder="t('text.pickALocalTalkgroup')" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem v-for="tg in talkgroupChoices" :key="tg" :value="String(tg)">TG {{ tg }}</SelectItem>
@@ -71,23 +71,23 @@
 
       <Card v-if="group" data-test="group-repeaters">
         <CardHeader>
-          <CardTitle>Repeaters</CardTitle>
+          <CardTitle>{{ t('text.repeaters') }}</CardTitle>
         </CardHeader>
         <CardContent class="flex flex-col gap-4">
           <div class="overflow-x-auto rounded-md border">
             <ShadTable>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Repeater</TableHead>
-                  <TableHead>Owner</TableHead>
-                  <TableHead>Slot</TableHead>
+                  <TableHead>{{ t('text.repeater') }}</TableHead>
+                  <TableHead>{{ t('text.owner') }}</TableHead>
+                  <TableHead>{{ t('text.slot') }}</TableHead>
                   <TableHead />
                   <TableHead />
                 </TableRow>
               </TableHeader>
               <TableBody>
                 <TableRow v-if="group.repeaters.length === 0">
-                  <TableCell colspan="5" class="text-muted-foreground">No repeaters yet</TableCell>
+                  <TableCell colspan="5" class="text-muted-foreground">{{ t('text.noRepeatersYet') }}</TableCell>
                 </TableRow>
                 <TableRow v-for="r in group.repeaters" :key="r.id" :data-test="`member-${r.id}`">
                   <TableCell>{{ r.callsign ? `${r.callsign} — ${r.id}` : r.id }}</TableCell>
@@ -102,8 +102,8 @@
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="1">TS1</SelectItem>
-                        <SelectItem value="2">TS2</SelectItem>
+                        <SelectItem value="1">{{ t('text.ts1') }}</SelectItem>
+                        <SelectItem value="2">{{ t('text.ts2') }}</SelectItem>
                       </SelectContent>
                     </ShadSelect>
                   </TableCell>
@@ -112,7 +112,7 @@
                       v-if="r.state === 'asked'"
                       class="inline-flex items-center rounded-md bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300"
                       data-test="waiting"
-                    >Waiting for the owner</span>
+                    >{{ t('text.waitingForTheOwner') }}</span>
                   </TableCell>
                   <TableCell class="text-right">
                     <ShadButton
@@ -123,7 +123,7 @@
                       :disabled="busy"
                       :data-test="`remove-${r.id}`"
                       @click="remove(r.id)"
-                    >Remove</ShadButton>
+                    >{{ t('text.remove') }}</ShadButton>
                   </TableCell>
                 </TableRow>
               </TableBody>
@@ -133,16 +133,16 @@
             <ShadInput
               v-model="addID"
               class="max-w-[200px]"
-              placeholder="Repeater ID"
+              :placeholder="t('text.repeaterId')"
               inputmode="numeric"
-              aria-label="Repeater ID"
+              :aria-label="t('text.repeaterId')"
               data-test="add-repeater"
             />
-            <ShadButton type="submit" variant="outline" :disabled="busy">Add</ShadButton>
+            <ShadButton type="submit" variant="outline" :disabled="busy">{{ t('text.add') }}</ShadButton>
             <p v-if="addError" class="w-full text-sm text-destructive" data-test="add-error">{{ addError }}</p>
           </form>
           <p v-if="canManage" class="text-sm text-muted-foreground">
-            Your own repeaters join at once. A repeater of another owner joins once its owner says yes on its page.
+            {{ t('text.yourOwnRepeatersJoinAtOnceARepeater') }}
           </p>
         </CardContent>
       </Card>
@@ -150,16 +150,16 @@
       <Card v-if="group && canManage" data-test="group-delete">
         <CardHeader>
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle>Delete this group</CardTitle>
+            <CardTitle>{{ t('text.deleteThisGroup') }}</CardTitle>
             <div class="flex items-center gap-2">
               <template v-if="confirming">
-                <ShadButton type="button" variant="outline" size="sm" @click="confirming = false">Keep it</ShadButton>
+                <ShadButton type="button" variant="outline" size="sm" @click="confirming = false">{{ t('text.keepIt') }}</ShadButton>
                 <ShadButton type="button" variant="destructive" size="sm" :disabled="busy" data-test="group-delete-confirm" @click="destroy">
-                  Delete {{ group.name }}
+                  {{ t('text.deleteGroupName', { p1: group.name }) }}
                 </ShadButton>
               </template>
               <ShadButton v-else type="button" variant="outline" size="sm" class="text-destructive" data-test="group-delete-ask" @click="confirming = true">
-                Delete
+                {{ t('text.delete') }}
               </ShadButton>
             </div>
           </div>
@@ -170,6 +170,8 @@
 </template>
 
 <script lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { Button as ShadButton } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input as ShadInput } from '@/components/ui/input';
@@ -195,6 +197,7 @@ import {
 import { errorText } from '@/services/settings';
 
 export default {
+  setup: () => ({ t: useI18n().t }),
   components: {
     ShadButton,
     Card,
@@ -272,7 +275,7 @@ export default {
         }
         this.loaded = true;
       } catch (err) {
-        this.error = errorText(err, 'Could not load the local group');
+        this.error = errorText(err, tr('text.couldNotLoadTheLocalGroup'));
       }
     },
     show(g: LocalGroup) {
@@ -302,23 +305,23 @@ export default {
         }
         this.show(await saveLocalGroup(this.group!.id, this.name, this.talkgroup));
         this.message = 'Saved';
-      }, 'Could not save the group');
+      }, tr('text.couldNotSaveTheGroup'));
     },
     add() {
       const id = Number(this.addID.trim());
       if (!/^\d{6,9}$/.test(this.addID.trim())) {
-        this.addError = 'Type the 6 to 9 digit ID of a repeater or hotspot';
+        this.addError = tr('text.typeThe6To9DigitIdOf');
         return;
       }
       return this.run(async () => {
         this.show(await addLocalGroupRepeater(this.group!.id, id, 2));
         this.addID = '';
-      }, 'Could not add the repeater', 'addError');
+      }, tr('text.couldNotAddTheRepeater'), 'addError');
     },
     setSlot(repeater: number, slot: 1 | 2) {
       return this.run(async () => {
         this.show(await setLocalGroupSlot(this.group!.id, repeater, slot));
-      }, 'Could not change the slot');
+      }, tr('text.couldNotChangeTheSlot'));
     },
     remove(repeater: number) {
       return this.run(async () => {
@@ -328,13 +331,13 @@ export default {
           return;
         }
         this.show(await getLocalGroup(this.group!.id));
-      }, 'Could not remove the repeater');
+      }, tr('text.couldNotRemoveTheRepeater'));
     },
     destroy() {
       return this.run(async () => {
         await deleteLocalGroup(this.group!.id);
         this.$router.push('/repeaters?view=local');
-      }, 'Could not delete the group');
+      }, tr('text.couldNotDeleteTheGroup'));
     },
   },
 };

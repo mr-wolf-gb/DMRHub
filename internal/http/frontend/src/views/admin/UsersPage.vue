@@ -21,15 +21,17 @@
 
 <template>
   <div>
-    <h1>Users</h1>
+    <h1>{{ t('text.users') }}</h1>
     <UserTable />
   </div>
 </template>
 
 <script lang="ts">
+import { useI18n } from 'vue-i18n';
 import UserTable from '@/components/UserTable.vue';
 
 export default {
+  setup: () => ({ t: useI18n().t }),
   components: {
     UserTable,
   },

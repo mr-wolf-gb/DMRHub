@@ -38,7 +38,7 @@
     <!-- Error state -->
     <Card v-else-if="error">
       <CardHeader>
-        <CardTitle>Error</CardTitle>
+        <CardTitle>{{ t('text.error') }}</CardTitle>
       </CardHeader>
       <CardContent>
         <p class="text-destructive">{{ error }}</p>
@@ -63,7 +63,7 @@
             <div class="flex items-center gap-2">
               <span v-if="user.admin"
                 class="inline-flex items-center rounded-md bg-blue-500/10 px-2.5 py-0.5 text-xs font-medium text-blue-500">
-                Admin
+                {{ t('text.admin2') }}
               </span>
               <span class="inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-medium"
                 :class="user.approved ? 'bg-green-500/10 text-green-500' : 'bg-yellow-500/10 text-yellow-500'">
@@ -77,7 +77,7 @@
                 data-test="user-require-password"
                 @click="requireOpen = true"
               >
-                Require password change
+                {{ t('text.requirePasswordChange') }}
               </ShadButton>
             </div>
           </div>
@@ -89,24 +89,24 @@
         <!-- User Information -->
         <Card>
           <CardHeader>
-            <CardTitle>User Information</CardTitle>
+            <CardTitle>{{ t('text.userInformation') }}</CardTitle>
           </CardHeader>
           <CardContent>
             <dl class="detail-list">
               <div class="detail-row">
-                <dt class="detail-label">DMR ID</dt>
+                <dt class="detail-label">{{ t('text.dmrId') }}</dt>
                 <dd class="detail-value">{{ user.id }}</dd>
               </div>
               <div class="detail-row">
-                <dt class="detail-label">Callsign</dt>
+                <dt class="detail-label">{{ t('text.callsign') }}</dt>
                 <dd class="detail-value">{{ user.callsign }}</dd>
               </div>
               <div v-if="radioIdData && radioIdData.name" class="detail-row">
-                <dt class="detail-label">Name</dt>
+                <dt class="detail-label">{{ t('text.name') }}</dt>
                 <dd class="detail-value">{{ radioIdData.name }} {{ radioIdData.surname }}</dd>
               </div>
               <div class="detail-row">
-                <dt class="detail-label">Registered</dt>
+                <dt class="detail-label">{{ t('text.registered') }}</dt>
                 <dd class="detail-value">
                   <RelativeTimestamp :time="user.created_at" />
                 </dd>
@@ -118,20 +118,20 @@
         <!-- Location (from RadioID) -->
         <Card v-if="radioIdData && (radioIdData.city || radioIdData.state || radioIdData.country)">
           <CardHeader>
-            <CardTitle>Location</CardTitle>
+            <CardTitle>{{ t('text.location') }}</CardTitle>
           </CardHeader>
           <CardContent>
             <dl class="detail-list">
               <div v-if="radioIdData.city" class="detail-row">
-                <dt class="detail-label">City</dt>
+                <dt class="detail-label">{{ t('text.city') }}</dt>
                 <dd class="detail-value">{{ radioIdData.city }}</dd>
               </div>
               <div v-if="radioIdData.state" class="detail-row">
-                <dt class="detail-label">State</dt>
+                <dt class="detail-label">{{ t('text.state') }}</dt>
                 <dd class="detail-value">{{ radioIdData.state }}</dd>
               </div>
               <div v-if="radioIdData.country" class="detail-row">
-                <dt class="detail-label">Country</dt>
+                <dt class="detail-label">{{ t('text.country') }}</dt>
                 <dd class="detail-value">
                   <span v-if="radioIdData.flag">{{ radioIdData.flag }}&nbsp;</span>{{ radioIdData.country }}
                 </dd>
@@ -143,8 +143,8 @@
         <!-- Repeaters -->
         <Card>
           <CardHeader>
-            <CardTitle>Repeaters</CardTitle>
-            <CardDescription>Repeaters owned by this user</CardDescription>
+            <CardTitle>{{ t('text.repeaters') }}</CardTitle>
+            <CardDescription>{{ t('text.repeatersOwnedByThisUser') }}</CardDescription>
           </CardHeader>
           <CardContent>
             <div v-if="user.repeaters && user.repeaters.length > 0" class="space-y-2">
@@ -158,7 +158,7 @@
                 <span class="text-muted-foreground">{{ repeater.id }}</span>
               </RouterLink>
             </div>
-            <p v-else class="text-sm text-muted-foreground">No repeaters registered</p>
+            <p v-else class="text-sm text-muted-foreground">{{ t('text.noRepeatersRegistered') }}</p>
           </CardContent>
         </Card>
       </div>
@@ -166,8 +166,8 @@
       <!-- Last Heard -->
       <Card>
         <CardHeader>
-          <CardTitle>Last Heard</CardTitle>
-          <CardDescription>Recent calls by this user</CardDescription>
+          <CardTitle>{{ t('text.lastHeard') }}</CardTitle>
+          <CardDescription>{{ t('text.recentCallsByThisUser') }}</CardDescription>
         </CardHeader>
         <CardContent class="flex flex-col gap-4">
           <TypeFilter v-model="filter" />
@@ -197,6 +197,8 @@
 </template>
 
 <script lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -237,6 +239,7 @@ type UserProfile = {
 };
 
 export default {
+  setup: () => ({ t: useI18n().t }),
   components: {
     Card,
     CardContent,
@@ -252,7 +255,7 @@ export default {
     RelativeTimestamp,
   },
   head: {
-    title: 'User Details',
+    title: tr('text.userDetails'),
   },
   created() {},
   mounted() {
@@ -333,7 +336,7 @@ export default {
         })
         .catch((err) => {
           console.error(err);
-          this.error = 'Failed to load user details. You may not have permission to view this user.';
+          this.error = tr('text.failedToLoadUserDetailsYouMayNot');
           this.loading = false;
         });
     },

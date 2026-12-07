@@ -23,10 +23,10 @@
   <Card data-test="tokens-card">
     <CardHeader class="flex flex-row flex-wrap items-start justify-between gap-4">
       <div class="flex flex-col gap-1.5">
-        <CardTitle>API tokens</CardTitle>
-        <CardDescription>For your own scripts. A token acts as you. A password reset deletes every token.</CardDescription>
+        <CardTitle>{{ t('text.apiTokens') }}</CardTitle>
+        <CardDescription>{{ t('text.forYourOwnScriptsATokenActsAs') }}</CardDescription>
       </div>
-      <ShadButton v-if="!adding" variant="outline" type="button" data-test="new-token" @click="startNew">New token</ShadButton>
+      <ShadButton v-if="!adding" variant="outline" type="button" data-test="new-token" @click="startNew">{{ t('text.newToken') }}</ShadButton>
     </CardHeader>
     <CardContent class="flex flex-col gap-4">
       <form
@@ -37,22 +37,22 @@
         @submit.prevent="make"
       >
         <div class="flex max-w-xs flex-col gap-1">
-          <label for="token-name" class="text-sm font-medium">Name</label>
-          <ShadInput id="token-name" v-model="name" autocomplete="off" :maxlength="64" placeholder="Net logger" />
+          <label for="token-name" class="text-sm font-medium">{{ t('text.name') }}</label>
+          <ShadInput id="token-name" v-model="name" autocomplete="off" :maxlength="64" :placeholder="t('text.netLogger')" />
         </div>
         <fieldset class="flex flex-col gap-1.5">
-          <legend class="mb-1.5 text-sm font-medium">Access</legend>
+          <legend class="mb-1.5 text-sm font-medium">{{ t('text.access') }}</legend>
           <label class="flex items-center gap-2.5 text-sm">
             <input v-model="access" type="radio" name="token-access" value="scoped" class="size-4 accent-primary" />
-            Only what I pick
+            {{ t('text.onlyWhatIPick') }}
           </label>
           <label class="flex items-center gap-2.5 text-sm">
             <input v-model="access" type="radio" name="token-access" value="full" class="size-4 accent-primary" />
-            Full account access
+            {{ t('text.fullAccountAccess') }}
           </label>
         </fieldset>
         <fieldset v-if="access === 'scoped'" class="flex flex-col gap-1.5">
-          <legend class="mb-1.5 text-sm font-medium">Can use</legend>
+          <legend class="mb-1.5 text-sm font-medium">{{ t('text.canUse') }}</legend>
           <div class="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-x-4 gap-y-2">
             <label v-for="scope in scopes" :key="scope.name" class="flex items-center gap-2.5 text-sm">
               <input v-model="picked" type="checkbox" :value="scope.name" class="size-4 shrink-0 accent-primary" />
@@ -66,19 +66,17 @@
           class="max-w-[70ch] rounded-md border-l-[3px] border-yellow-500 bg-yellow-500/10 px-3 py-2 text-sm"
           data-test="full-access-note"
         >
-          <b class="font-semibold">Full account access</b> can do everything you can do signed in. It cannot open admin
-          pages, also when you are an admin, and it cannot change account security: tokens, apps, password, username,
-          callsign, email, or deleting the account.
+          <b class="font-semibold">{{ t('text.fullAccountAccess') }}</b> {{ t('text.canDoEverythingYouCanDoSignedIn') }}
         </p>
         <div class="flex max-w-[12.5rem] flex-col gap-1">
-          <label for="token-expires" class="text-sm font-medium">Expires</label>
+          <label for="token-expires" class="text-sm font-medium">{{ t('text.expires') }}</label>
           <select id="token-expires" v-model.number="days" class="h-9 w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm">
             <option v-for="d in expiries" :key="d" :value="d">{{ expiryText(d) }}</option>
           </select>
         </div>
         <div class="flex flex-wrap gap-2">
-          <ShadButton type="submit" :disabled="busy">Make token</ShadButton>
-          <ShadButton variant="outline" type="button" @click="adding = false">Cancel</ShadButton>
+          <ShadButton type="submit" :disabled="busy">{{ t('text.makeToken') }}</ShadButton>
+          <ShadButton variant="outline" type="button" @click="adding = false">{{ t('text.cancel') }}</ShadButton>
         </div>
       </form>
       <p v-if="error" class="text-sm text-destructive" data-test="token-error">{{ error }}</p>
@@ -93,7 +91,7 @@
           <ShadInput
             :model-value="shown.secret"
             readonly
-            aria-label="Token"
+            :aria-label="t('text.token')"
             class="min-w-0 flex-[1_1_16rem] font-mono"
             @focus="($event.target as HTMLInputElement).select()"
           />
@@ -107,12 +105,12 @@
       <Table v-if="tokens.length > 0">
         <TableHeader>
           <TableRow>
-            <TableHead>Name</TableHead>
-            <TableHead>Can use</TableHead>
-            <TableHead>Made</TableHead>
-            <TableHead>Last used</TableHead>
-            <TableHead>Expires</TableHead>
-            <TableHead><span class="sr-only">Actions</span></TableHead>
+            <TableHead>{{ t('text.name') }}</TableHead>
+            <TableHead>{{ t('text.canUse') }}</TableHead>
+            <TableHead>{{ t('text.made') }}</TableHead>
+            <TableHead>{{ t('text.lastUsed') }}</TableHead>
+            <TableHead>{{ t('text.expires') }}</TableHead>
+            <TableHead><span class="sr-only">{{ t('text.actions') }}</span></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -122,7 +120,7 @@
               <div class="font-mono text-xs text-muted-foreground">{{ token.prefix }}</div>
             </TableCell>
             <TableCell>
-              <span v-if="token.full" :class="badgeClass('warn')" data-test="token-full">Full account access</span>
+              <span v-if="token.full" :class="badgeClass('warn')" data-test="token-full">{{ t('text.fullAccountAccess') }}</span>
               <template v-else>{{ token.can_use }}</template>
             </TableCell>
             <TableCell class="whitespace-nowrap">{{ day(token.made) }}</TableCell>
@@ -130,13 +128,13 @@
               {{ token.last_used ? when(token.last_used) : 'Never' }}
             </TableCell>
             <TableCell class="whitespace-nowrap" data-test="token-expires">
-              <span v-if="token.expired && token.expires" :class="badgeClass('bad')">Expired {{ day(token.expires) }}</span>
+              <span v-if="token.expired && token.expires" :class="badgeClass('bad')">{{ t('text.expiredDayTokenExpires', { p1: day(token.expires) }) }}</span>
               <template v-else>{{ token.expires ? day(token.expires) : 'Never' }}</template>
             </TableCell>
             <TableCell class="whitespace-nowrap">
               <div class="flex gap-2">
                 <ShadButton variant="outline" size="sm" type="button" data-test="rotate" :disabled="busy" @click="rotate(token)">
-                  Rotate
+                  {{ t('text.rotate') }}
                 </ShadButton>
                 <ShadButton
                   variant="outline"
@@ -147,20 +145,22 @@
                   :disabled="busy"
                   @click="remove(token)"
                 >
-                  Delete
+                  {{ t('text.delete') }}
                 </ShadButton>
               </div>
             </TableCell>
           </TableRow>
         </TableBody>
       </Table>
-      <p v-else-if="loaded && !adding" class="text-sm text-muted-foreground">No tokens yet.</p>
-      <p v-if="deleted" class="text-sm text-green-600 dark:text-green-500">Deleted {{ deleted }}. It stopped working.</p>
+      <p v-else-if="loaded && !adding" class="text-sm text-muted-foreground">{{ t('text.noTokensYet') }}</p>
+      <p v-if="deleted" class="text-sm text-green-600 dark:text-green-500">{{ t('text.deletedDeletedItStoppedWorking', { p1: deleted }) }}</p>
     </CardContent>
   </Card>
 </template>
 
 <script setup lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { onMounted, ref } from 'vue';
 import { format } from 'date-fns';
 import CopyButton from '@/components/enroll/CopyButton.vue';
@@ -172,6 +172,8 @@ import { badgeClass } from '@/lib/badge';
 import type { OAuthScope } from '@/services/oauth';
 import { errorText } from '@/services/settings';
 import { deleteToken, getTokens, makeToken, rotateToken, type PersonalToken } from '@/services/tokens';
+
+const { t } = useI18n();
 
 const defaultDays = 90;
 
@@ -197,7 +199,7 @@ const expiryText = (d: number) => {
     return 'Never';
   }
   if (d === 365) {
-    return 'In 1 year';
+    return tr('text.in1Year');
   }
   return `In ${d} days`;
 };
@@ -217,7 +219,7 @@ const load = async () => {
       expiries.value = got.expiries;
     }
   } catch (err) {
-    error.value = errorText(err, 'Could not load your tokens.');
+    error.value = errorText(err, tr('text.couldNotLoadYourTokens'));
   } finally {
     loaded.value = true;
   }
@@ -236,12 +238,12 @@ const make = async () => {
   error.value = '';
   const full = access.value === 'full';
   if (name.value.trim() === '') {
-    error.value = 'Enter a name.';
+    error.value = tr('text.enterAName');
     return;
   }
   const chosen = scopes.value.map((s) => s.name).filter((n) => picked.value.includes(n));
   if (!full && chosen.length === 0) {
-    error.value = 'Pick at least one thing the token can use, or full account access.';
+    error.value = tr('text.pickAtLeastOneThingTheTokenCan');
     return;
   }
   busy.value = true;
@@ -251,7 +253,7 @@ const make = async () => {
     shown.value = { name: made.token.name, secret: made.secret, rotated: false };
     adding.value = false;
   } catch (err) {
-    error.value = errorText(err, 'Could not make the token.');
+    error.value = errorText(err, tr('text.couldNotMakeTheToken'));
   } finally {
     busy.value = false;
   }

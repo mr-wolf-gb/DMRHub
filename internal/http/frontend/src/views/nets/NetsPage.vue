@@ -23,7 +23,7 @@
   <div class="space-y-6">
     <!-- Showcase nets -->
     <div v-if="showcaseNets.length > 0" class="space-y-3">
-      <h2 class="text-lg font-semibold">Featured Nets</h2>
+      <h2 class="text-lg font-semibold">{{ t('text.featuredNets') }}</h2>
       <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <Card
           v-for="net in showcaseNets"
@@ -49,16 +49,16 @@
           <CardContent>
             <div class="flex items-center justify-between text-sm">
               <span class="text-muted-foreground">
-                Started by {{ net.started_by_user.callsign }}
+                {{ t('text.startedByNetStartedByUserCallsign', { p1: net.started_by_user.callsign }) }}
               </span>
-              <span class="font-medium">{{ net.check_in_count }} check-ins</span>
+              <span class="font-medium">{{ t('text.netCheckInCountCheckIns', { p1: net.check_in_count }) }}</span>
             </div>
             <div class="mt-2">
               <RouterLink
                 :to="`/nets/${net.id}`"
                 class="text-sm text-primary hover:underline"
               >
-                View Details
+                {{ t('text.viewDetails') }}
               </RouterLink>
             </div>
           </CardContent>
@@ -68,7 +68,7 @@
 
     <!-- Upcoming scheduled nets -->
     <div v-if="upcomingNets.length > 0" class="space-y-3">
-      <h2 class="text-lg font-semibold">Upcoming Nets</h2>
+      <h2 class="text-lg font-semibold">{{ t('text.upcomingNets') }}</h2>
       <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <Card v-for="sn in upcomingNets" :key="sn.id" class="border-blue-500/30 bg-blue-50/5">
           <CardHeader class="pb-2">
@@ -103,7 +103,7 @@
         <div class="flex items-center justify-between">
           <div>
             <CardTitle>Nets</CardTitle>
-            <CardDescription>Active and past net check-in sessions</CardDescription>
+            <CardDescription>{{ t('text.activeAndPastNetCheckInSessions') }}</CardDescription>
           </div>
         </div>
       </CardHeader>
@@ -127,6 +127,7 @@
 </template>
 
 <script lang="ts">
+import { useI18n } from 'vue-i18n';
 import type { DataTableColumn } from '@/components/ui/data-table';
 import { h } from 'vue';
 import { RouterLink } from 'vue-router';
@@ -141,6 +142,7 @@ import { netSchedule } from '@/lib/timeConversion';
 
 
 export default {
+  setup: () => ({ t: useI18n().t }),
   components: {
     Card,
     CardContent,

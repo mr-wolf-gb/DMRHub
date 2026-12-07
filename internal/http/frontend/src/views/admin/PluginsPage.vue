@@ -23,33 +23,33 @@
   <div class="flex flex-col gap-6">
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div class="flex flex-col gap-1.5">
-        <h1 class="text-2xl font-semibold">Plugins</h1>
+        <h1 class="text-2xl font-semibold">{{ t('text.plugins') }}</h1>
         <p class="text-sm text-muted-foreground">
-          Programs that answer the calls to their own IDs, such as the parrot or the location server.
+          {{ t('text.programsThatAnswerTheCallsToTheirOwn') }}
         </p>
       </div>
       <div class="flex flex-wrap gap-2">
         <ShadButton as-child>
-          <RouterLink to="/admin/plugins/upload" data-test="upload-plugin">Upload a plugin</RouterLink>
+          <RouterLink to="/admin/plugins/upload" data-test="upload-plugin">{{ t('text.uploadAPlugin') }}</RouterLink>
         </ShadButton>
         <ShadButton as-child variant="outline">
-          <RouterLink to="/admin/plugins/new" data-test="add-plugin">Add an external plugin</RouterLink>
+          <RouterLink to="/admin/plugins/new" data-test="add-plugin">{{ t('text.addAnExternalPlugin') }}</RouterLink>
         </ShadButton>
       </div>
     </div>
 
-    <p v-if="state === 'error'" class="text-sm text-destructive">Could not load the plugins.</p>
+    <p v-if="state === 'error'" class="text-sm text-destructive">{{ t('text.couldNotLoadThePlugins') }}</p>
 
     <ul v-else-if="state === 'ready'" class="flex flex-col rounded-xl border sm:hidden" data-test="plugins-stacked">
-      <li v-if="plugins.length === 0" class="px-4 py-6 text-sm text-muted-foreground">No plugins yet.</li>
+      <li v-if="plugins.length === 0" class="px-4 py-6 text-sm text-muted-foreground">{{ t('text.noPluginsYet') }}</li>
       <li v-for="p in plugins" :key="p.id" class="flex items-start justify-between gap-3 border-b px-4 py-3 last:border-b-0">
         <div class="flex min-w-0 flex-col gap-0.5 text-sm">
           <b class="font-semibold">{{ p.name }}</b>
           <span><PluginBadge :kind="p.kind" /> <span v-if="p.version" class="font-mono">{{ p.version }}</span></span>
           <span>{{ formatRanges(p.ranges) }}</span>
-          <span class="text-muted-foreground">{{ status(p, now) }} · {{ p.calls_today }} today</span>
+          <span class="text-muted-foreground">{{ t('text.statusPNowPCallsTodayToday', { p1: status(p, now), p2: p.calls_today }) }}</span>
         </div>
-        <RouterLink :to="`/admin/plugins/${p.id}`" class="text-sm text-primary underline-offset-4 hover:underline">Edit</RouterLink>
+        <RouterLink :to="`/admin/plugins/${p.id}`" class="text-sm text-primary underline-offset-4 hover:underline">{{ t('text.edit') }}</RouterLink>
       </li>
     </ul>
 
@@ -57,18 +57,18 @@
       <table class="w-full border-collapse text-sm">
         <thead>
           <tr class="bg-muted/50 text-left text-muted-foreground">
-            <th class="px-4 py-3 font-medium">Name</th>
-            <th class="px-4 py-3 font-medium">Runs</th>
-            <th class="px-4 py-3 font-medium">Version</th>
-            <th class="px-4 py-3 font-medium">IDs</th>
-            <th class="px-4 py-3 font-medium">Status</th>
-            <th class="px-4 py-3 font-medium">Calls today</th>
-            <th class="px-4 py-3 font-medium"><span class="sr-only">Actions</span></th>
+            <th class="px-4 py-3 font-medium">{{ t('text.name') }}</th>
+            <th class="px-4 py-3 font-medium">{{ t('text.runs') }}</th>
+            <th class="px-4 py-3 font-medium">{{ t('text.version') }}</th>
+            <th class="px-4 py-3 font-medium">{{ t('text.ids') }}</th>
+            <th class="px-4 py-3 font-medium">{{ t('text.status') }}</th>
+            <th class="px-4 py-3 font-medium">{{ t('text.callsToday') }}</th>
+            <th class="px-4 py-3 font-medium"><span class="sr-only">{{ t('text.actions') }}</span></th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="plugins.length === 0">
-            <td colspan="7" class="px-4 py-6 text-muted-foreground" data-test="no-plugins">No plugins yet.</td>
+            <td colspan="7" class="px-4 py-6 text-muted-foreground" data-test="no-plugins">{{ t('text.noPluginsYet') }}</td>
           </tr>
           <tr v-for="p in plugins" :key="p.id" class="border-t" :data-test="`plugin-${p.id}`">
             <td class="px-4 py-3.5 font-semibold">{{ p.name }}</td>
@@ -83,7 +83,7 @@
             </td>
             <td class="px-4 py-3.5 tabular-nums">{{ p.calls_today }}</td>
             <td class="px-4 py-3.5 text-right">
-              <RouterLink :to="`/admin/plugins/${p.id}`" class="text-primary underline-offset-4 hover:underline">Edit</RouterLink>
+              <RouterLink :to="`/admin/plugins/${p.id}`" class="text-primary underline-offset-4 hover:underline">{{ t('text.edit') }}</RouterLink>
             </td>
           </tr>
         </tbody>
@@ -93,6 +93,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { onMounted, onUnmounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useHead } from '@unhead/vue';
@@ -100,6 +101,8 @@ import { useHead } from '@unhead/vue';
 import { Button as ShadButton } from '@/components/ui/button';
 import PluginBadge from '@/components/PluginBadge.vue';
 import { formatRanges, listPlugins, status, statusTone, type AdminPlugin } from '@/services/plugins';
+
+const { t } = useI18n();
 
 useHead({ title: 'Plugins' });
 

@@ -22,13 +22,12 @@
 <template>
   <Card class="mb-5" data-test="transcoding-card">
     <CardHeader class="flex flex-wrap items-center justify-between gap-2">
-      <CardTitle>AMBE servers</CardTitle>
+      <CardTitle>{{ t('text.ambeServers') }}</CardTitle>
       <span class="flex flex-wrap gap-1.5"><SourceChips :setting="setting" /></span>
     </CardHeader>
     <CardContent>
       <p class="mb-3 text-sm text-muted-foreground">
-        AMBEserver protocol, usually UDP port 2460. A call tries the servers in this order and holds one server for its
-        whole length.
+        {{ t('text.ambeserverProtocolUsuallyUdpPort2460ACall') }}
       </p>
       <div class="grid gap-2" data-test="ambe-servers">
         <div
@@ -48,9 +47,9 @@
           />
           <ShadInput
             :disabled="locked"
-            aria-label="Calls at once"
+            :aria-label="t('text.callsAtOnce')"
             inputmode="numeric"
-            placeholder="No limit"
+            :placeholder="t('text.noLimit')"
             :model-value="callsText(row.calls)"
             :aria-invalid="invalidCalls(row) ? true : undefined"
             :data-test="`ambe-server-calls-${i}`"
@@ -70,15 +69,15 @@
             :disabled="locked"
             :data-test="`ambe-server-remove-${i}`"
             @click="removeRow(i)"
-          >Remove</ShadButton>
+          >{{ t('text.remove') }}</ShadButton>
         </div>
       </div>
       <p class="mt-1.5 text-sm text-muted-foreground">
-        Calls at once: empty is no limit. Use 1 for a server with one vocoder chip.
+        {{ t('text.callsAtOnceEmptyIsNoLimitUse') }}
       </p>
       <div class="mt-2.5">
         <ShadButton type="button" variant="outline" size="sm" :disabled="locked" data-test="ambe-server-add" @click="addRow">
-          Add a server
+          {{ t('text.addAServer') }}
         </ShadButton>
       </div>
       <SettingNote path="dmr.transcoding.ambe-servers" menu class="mt-2" />
@@ -88,6 +87,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import SettingNote from '@/components/setup/SettingNote.vue';
 import SourceChips from '@/components/setup/menu/SourceChips.vue';
@@ -101,6 +101,8 @@ import {
 import { fieldLocked } from '@/lib/setupMenu';
 import type { Setting } from '@/lib/setupState';
 import API from '@/services/API';
+
+const { t } = useI18n();
 
 const REFRESH_MS = 5000;
 

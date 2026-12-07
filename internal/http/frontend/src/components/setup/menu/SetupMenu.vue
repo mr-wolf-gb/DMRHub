@@ -23,7 +23,7 @@
   <div class="grid items-start gap-7 md:grid-cols-[240px_minmax(0,1fr)]">
     <nav
       class="flex gap-1 overflow-x-auto rounded-xl border bg-sidebar p-1.5 md:sticky md:top-4 md:block md:max-h-[calc(100vh-2rem)] md:overflow-y-auto md:px-2 md:py-2.5"
-      aria-label="Setup areas"
+      :aria-label="t('text.setupAreas')"
       data-test="setup-menu"
     >
       <template v-for="g in groups" :key="g.name">
@@ -31,31 +31,31 @@
           {{ g.name }}
         </h4>
         <RouterLink
-          v-for="t in g.tabs"
-          :key="t.id"
-          :to="{ hash: `#${t.id}` }"
+          v-for="tabItem in g.tabs"
+          :key="tabItem.id"
+          :to="{ hash: `#${tabItem.id}` }"
           class="no-underline flex items-center gap-2 rounded-[7px] px-2.5 py-1.5 font-medium whitespace-nowrap text-foreground hover:bg-sidebar-accent"
-          :class="t.id === tab.id ? 'bg-sidebar-accent font-bold shadow-[inset_3px_0_0_var(--primary)]' : ''"
-          :aria-current="t.id === tab.id ? 'page' : undefined"
-          :data-test="`menu-${t.id}`"
+          :class="tabItem.id === tab.id ? 'bg-sidebar-accent font-bold shadow-[inset_3px_0_0_var(--primary)]' : ''"
+          :aria-current="tabItem.id === tab.id ? 'page' : undefined"
+          :data-test="`menu-${tabItem.id}`"
         >
-          {{ t.name }}
+          {{ tabItem.name }}
           <span
-            v-if="marks[t.id] === 'error'"
+            v-if="marks[tabItem.id] === 'error'"
             class="ml-auto size-2 shrink-0 rounded-full bg-destructive-foreground"
-            title="Needs a fix"
-            :data-test="`menu-error-${t.id}`"
-          ><span class="sr-only">Needs a fix</span></span>
+            :title="t('text.needsAFix')"
+            :data-test="`menu-error-${tabItem.id}`"
+          ><span class="sr-only">{{ t('text.needsAFix') }}</span></span>
           <span
-            v-else-if="marks[t.id] === 'dirty'"
+            v-else-if="marks[tabItem.id] === 'dirty'"
             class="ml-auto size-2 shrink-0 rounded-full bg-amber-500"
-            title="Unsaved changes"
-            :data-test="`menu-dirty-${t.id}`"
-          ><span class="sr-only">Unsaved changes</span></span>
+            :title="t('text.unsavedChanges')"
+            :data-test="`menu-dirty-${tabItem.id}`"
+          ><span class="sr-only">{{ t('text.unsavedChanges') }}</span></span>
           <span
-            v-else-if="startOnly(t)"
+            v-else-if="startOnly(tabItem)"
             class="ml-auto hidden text-[11px] font-medium text-muted-foreground md:inline"
-          >Read at start</span>
+          >{{ t('text.readAtStart') }}</span>
         </RouterLink>
       </template>
     </nav>
@@ -75,7 +75,7 @@
         data-test="section-note"
       >
         <span class="inline-flex items-center gap-1.5 rounded-full border px-2 text-xs font-semibold leading-5 whitespace-nowrap text-muted-foreground">
-          <span class="size-1.5 rounded-[2px] border border-muted-foreground" />Read at start
+          <span class="size-1.5 rounded-[2px] border border-muted-foreground" />{{ t('text.readAtStart') }}
         </span>
         <span>{{ startNote }}</span>
       </div>
@@ -111,6 +111,8 @@
 </template>
 
 <script setup lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import SetupCard from '@/components/setup/menu/SetupCard.vue';
@@ -119,6 +121,8 @@ import {
   AMBE_SERVERS, tabReadOnly, tabStartOnly, type Read, type TabDef, type TabGroup, type TabMark,
 } from '@/lib/setupMenu';
 import type { SetupState } from '@/lib/setupState';
+
+const { t } = useI18n();
 
 const props = defineProps<{
   tabs: TabDef[];
@@ -143,7 +147,7 @@ const startOnly = (t: TabDef): boolean => tabStartOnly(t, props.state) && tabRea
 
 const startNote = computed(() => (props.wizard
   ? 'DMRHub reads these at start, and the setup wizard changes them only while DMRHub cannot reach its database. Change them in the config file or the environment, then restart DMRHub.'
-  : 'DMRHub reads these at start. Change them in the config file or the environment, then restart DMRHub.'));
+  : tr('text.dmrhubReadsTheseAtStartChangeThemIn')));
 
 const forward = (path: string, value: unknown) => emit('set', path, value);
 </script>

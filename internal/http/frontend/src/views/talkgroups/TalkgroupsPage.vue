@@ -21,15 +21,17 @@
 
 <template>
   <div>
-    <h1>Talkgroups</h1>
+    <h1>{{ t('text.talkgroups') }}</h1>
     <TalkgroupTable />
   </div>
 </template>
 
 <script lang="ts">
+import { useI18n } from 'vue-i18n';
 import TalkgroupTable from '@/components/TalkgroupTable.vue';
 
 export default {
+  setup: () => ({ t: useI18n().t }),
   components: {
     TalkgroupTable,
   },

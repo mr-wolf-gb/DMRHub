@@ -18,6 +18,7 @@
 // The source code is available at <https://github.com/USA-RedDragon/DMRHub>
 
 import type { Option, Read } from '@/lib/setupMenu';
+import { translate as tr } from '@/lib/i18n';
 
 /** The voice sets that DMRHub embeds, as internal/prompts/voices holds them. */
 export const PROMPT_VOICES: Option[] = [
@@ -38,21 +39,21 @@ export interface SpokenRefusal {
 
 /** The refusals and on-air code replies that the hub speaks, with when each plays. */
 export const SPOKEN_REFUSALS: SpokenRefusal[] = [
-  { clip: 'talkgroup-not-found', when: 'The talkgroup does not exist', text: 'Talkgroup not found.' },
-  { clip: 'talkgroup-restricted', when: 'The talkgroup is not open to the repeater', text: 'Talkgroup restricted.' },
-  { clip: 'talkgroup-blocked', when: 'The repeater blocks the talkgroup', text: 'Talkgroup blocked here.' },
-  { clip: 'timeslot-reserved', when: 'The timeslot is locked to other users', text: 'Timeslot reserved.' },
-  { clip: 'radio-id-not-registered', when: 'The radio may not transmit on this network', text: 'Radio ID not registered.' },
-  { clip: 'time-out', when: 'The transmission ran past the longest one allowed', text: 'Time out.' },
+  { clip: 'talkgroup-not-found', when: tr('text.theTalkgroupDoesNotExist'), text: tr('text.talkgroupNotFound') },
+  { clip: 'talkgroup-restricted', when: tr('text.theTalkgroupIsNotOpenToTheRepeater'), text: tr('text.talkgroupRestricted') },
+  { clip: 'talkgroup-blocked', when: tr('text.theRepeaterBlocksTheTalkgroup'), text: tr('text.talkgroupBlockedHere') },
+  { clip: 'timeslot-reserved', when: tr('text.theTimeslotIsLockedToOtherUsers'), text: tr('text.timeslotReserved') },
+  { clip: 'radio-id-not-registered', when: tr('text.theRadioMayNotTransmitOnThisNetwork'), text: tr('text.radioIdNotRegistered') },
+  { clip: 'time-out', when: tr('text.theTransmissionRanPastTheLongestOne'), text: tr('text.timeOut') },
   {
     clip: 'channel-busy',
-    when: 'Another call held the timeslot when the radio keyed up',
-    text: 'Channel busy.',
+    when: tr('text.anotherCallHeldTheTimeslotWhenTheRadio'),
+    text: tr('text.channelBusy'),
     applies: (read) => read('dmr.routing.contention') === 'first',
   },
-  { clip: 'code-needed', when: 'The radio needs its on-air code', text: 'Code needed.' },
-  { clip: 'unlocked', when: 'The on-air code was right', text: 'Unlocked.' },
-  { clip: 'wrong-code', when: 'The on-air code was wrong', text: 'Wrong code.' },
+  { clip: 'code-needed', when: tr('text.theRadioNeedsItsOnAirCode'), text: tr('text.codeNeeded') },
+  { clip: 'unlocked', when: tr('text.theOnAirCodeWasRight'), text: tr('text.unlockedPrompt') },
+  { clip: 'wrong-code', when: tr('text.theOnAirCodeWasWrong'), text: tr('text.wrongCode') },
 ];
 
 let playing: HTMLAudioElement | null = null;

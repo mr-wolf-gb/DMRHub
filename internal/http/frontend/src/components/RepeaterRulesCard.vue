@@ -22,11 +22,11 @@
 <template>
   <Card data-test="repeater-rules">
     <CardHeader>
-      <CardTitle>Rules</CardTitle>
+      <CardTitle>{{ t('text.rules') }}</CardTitle>
     </CardHeader>
     <CardContent v-if="loaded" class="flex flex-col gap-6">
       <section class="flex flex-col gap-3">
-        <h3 class="text-sm font-semibold">Slot lock</h3>
+        <h3 class="text-sm font-semibold">{{ t('text.slotLock') }}</h3>
         <div class="grid items-start gap-4 md:grid-cols-2">
           <div
             v-for="slot in slots"
@@ -56,12 +56,12 @@
                 <ShadInput
                   v-model="userQuery[slot]"
                   class="h-8 min-w-0 flex-[1_1_9rem] font-mono"
-                  placeholder="DMR ID or callsign"
+                  :placeholder="t('text.dmrIdOrCallsign')"
                   :aria-label="`Add user to ${slotTitle(slot)}`"
                   :aria-invalid="!!userError[slot]"
                   :data-test="`${slot}-add-user`"
                 />
-                <ShadButton type="submit" variant="outline" size="sm">Add</ShadButton>
+                <ShadButton type="submit" variant="outline" size="sm">{{ t('text.add') }}</ShadButton>
                 <p v-if="userError[slot]" class="w-full text-sm text-destructive">{{ userError[slot] }}</p>
               </form>
             </template>
@@ -71,7 +71,7 @@
       <Separator />
       <section class="flex flex-col gap-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 id="tg-mode-label" class="text-sm font-semibold">Talkgroups</h3>
+          <h3 id="tg-mode-label" class="text-sm font-semibold">{{ t('text.talkgroups') }}</h3>
           <SegmentPicker
             name="tg-mode"
             labelled-by="tg-mode-label"
@@ -92,26 +92,28 @@
             <ShadInput
               v-model="tgQuery"
               class="h-8 min-w-0 flex-[1_1_9rem] font-mono"
-              placeholder="Talkgroup ID"
-              aria-label="Add talkgroup"
+              :placeholder="t('text.talkgroupId')"
+              :aria-label="t('text.addTalkgroup')"
               :aria-invalid="!!tgError"
               data-test="add-talkgroup"
             />
-            <ShadButton type="submit" variant="outline" size="sm">Add</ShadButton>
+            <ShadButton type="submit" variant="outline" size="sm">{{ t('text.add') }}</ShadButton>
             <p v-if="tgError" class="w-full text-sm text-destructive">{{ tgError }}</p>
           </form>
         </template>
       </section>
       <div class="flex flex-wrap items-center justify-end gap-2">
         <span v-if="message" class="mr-auto text-sm" :class="failed ? 'text-destructive' : 'text-muted-foreground'" data-test="rules-message">{{ message }}</span>
-        <ShadButton type="button" variant="outline" :disabled="busy" data-test="rules-reset" @click="reset">Reset</ShadButton>
-        <ShadButton type="button" :disabled="busy" data-test="rules-save" @click="save">Save</ShadButton>
+        <ShadButton type="button" variant="outline" :disabled="busy" data-test="rules-reset" @click="reset">{{ t('text.reset') }}</ShadButton>
+        <ShadButton type="button" :disabled="busy" data-test="rules-save" @click="save">{{ t('text.save') }}</ShadButton>
       </div>
     </CardContent>
   </Card>
 </template>
 
 <script setup lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { onMounted, reactive, ref } from 'vue';
 import { Button as ShadButton } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -120,6 +122,8 @@ import { Separator } from '@/components/ui/separator';
 import SegmentPicker from '@/components/SegmentPicker.vue';
 import API from '@/services/API';
 import { errorText } from '@/services/settings';
+
+const { t } = useI18n();
 
 type Slot = 'ts1' | 'ts2';
 type Mode = 'off' | 'block' | 'allow';
@@ -207,7 +211,7 @@ const addUser = async (slot: Slot) => {
     userQuery[slot] = '';
     userError[slot] = '';
   } catch (err) {
-    userError[slot] = errorText(err, 'No such user');
+    userError[slot] = errorText(err, tr('text.noSuchUser'));
   }
 };
 
@@ -219,7 +223,7 @@ const addTalkgroup = async () => {
   const q = tgQuery.value.trim();
   if (!q) return;
   if (!/^\d+$/.test(q)) {
-    tgError.value = 'No such talkgroup';
+    tgError.value = tr('text.noSuchTalkgroup');
     return;
   }
   try {
@@ -231,7 +235,7 @@ const addTalkgroup = async () => {
     tgQuery.value = '';
     tgError.value = '';
   } catch {
-    tgError.value = 'No such talkgroup';
+    tgError.value = tr('text.noSuchTalkgroup');
   }
 };
 
@@ -249,7 +253,7 @@ const save = async () => {
   failed.value = false;
   if (draft.mode !== 'off' && draft.talkgroups.length === 0) {
     failed.value = true;
-    message.value = 'List at least one talkgroup';
+    message.value = tr('text.listAtLeastOneTalkgroup');
     return;
   }
   busy.value = true;
@@ -264,7 +268,7 @@ const save = async () => {
     message.value = 'Saved.';
   } catch (err) {
     failed.value = true;
-    message.value = errorText(err, 'Could not save. Try again later.');
+    message.value = errorText(err, tr('text.couldNotSaveTryAgainLater'));
   } finally {
     busy.value = false;
   }

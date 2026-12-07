@@ -22,16 +22,15 @@
 <template>
   <Card data-test="store-forward-card">
     <CardHeader>
-      <CardTitle>Store and forward</CardTitle>
+      <CardTitle>{{ t('text.storeAndForward') }}</CardTitle>
       <CardDescription>
-        When your radio is off the air, DMRHub keeps the text messages sent to it and sends them when your radio is
-        heard again.
+        {{ t('text.whenYourRadioIsOffTheAirDmrhub') }}
       </CardDescription>
     </CardHeader>
     <CardContent class="flex flex-col gap-4">
       <div class="flex items-start justify-between gap-4">
         <div class="flex flex-col gap-1">
-          <span id="store-forward-label" class="font-medium">Store and forward</span>
+          <span id="store-forward-label" class="font-medium">{{ t('text.storeAndForward') }}</span>
           <p class="text-sm" :class="on ? '' : 'text-muted-foreground'" data-test="store-forward-status">
             {{ on ? 'On.' : 'Off.' }}
           </p>
@@ -51,10 +50,10 @@
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Waiting</TableHead>
-              <TableHead>From</TableHead>
-              <TableHead>To</TableHead>
-              <TableHead>Since</TableHead>
+              <TableHead>{{ t('text.waiting') }}</TableHead>
+              <TableHead>{{ t('text.from') }}</TableHead>
+              <TableHead>{{ t("text.to") }}</TableHead>
+              <TableHead>{{ t('text.since') }}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -62,7 +61,7 @@
               <TableCell class="whitespace-normal break-words">
                 "{{ h.text }}"
                 <p v-if="!h.format_known" class="text-xs text-muted-foreground" data-test="held-format-unknown">
-                  Waits until your radio sends a text, so DMRHub can send it in your radio's format.
+                  {{ t('text.waitsUntilYourRadioSendsATextSo') }}
                 </p>
               </TableCell>
               <TableCell>{{ h.source_callsign || h.source_id }}</TableCell>
@@ -78,12 +77,16 @@
 </template>
 
 <script setup lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { onMounted, ref } from 'vue';
 import { format } from 'date-fns';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { errorText, getHeldTexts, setStoreForward, type HeldText } from '@/services/settings';
+
+const { t } = useI18n();
 
 const props = defineProps<{ enabled: boolean; holdDays?: number }>();
 
@@ -99,7 +102,7 @@ const loadHeld = async () => {
   try {
     held.value = await getHeldTexts();
   } catch (err) {
-    error.value = errorText(err, 'Could not load the waiting messages.');
+    error.value = errorText(err, tr('text.couldNotLoadTheWaitingMessages'));
   }
 };
 
@@ -117,7 +120,7 @@ const onSwitch = async (value: boolean) => {
       await loadHeld();
     }
   } catch (err) {
-    error.value = errorText(err, value ? 'Could not turn on store and forward.' : 'Could not turn off store and forward.');
+    error.value = errorText(err, value ? tr('text.couldNotTurnOnStoreAndForward') : tr('text.couldNotTurnOffStoreAndForward'));
   } finally {
     saving.value = false;
   }

@@ -23,21 +23,21 @@
   <div class="enroll-panel">
     <template v-if="tab === 'freedmr'">
       <TestedPill tested text="FreeDMR 546165e" />
-      <h3>1. Add the link to freedmr.cfg</h3>
-      <CodeBlock title="freedmr.cfg" :segments="freeDMRCfg" />
-      <h3>2. Restart FreeDMR</h3>
-      <CodeBlock title="Shell" :segments="freeDMRShell" />
+      <h3>{{ t('text.1AddTheLinkToFreedmrCfg') }}</h3>
+      <CodeBlock :title="t('text.freedmrCfg')" :segments="freeDMRCfg" />
+      <h3>{{ t('text.2RestartFreedmr') }}</h3>
+      <CodeBlock :title="t('text.shell')" :segments="freeDMRShell" />
     </template>
 
     <template v-else-if="tab === 'hblink3'">
       <TestedPill tested text="HBlink3 1db2730" />
-      <h3>1. Add the link to hblink.cfg</h3>
-      <CodeBlock title="hblink.cfg" :segments="hblinkCfg" />
-      <h3>2. Bridge it in rules.py</h3>
-      <p>This bridges TG 3100 to timeslot 1 of your <code>MASTER</code> system, here <code>LOCAL</code>.</p>
-      <CodeBlock title="rules.py" :segments="hblinkRules" />
-      <h3>3. Restart HBlink3</h3>
-      <CodeBlock title="Shell" :segments="hblinkShell" />
+      <h3>{{ t('text.1AddTheLinkToHblinkCfg') }}</h3>
+      <CodeBlock :title="t('text.hblinkCfg')" :segments="hblinkCfg" />
+      <h3>{{ t('text.2BridgeItInRulesPy') }}</h3>
+      <p>{{ t('text.thisBridgesTg3100ToTimeslot1Of') }} <code>MASTER</code> {{ t('text.systemHere') }} <code>LOCAL</code>.</p>
+      <CodeBlock :title="t('text.rulesPy')" :segments="hblinkRules" />
+      <h3>{{ t('text.3RestartHblink3') }}</h3>
+      <CodeBlock :title="t('text.shell')" :segments="hblinkShell" />
     </template>
 
     <template v-else-if="tab === 'other'">
@@ -59,12 +59,15 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
 import { snippet, val } from '@/lib/enroll';
 import type { PeerTab, PeerValues } from '@/lib/peer';
 import CodeBlock from '@/components/enroll/CodeBlock.vue';
 import StepTable from '@/components/enroll/StepTable.vue';
 import TestedPill from '@/components/enroll/TestedPill.vue';
+
+const { t } = useI18n();
 
 const props = defineProps<{ tab: PeerTab; values: PeerValues }>();
 

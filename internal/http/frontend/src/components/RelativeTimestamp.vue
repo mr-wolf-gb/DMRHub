@@ -24,7 +24,7 @@
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger as-child>
-          <span v-if="active">Active</span>
+          <span v-if="active">{{ t('text.active') }}</span>
           <span v-else>{{ relativeTime }}</span>
         </TooltipTrigger>
         <TooltipContent side="top" class="max-w-xs">
@@ -36,10 +36,12 @@
 </template>
 
 <script lang="ts">
+import { useI18n } from 'vue-i18n';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { format, formatDistanceToNowStrict } from 'date-fns';
 
 export default {
+  setup: () => ({ t: useI18n().t }),
   name: 'RelativeTimestamp',
   components: {
     Tooltip,

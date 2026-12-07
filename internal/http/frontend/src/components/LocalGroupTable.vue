@@ -24,21 +24,21 @@
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>Name</TableHead>
-          <TableHead>Talkgroup</TableHead>
-          <TableHead>Repeaters</TableHead>
-          <TableHead>Owner</TableHead>
+          <TableHead>{{ t('text.name') }}</TableHead>
+          <TableHead>{{ t('text.talkgroup') }}</TableHead>
+          <TableHead>{{ t('text.repeaters') }}</TableHead>
+          <TableHead>{{ t('text.owner') }}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         <TableRow v-if="loading">
-          <TableCell colspan="4" class="text-muted-foreground">Loading...</TableCell>
+          <TableCell colspan="4" class="text-muted-foreground">{{ t('text.loading') }}</TableCell>
         </TableRow>
         <TableRow v-else-if="error">
           <TableCell colspan="4" class="text-destructive">{{ error }}</TableCell>
         </TableRow>
         <TableRow v-else-if="groups.length === 0">
-          <TableCell colspan="4" class="text-muted-foreground">No local groups yet</TableCell>
+          <TableCell colspan="4" class="text-muted-foreground">{{ t('text.noLocalGroupsYet') }}</TableCell>
         </TableRow>
         <TableRow v-for="g in groups" v-else :key="g.id">
           <TableCell>
@@ -54,11 +54,15 @@
 </template>
 
 <script setup lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { listLocalGroups, type LocalGroup } from '@/services/localGroups';
 import { errorText } from '@/services/settings';
+
+const { t } = useI18n();
 
 const groups = ref<LocalGroup[]>([]);
 const loading = ref(true);
@@ -68,7 +72,7 @@ onMounted(async () => {
   try {
     groups.value = (await listLocalGroups()).groups ?? [];
   } catch (err) {
-    error.value = errorText(err, 'Could not load the local groups');
+    error.value = errorText(err, tr('text.couldNotLoadTheLocalGroups'));
   } finally {
     loading.value = false;
   }

@@ -28,14 +28,14 @@
     <CardHeader>
       <CardTitle>{{ sw.title }}</CardTitle>
       <CardDescription v-if="sw.description">{{ sw.description }}</CardDescription>
-      <p class="text-xs text-muted-foreground" data-test="plugin-switch-plugin">From the plugin {{ sw.plugin }}.</p>
+      <p class="text-xs text-muted-foreground" data-test="plugin-switch-plugin">{{ t('text.fromThePluginSwPlugin', { p1: sw.plugin }) }}</p>
     </CardHeader>
     <CardContent class="flex flex-col gap-4">
       <div class="flex items-start justify-between gap-4">
         <div class="flex flex-col gap-1">
           <span :id="labelID(sw)" class="font-medium">{{ sw.title }}</span>
           <p class="text-sm" :class="sw.on ? '' : 'text-muted-foreground'" data-test="plugin-switch-status">
-            {{ sw.on ? 'On.' : 'Off.' }}
+            {{ sw.on ? t('text.onStatus') : t('text.offStatus') }}
           </p>
         </div>
         <Switch
@@ -92,9 +92,12 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useI18n } from 'vue-i18n';
 import { Switch } from '@/components/ui/switch';
 import { codeParts, getPluginSwitches, setPluginSwitch, type PluginSwitch } from '@/services/pluginSwitches';
 import { errorText } from '@/services/settings';
+
+const { t } = useI18n();
 
 const switches = ref<PluginSwitch[]>([]);
 const busy = ref('');

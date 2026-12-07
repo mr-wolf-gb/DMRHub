@@ -24,10 +24,10 @@
     <form @submit.prevent="handleTalkgroup(!v$.$invalid)">
       <Card>
         <CardHeader>
-          <CardTitle>New Talkgroup</CardTitle>
+          <CardTitle>{{ t('text.newTalkgroup') }}</CardTitle>
         </CardHeader>
         <CardContent>
-          <label class="field-label" for="id">Talkgroup ID</label>
+          <label class="field-label" for="id">{{ t('text.talkgroupId') }}</label>
           <ShadInput
             id="id"
             type="text"
@@ -48,7 +48,7 @@
             </small>
           </span>
           <br />
-          <label class="field-label" for="name">Name</label>
+          <label class="field-label" for="name">{{ t('text.name') }}</label>
           <ShadInput
             id="name"
             type="text"
@@ -72,7 +72,7 @@
             </small>
           </span>
           <br />
-          <label class="field-label" for="description">Description</label>
+          <label class="field-label" for="description">{{ t('text.description') }}</label>
           <ShadInput
             id="description"
             type="text"
@@ -99,7 +99,7 @@
             </small>
           </span>
           <br />
-          <label class="field-label" for="admins">Admins</label>
+          <label class="field-label" for="admins">{{ t('text.admins') }}</label>
           <span>
             <select
               id="admins"
@@ -111,7 +111,7 @@
             </select>
           </span>
           <br />
-          <label class="field-label" for="ncos">Net Control Operators</label>
+          <label class="field-label" for="ncos">{{ t('text.netControlOperators') }}</label>
           <span>
             <select
               id="ncos"
@@ -125,7 +125,7 @@
         </CardContent>
         <CardFooter>
           <div class="card-footer">
-            <ShadButton type="submit" variant="outline" size="sm">Save</ShadButton>
+            <ShadButton type="submit" variant="outline" size="sm">{{ t('text.save') }}</ShadButton>
           </div>
         </CardFooter>
       </Card>
@@ -134,6 +134,8 @@
 </template>
 
 <script lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { Button as ShadButton } from '@/components/ui/button';
 import { Input as ShadInput } from '@/components/ui/input';
 import {
@@ -158,10 +160,10 @@ export default {
     ShadInput,
   },
   head: {
-    title: 'New Talkgroup',
+    title: tr('text.newTalkgroup'),
     titleTemplate: 'Admin | %s | ' + (localStorage.getItem('title') || 'DMRHub'),
   },
-  setup: () => ({ v$: useVuelidate() }),
+  setup: () => ({ v$: useVuelidate(), t: useI18n().t }),
   created() {},
   mounted() {
     this.getData();

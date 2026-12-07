@@ -22,31 +22,31 @@
 <template>
   <Card>
     <CardHeader>
-      <h2 class="text-lg font-semibold leading-none">Upload a plugin</h2>
-      <p class="text-sm text-muted-foreground">A plugin is one .wasm file. DMRHub runs it inside itself, on any computer DMRHub runs on.</p>
+      <h2 class="text-lg font-semibold leading-none">{{ t('text.uploadAPlugin') }}</h2>
+      <p class="text-sm text-muted-foreground">{{ t('text.aPluginIsOneWasmFileDmrhubRuns') }}</p>
     </CardHeader>
     <CardContent class="flex flex-col gap-4">
       <div class="grid max-w-2xl gap-4">
         <div class="flex flex-col gap-1.5">
-          <label for="up-file" class="text-sm font-medium">Plugin file</label>
+          <label for="up-file" class="text-sm font-medium">{{ t('text.pluginFile') }}</label>
           <ShadInput id="up-file" type="file" accept=".wasm" class="pt-1.5" @change="choose" />
           <p v-for="(m, i) in fileErrors" :key="i" class="text-sm text-destructive" data-test="upload-error">{{ m }}</p>
         </div>
         <div v-if="manifest" class="flex flex-col gap-4" data-test="upload-details">
           <dl class="grid grid-cols-[110px_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
-            <dt class="text-muted-foreground">Name</dt>
+            <dt class="text-muted-foreground">{{ t('text.name') }}</dt>
             <dd>{{ manifest.name }}</dd>
-            <dt class="text-muted-foreground">Version</dt>
+            <dt class="text-muted-foreground">{{ t('text.version') }}</dt>
             <dd class="font-mono">{{ manifest.version }}</dd>
-            <dt class="text-muted-foreground">Author</dt>
+            <dt class="text-muted-foreground">{{ t('text.author') }}</dt>
             <dd>{{ manifest.author }}</dd>
           </dl>
           <p v-if="manifest.description" class="text-sm text-muted-foreground">{{ manifest.description }}</p>
           <div class="flex flex-col gap-1.5">
-            <label for="up-ids" class="text-sm font-medium">IDs</label>
+            <label for="up-ids" class="text-sm font-medium">{{ t('text.ids') }}</label>
             <ShadInput id="up-ids" v-model="ids" />
             <p class="text-sm text-muted-foreground">
-              The plugin asks for these. Radio and talkgroup IDs, and ranges such as 9990-9999, separated by commas.
+              {{ t('text.thePluginAsksForTheseRadioAndTalkgroup') }}
             </p>
             <p v-for="(m, i) in idErrors" :key="i" class="text-sm text-destructive" data-test="upload-ids-error">{{ m }}</p>
             <p v-if="saveError" class="text-sm text-destructive" data-test="upload-save-error">{{ saveError }}</p>
@@ -58,14 +58,14 @@
             intro="The plugin asks to reach these hosts. It can reach only the ones you allow."
           />
           <div v-if="hostErrors.length > 0" class="flex flex-col gap-1.5">
-            <span v-if="manifest.hosts.length === 0" class="text-sm font-medium">Network</span>
+            <span v-if="manifest.hosts.length === 0" class="text-sm font-medium">{{ t('text.network') }}</span>
             <p v-for="(m, i) in hostErrors" :key="i" class="text-sm text-destructive" data-test="upload-hosts-error">{{ m }}</p>
           </div>
         </div>
       </div>
       <div>
         <ShadButton type="button" :disabled="!manifest || busy || fileErrors.length > 0 || hostErrors.length > 0" data-test="upload-go" @click="upload">
-          Upload and start
+          {{ t('text.uploadAndStart') }}
         </ShadButton>
       </div>
       <p v-if="done" class="text-sm text-green-600 dark:text-green-500" data-test="upload-done">{{ done }}</p>
@@ -74,6 +74,8 @@
 </template>
 
 <script setup lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { computed, ref } from 'vue';
 import { useHead } from '@unhead/vue';
 
@@ -93,9 +95,11 @@ import {
 } from '@/services/plugins';
 import { errorText } from '@/services/settings';
 
-useHead({ title: 'Upload a plugin' });
+const { t } = useI18n();
 
-const notAPlugin = 'Choose a .wasm plugin file.';
+useHead({ title: tr('text.uploadAPlugin') });
+
+const notAPlugin = tr('text.chooseAWasmPluginFile');
 const notWasm = "This file is not a WebAssembly module. Choose the .wasm file that the plugin's build made.";
 
 const file = ref<File | null>(null);
@@ -160,7 +164,7 @@ const upload = async () => {
   problems.value = [];
   const ranges = parseIDs(ids.value);
   if (ranges === null) {
-    saveError.value = 'Use IDs and ranges such as 9990, 5050-5059.';
+    saveError.value = tr('text.useIdsAndRangesSuchAs99905050');
     return;
   }
   busy.value = true;
@@ -172,7 +176,7 @@ const upload = async () => {
     if (refusal) {
       problems.value = refusal.problems;
     } else {
-      saveError.value = errorText(err, 'Could not save. Try again later.');
+      saveError.value = errorText(err, tr('text.couldNotSaveTryAgainLater'));
     }
   } finally {
     busy.value = false;

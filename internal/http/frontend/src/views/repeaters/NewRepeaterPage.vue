@@ -24,11 +24,11 @@
     <form @submit.prevent="handleRepeater(!v$.$invalid)">
       <Card>
         <CardHeader>
-          <CardTitle>New Repeater</CardTitle>
+          <CardTitle>{{ t('text.newRepeater') }}</CardTitle>
         </CardHeader>
         <CardContent>
           <div v-if="repeaterTypes.length > 1" class="field">
-            <label class="field-label" for="repeaterType">Repeater Type</label>
+            <label class="field-label" for="repeaterType">{{ t('text.repeaterType') }}</label>
             <select
               id="repeaterType"
               v-model="repeaterType"
@@ -39,16 +39,16 @@
           </div>
           <br v-if="repeaterTypes.length > 1" />
           <div class="field">
-            <label class="field-label" for="deviceKind">Device kind</label>
+            <label class="field-label" for="deviceKind">{{ t('text.deviceKind') }}</label>
             <select id="deviceKind" v-model="deviceKind" class="ui-select">
-              <option value="">Detect from the ID</option>
-              <option value="repeater">Repeater</option>
-              <option value="hotspot">Hotspot</option>
+              <option value="">{{ t('text.detectFromTheId') }}</option>
+              <option value="repeater">{{ t('text.repeater') }}</option>
+              <option value="hotspot">{{ t('text.hotspot') }}</option>
             </select>
-            <small class="field-help">An 8-digit ID is always a repeater. Pick a kind when a 7-digit ID could be either.</small>
+            <small class="field-help">{{ t('text.an8DigitIdIsAlwaysARepeater') }}</small>
           </div>
           <br />
-          <label class="field-label" for="radioID">DMR Radio ID</label>
+          <label class="field-label" for="radioID">{{ t('text.dmrRadioId') }}</label>
           <ShadInput
             id="radioID"
             type="text"
@@ -76,12 +76,12 @@
           <br />
           <br />
           <div v-if="isAdmin" class="field" data-test="owner-field">
-            <label class="field-label" for="owner-search">Owner</label>
+            <label class="field-label" for="owner-search">{{ t('text.owner') }}</label>
             <UserPicker
               v-model="ownerID"
               :users="ownerChoices"
               name="owner"
-              label="Owner"
+              :label="t('text.owner')"
               input-id="owner-search"
               test-prefix="owner"
             />
@@ -94,14 +94,14 @@
                 type="checkbox"
                 v-model="simplexRepeater"
               />
-              Simplex Repeater
+              {{ t('text.simplexRepeater') }}
             </label>
-            <small class="field-help">When enabled, transmissions on one timeslot are echoed back on the opposite timeslot.</small>
+            <small class="field-help">{{ t('text.whenEnabledTransmissionsOnOneTimeslotAreEchoed') }}</small>
           </div>
         </CardContent>
         <CardFooter>
           <div class="card-footer">
-            <ShadButton type="submit" variant="outline" size="sm">Save</ShadButton>
+            <ShadButton type="submit" variant="outline" size="sm">{{ t('text.save') }}</ShadButton>
           </div>
         </CardFooter>
       </Card>
@@ -110,6 +110,8 @@
 </template>
 
 <script lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { Button as ShadButton } from '@/components/ui/button';
 import {
   Card,
@@ -141,9 +143,9 @@ export default {
     UserPicker,
   },
   head: {
-    title: 'New Repeater',
+    title: tr('text.newRepeater'),
   },
-  setup: () => ({ v$: useVuelidate() }),
+  setup: () => ({ v$: useVuelidate(), t: useI18n().t }),
   created() {
     const settingsStore = useSettingsStore();
     settingsStore.fetchConfig();
@@ -201,7 +203,7 @@ export default {
         { label: 'MMDVM', value: 'mmdvm' },
       ];
       if (settingsStore.ipscEnabled) {
-        types.push({ label: 'Motorola IPSC', value: 'ipsc' });
+        types.push({ label: tr('text.motorolaIpsc'), value: 'ipsc' });
       }
       return types;
     },
@@ -212,7 +214,7 @@ export default {
         this.owners = await getAssignableUsers();
         this.ownersError = '';
       } catch (err) {
-        this.ownersError = errorText(err, 'Could not load the users.');
+        this.ownersError = errorText(err, tr('text.couldNotLoadTheUsers'));
       }
     },
     handleRepeater(isFormValid: boolean) {
@@ -263,7 +265,7 @@ export default {
             this.$toast.add({
               summary: 'Error',
               severity: 'error',
-              detail: 'Error creating repeater',
+              detail: tr('text.errorCreatingRepeater'),
               life: 3000,
             });
           }

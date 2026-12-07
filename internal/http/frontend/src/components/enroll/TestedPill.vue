@@ -24,15 +24,18 @@
     <span
       v-if="tested"
       class="inline-flex items-center gap-1.5 rounded-full border border-success/55 px-2.5 text-xs leading-[22px] font-medium whitespace-nowrap text-foreground"
-    ><span class="size-[7px] shrink-0 rounded-full bg-success" />Tested</span>
+    ><span class="size-[7px] shrink-0 rounded-full bg-success" />{{ t('text.tested') }}</span>
     <span
       v-else
       class="inline-flex items-center gap-1.5 rounded-full border border-warn-border bg-warn-bg px-2.5 text-xs leading-[22px] font-medium whitespace-nowrap text-warn-fg"
-    ><span class="size-[7px] shrink-0 rounded-full bg-warn-border" />Not tested</span>
+    ><span class="size-[7px] shrink-0 rounded-full bg-warn-border" />{{ t('text.notTested') }}</span>
     <span v-if="text">{{ text }}</span>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+
+const { t } = useI18n();
 defineProps<{ tested: boolean; text?: string }>();
 </script>

@@ -35,7 +35,7 @@
 
     <!-- Error -->
     <Card v-else-if="error">
-      <CardHeader><CardTitle>Error</CardTitle></CardHeader>
+      <CardHeader><CardTitle>{{ t('text.error') }}</CardTitle></CardHeader>
       <CardContent><p class="text-destructive">{{ error }}</p></CardContent>
     </Card>
 
@@ -46,16 +46,16 @@
           <div class="flex items-center justify-between">
             <div>
               <CardTitle>
-                Net on TG {{ net.talkgroup_id }} — {{ net.talkgroup.name }}
+                {{ t('text.netOnTgNetTalkgroupIdNetTalkgroup', { p1: net.talkgroup_id, p2: net.talkgroup.name }) }}
               </CardTitle>
               <CardDescription v-if="net.description">{{ net.description }}</CardDescription>
             </div>
             <div class="flex gap-2">
               <ShadButton v-if="net.active && canControl" variant="destructive" @click="stopCurrentNet">
-                Stop Net
+                {{ t('text.stopNet') }}
               </ShadButton>
-              <ShadButton variant="outline" @click="exportCSV">Export CSV</ShadButton>
-              <ShadButton variant="outline" @click="exportJSON">Export JSON</ShadButton>
+              <ShadButton variant="outline" @click="exportCSV">{{ t('text.exportCsv') }}</ShadButton>
+              <ShadButton variant="outline" @click="exportJSON">{{ t('text.exportJson') }}</ShadButton>
             </div>
           </div>
         </CardHeader>
@@ -63,34 +63,34 @@
 
       <div class="grid gap-6 md:grid-cols-2">
         <Card>
-          <CardHeader><CardTitle>Net Information</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{{ t('text.netInformation') }}</CardTitle></CardHeader>
           <CardContent>
             <dl class="detail-list">
               <div class="detail-row">
-                <dt class="detail-label">Status</dt>
+                <dt class="detail-label">{{ t('text.status') }}</dt>
                 <dd class="detail-value">
-                  <span v-if="net.active" class="text-green-600 font-semibold">Active</span>
-                  <span v-else>Ended</span>
+                  <span v-if="net.active" class="text-green-600 font-semibold">{{ t('text.active') }}</span>
+                  <span v-else>{{ t('text.ended') }}</span>
                 </dd>
               </div>
               <div class="detail-row">
-                <dt class="detail-label">Started By</dt>
+                <dt class="detail-label">{{ t('text.startedBy') }}</dt>
                 <dd class="detail-value"><User :user="net.started_by_user" /></dd>
               </div>
               <div class="detail-row">
-                <dt class="detail-label">Start Time</dt>
+                <dt class="detail-label">{{ t('text.startTime') }}</dt>
                 <dd class="detail-value"><RelativeTimestamp :time="net.start_time" /></dd>
               </div>
               <div v-if="net.end_time" class="detail-row">
-                <dt class="detail-label">End Time</dt>
+                <dt class="detail-label">{{ t('text.endTime') }}</dt>
                 <dd class="detail-value"><RelativeTimestamp :time="net.end_time" /></dd>
               </div>
               <div v-if="net.duration_minutes" class="detail-row">
-                <dt class="detail-label">Duration Limit</dt>
-                <dd class="detail-value">{{ net.duration_minutes }} minutes</dd>
+                <dt class="detail-label">{{ t('text.durationLimit') }}</dt>
+                <dd class="detail-value">{{ t('text.netDurationMinutesMinutes', { p1: net.duration_minutes }) }}</dd>
               </div>
               <div class="detail-row">
-                <dt class="detail-label">Check-Ins</dt>
+                <dt class="detail-label">{{ t('text.checkIns') }}</dt>
                 <dd class="detail-value">{{ net.check_in_count }}</dd>
               </div>
             </dl>
@@ -101,12 +101,12 @@
       <!-- Check-ins -->
       <Card>
         <CardHeader>
-          <CardTitle>Check-Ins</CardTitle>
-          <CardDescription>Users who checked in during this net</CardDescription>
+          <CardTitle>{{ t('text.checkIns') }}</CardTitle>
+          <CardDescription>{{ t('text.usersWhoCheckedInDuringThisNet') }}</CardDescription>
         </CardHeader>
         <CardContent>
-          <div v-if="checkInsLoading" class="text-muted-foreground text-sm">Loading check-ins...</div>
-          <div v-else-if="uniqueUsers.length === 0" class="text-muted-foreground text-sm">No check-ins yet</div>
+          <div v-if="checkInsLoading" class="text-muted-foreground text-sm">{{ t('text.loadingCheckIns') }}</div>
+          <div v-else-if="uniqueUsers.length === 0" class="text-muted-foreground text-sm">{{ t('text.noCheckInsYet') }}</div>
           <div v-else class="flex flex-wrap gap-3">
             <User
               v-for="user in uniqueUsers"
@@ -121,6 +121,8 @@
 </template>
 
 <script lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button as ShadButton } from '@/components/ui/button';
@@ -140,6 +142,7 @@ import { getWebsocketURI } from '@/services/util';
 import ws from '@/services/ws';
 
 export default {
+  setup: () => ({ t: useI18n().t }),
   components: {
     Card,
     CardContent,
@@ -152,7 +155,7 @@ export default {
     User,
   },
   head: {
-    title: 'Net Details',
+    title: tr('text.netDetails'),
   },
   mounted() {
     const id = this.$route.params.id;
@@ -210,7 +213,7 @@ export default {
         })
         .catch((err) => {
           console.error(err);
-          this.error = 'Failed to load net details.';
+          this.error = tr('text.failedToLoadNetDetails');
           this.loading = false;
         });
     },

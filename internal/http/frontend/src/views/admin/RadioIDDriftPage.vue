@@ -21,23 +21,23 @@
 
 <template>
   <div class="flex flex-col gap-4">
-    <h1>RadioID Drift</h1>
+    <h1>{{ t('text.radioidDrift') }}</h1>
     <p v-if="message" class="text-sm text-green-600 dark:text-green-500" data-test="drift-ok">{{ message }}</p>
     <p v-if="error" class="text-sm text-destructive" data-test="drift-error">{{ error }}</p>
     <p v-if="loadError" class="text-sm text-destructive">{{ loadError }}</p>
     <Card v-else-if="loaded" class="py-2">
       <p v-if="drifts.length === 0" class="px-6 py-5 text-center text-muted-foreground" data-test="drift-empty">
-        Every callsign matches RadioID.
+        {{ t('text.everyCallsignMatchesRadioid') }}
       </p>
       <Table v-else>
         <TableHeader>
           <TableRow>
-            <TableHead>User</TableHead>
-            <TableHead class="hidden sm:table-cell">DMR ID</TableHead>
-            <TableHead>Callsign</TableHead>
-            <TableHead>RadioID</TableHead>
-            <TableHead class="hidden sm:table-cell">Found</TableHead>
-            <TableHead><span class="sr-only">Actions</span></TableHead>
+            <TableHead>{{ t('text.user') }}</TableHead>
+            <TableHead class="hidden sm:table-cell">{{ t('text.dmrId') }}</TableHead>
+            <TableHead>{{ t('text.callsign') }}</TableHead>
+            <TableHead>{{ t('text.radioid') }}</TableHead>
+            <TableHead class="hidden sm:table-cell">{{ t('text.found') }}</TableHead>
+            <TableHead><span class="sr-only">{{ t('text.actions') }}</span></TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -47,14 +47,14 @@
             <TableCell class="font-mono">{{ d.callsign }}</TableCell>
             <TableCell>
               <span v-if="d.radio_id_callsign" class="font-mono">{{ d.radio_id_callsign }}</span>
-              <span v-else :class="badgeClass('none')">Not listed</span>
+              <span v-else :class="badgeClass('none')">{{ t('text.notListed') }}</span>
             </TableCell>
             <TableCell class="hidden text-muted-foreground sm:table-cell">{{ shortDate(d.found_at) }}</TableCell>
             <TableCell class="text-right">
               <ShadButton v-if="d.can_fix" variant="outline" size="sm" type="button" data-test="drift-fix" @click="ask(d)">
-                Fix
+                {{ t('text.fix') }}
               </ShadButton>
-              <router-link v-else to="/admin/users" class="text-sm" data-test="drift-edit">Edit user</router-link>
+              <router-link v-else to="/admin/users" class="text-sm" data-test="drift-edit">{{ t('text.editUser') }}</router-link>
             </TableCell>
           </TableRow>
         </TableBody>
@@ -62,24 +62,24 @@
     </Card>
     <div v-if="total > pageSize" class="flex justify-end gap-2">
       <ShadButton variant="outline" size="sm" type="button" :disabled="page <= 1" @click="load(page - 1)">
-        Previous
+        {{ t('text.previous') }}
       </ShadButton>
       <ShadButton variant="outline" size="sm" type="button" :disabled="page * pageSize >= total" @click="load(page + 1)">
-        Next
+        {{ t('text.next') }}
       </ShadButton>
     </div>
 
     <Dialog :open="fixing !== null" @update:open="(open: boolean) => { if (!open) fixing = null; }">
       <DialogContent v-if="fixing" data-test="drift-dialog">
-        <DialogTitle>Change the callsign of {{ fixing.username }} to {{ fixing.radio_id_callsign }}?</DialogTitle>
-        <DialogDescription class="sr-only">Change the callsign</DialogDescription>
+        <DialogTitle>{{ t('text.changeTheCallsignOfFixingUsernameToFixing', { p1: fixing.username, p2: fixing.radio_id_callsign }) }}</DialogTitle>
+        <DialogDescription class="sr-only">{{ t('text.changeTheCallsign') }}</DialogDescription>
         <label v-if="fixing.can_notify" class="flex items-center gap-2 text-sm">
           <input v-model="notify" type="checkbox" class="size-4 accent-primary" data-test="drift-notify" />
-          Email the user
+          {{ t('text.emailTheUser') }}
         </label>
         <div class="flex flex-wrap justify-end gap-2">
-          <ShadButton variant="outline" type="button" @click="fixing = null">Cancel</ShadButton>
-          <ShadButton type="button" :disabled="busy" data-test="drift-confirm" @click="fix">Change callsign</ShadButton>
+          <ShadButton variant="outline" type="button" @click="fixing = null">{{ t('text.cancel') }}</ShadButton>
+          <ShadButton type="button" :disabled="busy" data-test="drift-confirm" @click="fix">{{ t('text.changeCallsign') }}</ShadButton>
         </div>
       </DialogContent>
     </Dialog>
@@ -87,6 +87,8 @@
 </template>
 
 <script setup lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { onMounted, ref } from 'vue';
 import { useHead } from '@unhead/vue';
 import { format } from 'date-fns';
@@ -98,7 +100,9 @@ import { badgeClass } from '@/lib/badge';
 import { fixRadioIDDrift, getRadioIDDrifts, type RadioIDDrift } from '@/services/radioid';
 import { errorText } from '@/services/settings';
 
-useHead({ title: 'RadioID Drift' });
+const { t } = useI18n();
+
+useHead({ title: tr('text.radioidDrift') });
 
 const pageSize = 100;
 const drifts = ref<RadioIDDrift[]>([]);
@@ -122,7 +126,7 @@ const load = async (to = 1) => {
     page.value = to;
     loadError.value = '';
   } catch (err) {
-    loadError.value = errorText(err, 'Could not load the RadioID drift.');
+    loadError.value = errorText(err, tr('text.couldNotLoadTheRadioidDrift'));
   } finally {
     loaded.value = true;
   }

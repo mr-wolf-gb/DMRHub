@@ -18,6 +18,8 @@
 // The source code is available at <https://github.com/USA-RedDragon/DMRHub>
 
 /** What a repeater is, for the connect page: an MMDVM hotspot, an MMDVM repeater, or a Motorola IPSC repeater. */
+import { translate as tr } from '@/lib/i18n';
+
 export type ConnectKind = 'hotspot' | 'repeater' | 'ipsc';
 
 /** The client programs that the connect page has steps for. */
@@ -31,9 +33,9 @@ export const CLIENT_TABS: Record<ClientTab, { name: string; tested: boolean | nu
   dmrgateway: { name: 'DMRGateway', tested: true },
   droidstar: { name: 'DroidStar', tested: true },
   hblink3: { name: 'HBlink3', tested: true },
-  other: { name: 'Other', tested: null },
+  other: { name: tr('text.other'), tested: null },
   cps: { name: 'Motorola CPS', tested: false },
-  'ipsc-other': { name: 'Other', tested: null },
+  'ipsc-other': { name: tr('text.other'), tested: null },
 };
 
 /** Returns the kind of the repeater of type type and ID id, or null for a type that does not connect over the network. */
@@ -54,18 +56,18 @@ export function clientTabs(kind: ConnectKind): ClientTab[] {
 
 /** Returns the name of the device of kind in the text of the page. */
 export function deviceNoun(kind: ConnectKind): string {
-  return kind === 'hotspot' ? 'hotspot' : 'repeater';
+  return kind === 'hotspot' ? tr('text.hotspotLower') : tr('text.repeaterLower');
 }
 
 /** Returns the name of the secret of kind: the auth key of IPSC, else the password. */
 export function secretName(kind: ConnectKind): string {
-  return kind === 'ipsc' ? 'auth key' : 'password';
+  return kind === 'ipsc' ? tr('text.authKeyLower') : tr('text.passwordLower');
 }
 
 /** Returns the stand-in for the secret of kind when the page does not show it. */
 export function secretPlaceholder(kind: ConnectKind): string {
-  if (kind === 'ipsc') return '<auth key>';
-  return `<${deviceNoun(kind)} password>`;
+  if (kind === 'ipsc') return tr('text.authKeyPlaceholder');
+  return kind === 'hotspot' ? tr('text.hotspotPasswordPlaceholder') : tr('text.repeaterPasswordPlaceholder');
 }
 
 /** Returns the ESSID of a 9-digit hotspot ID, its last two digits, and None for any other ID. */

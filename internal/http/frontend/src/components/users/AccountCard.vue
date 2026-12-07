@@ -22,21 +22,21 @@
 <template>
   <Card data-test="account-card">
     <CardHeader>
-      <CardTitle>Account</CardTitle>
+      <CardTitle>{{ t('text.account') }}</CardTitle>
     </CardHeader>
     <form class="contents" novalidate @submit.prevent="save">
       <CardContent class="flex flex-col gap-4">
         <div class="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-4">
           <div class="flex min-w-0 flex-col gap-1">
-            <label for="account-dmr-id" class="text-sm">DMR ID</label>
+            <label for="account-dmr-id" class="text-sm">{{ t('text.dmrId') }}</label>
             <ShadInput id="account-dmr-id" :model-value="String(id)" readonly class="bg-muted text-muted-foreground" />
           </div>
           <div class="flex min-w-0 flex-col gap-1">
-            <label for="account-username" class="text-sm">Username</label>
+            <label for="account-username" class="text-sm">{{ t('text.username') }}</label>
             <ShadInput id="account-username" v-model="username" autocomplete="username" />
           </div>
           <div class="flex min-w-0 flex-col gap-1">
-            <label for="account-callsign" class="text-sm">Callsign</label>
+            <label for="account-callsign" class="text-sm">{{ t('text.callsign') }}</label>
             <ShadInput
               id="account-callsign"
               v-model="callsign"
@@ -59,13 +59,15 @@
       </CardContent>
       <CardFooter class="flex items-center justify-end gap-3">
         <p v-if="saved" class="mr-auto text-sm text-green-600 dark:text-green-500" data-test="account-ok">{{ saved }}</p>
-        <ShadButton type="submit" :disabled="busy">Save</ShadButton>
+        <ShadButton type="submit" :disabled="busy">{{ t('text.save') }}</ShadButton>
       </CardFooter>
     </form>
   </Card>
 </template>
 
 <script setup lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import { computed, onMounted, ref } from 'vue';
 import { Button as ShadButton } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -73,6 +75,8 @@ import { Input as ShadInput } from '@/components/ui/input';
 import { patchAccount, radioIDCallsign } from '@/services/radioid';
 import { errorText } from '@/services/settings';
 import { useSettingsStore } from '@/store';
+
+const { t } = useI18n();
 
 const props = defineProps<{ id: number; username: string; callsign: string }>();
 const emit = defineEmits<{ saved: [username: string, callsign: string] }>();
@@ -117,7 +121,7 @@ const save = async () => {
     saved.value = 'Saved';
     emit('saved', name, call);
   } catch (err) {
-    error.value = errorText(err, 'Could not save your account.');
+    error.value = errorText(err, tr('text.couldNotSaveYourAccount'));
   } finally {
     busy.value = false;
   }

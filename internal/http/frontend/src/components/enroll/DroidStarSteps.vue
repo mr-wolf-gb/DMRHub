@@ -22,10 +22,10 @@
 <template>
   <div class="enroll-panel">
     <TestedPill tested text="DroidStar becf1de (Android)" />
-    <h3>1. Add DMRHub on the Hosts tab</h3>
-    <p>Open the <b>Hosts</b> tab and type this line in the text box:</p>
-    <CodeBlock title="Hosts tab" :segments="hostLine" />
-    <h3>2. Set the DMR fields</h3>
+    <h3>{{ t('text.1AddDmrhubOnTheHostsTab') }}</h3>
+    <p>{{ t('text.openThe') }} <b>{{ t('text.hosts') }}</b> {{ t('text.tabAndTypeThisLineInTheText') }}</p>
+    <CodeBlock :title="t('text.hostsTab')" :segments="hostLine" />
+    <h3>{{ t('text.2SetTheDmrFields') }}</h3>
     <StepTable
       :head="['Tab', 'Field', 'Value']"
       :rows="[
@@ -38,20 +38,23 @@
         ['Main', 'TGID', val('3100')],
       ]"
     />
-    <h3>3. Connect</h3>
+    <h3>{{ t('text.3Connect') }}</h3>
     <p>
-      On the <b>Main</b> tab, tap <b>Connect</b>. To test, set <b>TGID</b> to <code>9990</code>, tap <b>TX</b>, talk,
-      and tap <b>TX</b> again. The parrot plays your call back.
+      {{ t('text.onThe') }} <b>{{ t('text.main') }}</b> {{ t('text.tabTap') }} <b>Connect</b>. To test, set <b>{{ t('text.tgid') }}</b> to <code>9990</code>, tap <b>TX</b>, talk,
+      and tap <b>TX</b> {{ t('text.againTheParrotPlaysYourCallBack') }}
     </p>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { computed } from 'vue';
 import { snippet, val, type ConnectValues } from '@/lib/enroll';
 import CodeBlock from './CodeBlock.vue';
 import StepTable from './StepTable.vue';
 import TestedPill from './TestedPill.vue';
+
+const { t } = useI18n();
 
 const props = defineProps<{ values: ConnectValues }>();
 

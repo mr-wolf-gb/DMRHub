@@ -23,7 +23,7 @@
   <div class="space-y-4">
     <div class="table-header-container" v-if="!admin">
       <ShadButton as-child variant="outline" size="sm" class="no-underline">
-        <RouterLink to="/repeaters/new">Enroll New Repeater</RouterLink>
+        <RouterLink to="/repeaters/new">{{ t('text.enrollNewRepeater') }}</RouterLink>
       </ShadButton>
     </div>
 
@@ -44,6 +44,8 @@
 </template>
 
 <script lang="ts">
+import { translate as tr } from '@/lib/i18n';
+import { useI18n } from 'vue-i18n';
 import type { DataTableColumn } from '@/components/ui/data-table';
 import { h } from 'vue';
 import { RouterLink } from 'vue-router';
@@ -99,6 +101,7 @@ function carriesSlot(slots: number, ts: 1 | 2): boolean {
 }
 
 export default {
+  setup: () => ({ t: useI18n().t }),
   name: 'RepeaterTable',
   props: {
     admin: Boolean,
@@ -225,7 +228,7 @@ export default {
         },
         {
           accessorKey: 'ts1_static_talkgroups',
-          header: 'TS1 Static TGs',
+          header: tr('text.ts1StaticTgs'),
           cell: ({ row }: { row: { original: RepeaterRow } }) => {
             const repeater = row.original;
             if (!repeater.editable) {
@@ -277,7 +280,7 @@ export default {
         },
         {
           accessorKey: 'ts2_static_talkgroups',
-          header: 'TS2 Static TGs',
+          header: tr('text.ts2StaticTgs'),
           cell: ({ row }: { row: { original: RepeaterRow } }) => {
             const repeater = row.original;
             if (!repeater.editable) {
@@ -329,7 +332,7 @@ export default {
         },
         {
           accessorKey: 'ts1_dynamic_talkgroup',
-          header: 'TS1 Dynamic TG',
+          header: tr('text.ts1DynamicTg'),
           cell: ({ row }: { row: { original: RepeaterRow } }) => {
             const repeater = row.original;
             if (!repeater.editable) {
@@ -373,7 +376,7 @@ export default {
         },
         {
           accessorKey: 'ts2_dynamic_talkgroup',
-          header: 'TS2 Dynamic TG',
+          header: tr('text.ts2DynamicTg'),
           cell: ({ row }: { row: { original: RepeaterRow } }) => {
             const repeater = row.original;
             if (!repeater.editable) {
@@ -671,8 +674,8 @@ export default {
     deleteRepeater(repeater: RepeaterRow) {
       // First, show a confirmation dialog
       this.$confirm.require({
-        message: 'Are you sure you want to delete this repeater?',
-        header: 'Delete Repeater',
+        message: tr('text.areYouSureYouWantToDeleteThis3'),
+        header: tr('text.deleteRepeater'),
         icon: 'pi pi-exclamation-triangle',
         acceptClass: 'p-button-danger',
         accept: () => {
