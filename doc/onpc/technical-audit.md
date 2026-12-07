@@ -107,6 +107,15 @@ decimal. Padding can only be preserved at an external text boundary, and must be
 a real requirement appears. Preserve the `RepeaterSecretChanged` signal so a replaced key takes
 effect immediately and does not leave old sessions authenticated.
 
+**Upgrade and rollback:** no migration changes `repeaters.password`, so an in-place upgrade keeps
+every stored key, and rolling back the binary needs no database change and regenerates nothing.
+`TestAnAuthKeySurvivesRestartAndMigration` writes a manual key, closes the pool, and reopens the
+same file through `db.MakeDB`, which runs the migration set again as an upgrade would, then reads
+the key back unchanged. For a rollback across a release that does add a migration, stop the
+service and back up the database first (checkpoint the SQLite WAL and copy the file, or
+`mysqldump`/`pg_dump`), restore it with the older binary stopped, and note that keys written after
+that backup are lost with the rest of the rows. Never regenerate a key to make a rollback pass.
+
 ### Part C — Web UI modernization
 
 | Finding | Evidence |

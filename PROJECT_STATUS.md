@@ -33,7 +33,7 @@
 | Current fork branch | `main` |
 | Current development version | 0.2.0-onpc.0 (Radio IDs, manual auth key, map default, monitoring model) |
 | Go / Node at baseline | Go 1.27.4 / Node 26.14.0 |
-| Last updated | 2026-12-07 21:45 UTC |
+| Last updated | 2026-12-07 21:50 UTC |
 
 ## Feature tracking
 
@@ -48,7 +48,7 @@ Statuses: `NOT_STARTED`, `IN_PROGRESS`, `PARTIALLY_IMPLEMENTED`, `IMPLEMENTED`, 
 | 4 | Eight-digit repeater IDs | `TESTED` | A1 | `internal/dmrid`, repeater controller, `NewRepeaterPage` | 6/7/8-digit repeaters accepted by role; explicit kind supported; 8-digit never hotspots | Browser e2e | enrollment table tests | None | 2026-12-07 |
 | 5 | Hotspot compatibility | `TESTED` | A1 | `internal/dmrid`, repeater controller, `lib/enroll.ts` | 9-digit proxy and 7-digit hotspot forms preserved; ESSID behavior untouched | 7-digit-prefix-specific e2e | regression table + Vitest | None | 2026-12-07 |
 | 6 | Manual IPSC Auth Key registration | `PARTIALLY_IMPLEMENTED` | A2 | `authkey.go`, authkey UI, apimodels, routes, IPSC server tests | keep/manual/generate endpoint, owner/admin authz, 40-hex validation, masked UI, no key in responses/logs; 7/8-digit IPSC peers now authenticate with the stored key and reject a wrong key | Direct endpoint-to-session test and browser e2e; full integration run with PostgreSQL | API tests + Vitest + new IPSC server key tests | Postgres/Docker integration backend unavailable locally | 2026-12-07 |
-| 7 | Auth Key preservation during edits | `TESTED` | A2 | `authkey.go`, `repeaters.go` | Keep mode is default; unrelated edits cannot touch the key; explicit replace/generate only | Restart/upgrade test | API preservation tests | None | 2026-12-07 |
+| 7 | Auth Key preservation during edits | `TESTED` | A2 | `authkey.go`, `repeaters.go`, `repeater_password_test.go` | Keep mode is default; unrelated edits cannot touch the key; explicit replace/generate only; SQLite restart/re-migration test keeps the key | Postgres/MySQL restart evidence | API preservation tests + restart/migration test | Non-SQLite backends unavailable locally | 2026-12-07 |
 | 8 | Database compatibility | `PARTIALLY_IMPLEMENTED` | A1/A2 | none (no migration) | Parts A/B reuse existing columns; no schema change needed | PostgreSQL/MySQL verification; upgrade/restart evidence | SQLite-backed API tests | Non-SQLite backends not run | 2026-12-07 |
 | 9 | UI modernization | `NOT_STARTED` | A5 | — | — | Design-system consolidation, navigation, page batches | — | Depends on UI-002 | 2026-12-07 |
 | 10 | Dashboard redesign | `NOT_STARTED` | A5 | — | — | New operational dashboard from real data only | — | Depends on MON contracts for live metrics | 2026-12-07 |

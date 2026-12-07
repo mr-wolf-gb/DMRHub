@@ -22,7 +22,11 @@ package models_test
 import (
 	"testing"
 
+	"github.com/USA-RedDragon/DMRHub/internal/config"
+	"github.com/USA-RedDragon/DMRHub/internal/db"
 	"github.com/USA-RedDragon/DMRHub/internal/db/models"
+	"github.com/USA-RedDragon/DMRHub/internal/testutils/memdb"
+	"github.com/USA-RedDragon/configulator/v2"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 )
@@ -45,4 +49,38 @@ func TestAStaleSaveKeepsTheRotatedPassword(t *testing.T) {
 	require.Equal(t, "newPassword2", saved.Password)
 	require.True(t, saved.SimplexRepeater)
 	require.ErrorIs(t, models.SetRepeaterPassword(database, 990360, "x"), gorm.ErrRecordNotFound)
+}
+
+// TestAnAuthKeySurvivesRestartAndMigration writes a manual IPSC key, closes
+// the pool, and opens the same file again through db.MakeDB, which runs every
+// migration as an upgrade does: the key must be unchanged.
+func TestAnAuthKeySurvivesRestartAndMigration(t *testing.T) {
+	t.Parallel()
+	cfg, err := configulator.New(config.ConfigSchema()).Default()
+	require.NoError(t, err)
+	memdb.Use(t, &cfg)
+
+	const id = 16000001
+	const key = "0123456789abcdef0123456789abcdef01234567"
+	first, err := db.MakeDB(&cfg)
+	require.NoError(t, err)
+	require.NoError(t, first.Create(&models.Repeater{
+		RepeaterConfiguration: models.RepeaterConfiguration{ID: id, Callsign: "I0001ST"},
+		Type:                  models.RepeaterTypeIPSC,
+	}).Error)
+	require.NoError(t, models.SetRepeaterPassword(first, id, key))
+	sqlDB, err := first.DB()
+	require.NoError(t, err)
+	require.NoError(t, sqlDB.Close())
+
+	reopened, err := db.MakeDB(&cfg)
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		if sqlDB, err := reopened.DB(); err == nil {
+			_ = sqlDB.Close()
+		}
+	})
+	saved, err := models.FindRepeaterByID(reopened, id)
+	require.NoError(t, err)
+	require.Equal(t, key, saved.Password)
 }

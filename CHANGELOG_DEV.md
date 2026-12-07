@@ -7,6 +7,47 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-07 21:55 UTC — A2 — IPSC-004 (key preservation through restart/upgrade)
+
+**Summary**
+
+Closed the restart/upgrade gap in IPSC-004. A new SQLite test writes a manual
+IPSC key, closes the pool, reopens the same file through `db.MakeDB` (which
+runs the migration set again, as an upgrade does), and reads the key back
+unchanged. The audit now records the upgrade and rollback position: no
+migration touches `repeaters.password`, so a binary rollback needs no database
+change and must never regenerate a key.
+
+**Files**
+
+- Added `TestAnAuthKeySurvivesRestartAndMigration` to
+  `internal/db/models/repeater_password_test.go`.
+- Added an "Upgrade and rollback" note to `doc/onpc/technical-audit.md`.
+- Updated `PROJECT_STATUS.md` row 7 and `IMPLEMENTATION_PLAN.md` IPSC-004.
+
+**Tests executed**
+
+- `CGO_ENABLED=0 go test ./internal/db/models/ -run TestAnAuthKeySurvivesRestartAndMigration -v` — pass
+- `CGO_ENABLED=0 go test ./internal/db/models/` — pass
+- `go vet ./internal/db/models/` — clean
+- `gofmt -l` on the touched test — clean
+
+**Known limitations**
+
+- Only SQLite was exercised; PostgreSQL/MySQL restart evidence remains with
+  row 8 and the Docker-backed integration suite.
+
+**Remaining work**
+
+- Run the restart/upgrade case against PostgreSQL and MySQL in CI or a Docker
+  environment before marking the database-compatibility row complete.
+
+**Commit hash**
+
+Pending (this entry is committed with the test and tracking updates).
+
+---
+
 ## 2026-12-07 21:50 UTC — A2 — IPSC-005 (7/8-digit peer key authentication)
 
 **Summary**
