@@ -1,0 +1,233 @@
+# IMPLEMENTATION_PLAN.md — Task breakdown
+
+Statuses follow `PROJECT_STATUS.md`. A dependent task may start only when its dependencies are
+`IMPLEMENTED` or `VERIFIED`, or when this file records a frozen interface contract that removes the
+dependency. Do not rewrite a task's acceptance criteria to match a weaker implementation; change the
+plan explicitly and record why.
+
+- Baseline: `5e4578724dc797eec1f3a6cea9c991e46173b9fd` (2026-12-01)
+- Total tasks: 59
+- Audit: `doc/onpc/technical-audit.md`
+
+## 1. Interface contracts (freeze before dependent work)
+
+These contracts are proposals at baseline. The owning task must finalize them, record the decision
+here, and only then may parallel frontend/backend work begin.
+
+### 1.1 Radio ID contract (owner: DMR-002)
+
+- Protocol range: `1..16777215` inclusive (`models.MaxDMRID`).
+- Roles: `subscriber`, `repeater`, `hotspot`.
+- Accepted digit lengths by role:
+  - subscriber: 7 or 8
+  - repeater: 6, 7 or 8
+  - hotspot: 7 or 9 (9 = existing proxy/ESSID form)
+- Subscriber and repeater addresses must be `<= 16777215`. The 9-digit hotspot proxy form is an
+  internal connection identifier (subscriber ID + 2-digit ESSID), not an on-air address, and is
+  exempt from the 24-bit cap.
+- Classification is by explicit role at the call site, never by digit count alone.
+- Canonical string: unpadded decimal. No leading-zero preservation in numeric storage.
+- Error codes (stable, for localization): `invalid_range`, `invalid_length`, `role_mismatch`,
+  `not_permitted`, `already_owned`, `external_directory_rejected`.
+
+### 1.2 Auth-key contract (owner: IPSC-002)
+
+- `PUT /api/v1/repeaters/:id/auth-key`, signed-in owner or admin, never app-token-only.
+- Request:
+  ```json
+  { "mode": "keep" }
+  { "mode": "manual", "key": "<40 hex chars>" }
+  { "mode": "generate" }
+  ```
+- `keep` is a no-op and the default for edits.
+- `manual`: exactly 40 hex chars, case-insensitive input, stored as normalized lowercase hex without
+  changing key bytes.
+- `generate`: server generates 40 hex chars with the existing generator.
+- Response for `manual`/`generate`: `{ "rotated_at": "..." }` only. **Never** return the stored key
+  on read. A newly generated key may be returned once from creation/rotation, matching current
+  behavior; a manual key is never echoed back.
+- After a change: `hub.ReloadRepeater` + `hub.RepeaterSecretChanged(id)`.
+- No key material in logs, audit rows, or error messages.
+
+### 1.3 Monitoring event contract (owner: MON-001)
+
+Proposed persisted/streamed event:
+
+```json
+{
+  "id": "uuid-or-monotonic-id",
+  "timestamp": "2026-12-07T16:27:00.000Z",
+  "severity": "INFO",
+  "category": "connection|authentication|identity|call|packet|routing|system",
+  "protocol": "ipsc|mmdvm|openbridge|internal",
+  "type": "ipsc.connection.accepted",
+  "correlation_id": "optional string",
+  "source_ip": "203.0.113.10",
+  "source_port": 62031,
+  "destination_ip": "198.51.100.5",
+  "destination_port": 62031,
+  "repeater_id": 13000201,
+  "radio_id": 13230034,
+  "source_radio_id": 13230034,
+  "destination_radio_id": 13230035,
+  "talkgroup_id": 1,
+  "timeslot": 2,
+  "call_type": "group|private",
+  "result": "accepted|rejected|unknown|info",
+  "reason_code": "auth_response_mismatch",
+  "explanation": "human-readable, derived only from known facts",
+  "metadata": {}
+}
+```
+
+Rules:
+
+- Missing values are `null`/omitted, never invented.
+- Severity: `DEBUG`, `INFO`, `NOTICE`, `WARNING`, `ERROR`, `CRITICAL`.
+- Reason codes are stable identifiers; explanations are localized on the client where practical.
+- No voice payloads, no auth keys, no secrets.
+- Normal mode excludes per-packet/keepalive noise; diagnostic mode adds packet metadata and is
+  time-limited and configurable.
+- Bounded queue; dropped events are counted and surfaced, not silently lost.
+
+### 1.4 Localization contract (owner: I18N-002)
+
+- One framework for the SPA, initialized before mount; locale from `localStorage` key `locale`,
+  defaulting to the browser language when supported, else `en`.
+- Catalog files under `src/lib/i18n/locales/<lang>.json`; namespace by page/feature.
+- Key naming: `feature.component.element` in lowerCamel segments, e.g.
+  `repeaters.form.authKeyManual`.
+- No user-facing literal in a component after that component is migrated.
+- Missing-key check fails CI/tests; `fr` must have no missing keys and no accidental English
+  fallback (except approved technical identifiers).
+- Dates/numbers use the locale-aware formatter, not hardcoded formats.
+
+---
+
+## 2. Core architecture
+
+| ID | Objective | Dependencies | Expected files/components | Acceptance criteria | Test requirements | Agent | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| CORE-001 | Audit latest upstream `main` | — | `doc/onpc/technical-audit.md` | Baseline commit, branch, date and canonical repository recorded; placeholder repo discrepancy documented | Remote comparison; inspection notes | A0 | `VERIFIED` |
+| CORE-002 | Document current architecture | CORE-001 | `AGENTS.md`, audit doc | Backend, frontend, DB, protocols, real-time, config, tests mapped | Documentation review | A0 | `VERIFIED` |
+| CORE-003 | Identify database migration strategy | CORE-001 | audit doc | `gormigrate` strategy, registration points, fresh/upgrade requirements and no-migration assessment for Parts A/B recorded | Migration tests inventory | A0 | `VERIFIED` |
+
+## 3. Radio IDs
+
+| ID | Objective | Dependencies | Expected files/components | Acceptance criteria | Test requirements | Agent | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| DMR-001 | Audit all Radio ID validation paths | CORE-002 | audit doc | Every validation/format path listed with evidence; user/repeater/hotspot audited separately | Inspection | A1 | `VERIFIED` |
+| DMR-002 | Create central Radio ID helper and freeze contract | DMR-001 | new `internal/dmrid` (or equivalent), tests | Single source for range, role lengths, classification, canonical string, error codes; section 1.1 finalized | Unit tests for all roles, boundaries, malformed input | A1 | `NOT_STARTED` |
+| DMR-003 | Accept 8-digit subscriber IDs end to end | DMR-002 | `internal/userdb`, users controller, registration path, frontend settings | 7- and 8-digit IDs accepted; 5/10-digit and >24-bit rejected; leading-zero behavior documented; account/radio association works | API tests + frontend unit; end-to-end add/display | A1 | `NOT_STARTED` |
+| DMR-004 | Accept 8-digit repeater IDs without hotspot misclassification | DMR-002 | `controllers/v1/repeaters`, `internal/repeaterdb`, enrollment UI | 6/7/8-digit repeaters accepted by explicit role; `13000201` never takes hotspot path; RadioID.net checks optional/overridable | Table tests incl. 6/7/8-digit repeaters and 7/9-digit hotspots | A1 | `NOT_STARTED` |
+| DMR-005 | Preserve hotspot compatibility | DMR-002 | enrollment backend/frontend, `lib/enroll.ts` | 7-digit user-prefixed and 9-digit proxy hotspots unchanged; ESSID behavior intact | Regression tests | A1 | `NOT_STARTED` |
+| DMR-006 | End-to-end Radio ID regression tests | DMR-003..005 | integration tests | All acceptance cases from the specification's table pass, including private/group calls, Last Heard, existing 7-digit records | Full listed matrix | A1/A8 | `NOT_STARTED` |
+
+## 4. IPSC authentication
+
+| ID | Objective | Dependencies | Expected files/components | Acceptance criteria | Test requirements | Agent | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| IPSC-001 | Audit key generation, storage, retrieval, verification | CORE-002 | audit doc | 40-hex/20-byte format confirmed; storage column and verification path documented; secret exposure points identified | Inspection | A2 | `VERIFIED` |
+| IPSC-002 | Freeze auth-key contract and implement manual write path | IPSC-001, DMR-002 | `apimodels/repeater.go`, repeater controller, `models.SetRepeaterPassword` | `keep`/`manual`/`generate` modes; owner/admin only; 40-hex validation; no key in responses/logs; restart-preserving; `RepeaterSecretChanged` fired | Unit + API tests; DB persistence; log-capture test | A2 | `NOT_STARTED` |
+| IPSC-003 | Implement safe add/edit key UI | IPSC-002 | repeater add/edit views, services, i18n keys | Add form offers generate/manual; edit defaults to keep; masked field, explicit replace/generate confirmation, copy action for new key | Vitest for form states; e2e add/edit | A2/A5 | `NOT_STARTED` |
+| IPSC-004 | Verify preservation through upgrades and restarts | IPSC-002 | migration/docs | Existing keys survive unrelated edits, restart, upgrade; no schema churn unless justified; rollback notes | Migration/upgrade test; restart test | A2/A8 | `NOT_STARTED` |
+| IPSC-005 | IPSC authentication integration tests | IPSC-002 | `internal/dmr/servers/ipsc` tests, `testutils` | Manual key authenticates a real IPSC session; wrong key rejected; rotation ends sessions; 7/8-digit peer IDs work | Integration tests | A2 | `NOT_STARTED` |
+
+## 5. Frontend
+
+| ID | Objective | Dependencies | Expected files/components | Acceptance criteria | Test requirements | Agent | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| UI-001 | Audit frontend architecture | CORE-002 | audit doc | Framework, design system, routes, theme, map, services, tests documented | Inspection | A5 | `VERIFIED` |
+| UI-002 | Establish modern design system and navigation shell | UI-001 | `src/components/ui`, layout/nav, tokens | Consistent spacing/typography/cards/tables/icons; Monitoring section added; no second component library; light/dark parity | Visual review; lint/build | A5 | `NOT_STARTED` |
+| UI-003 | Redesign dashboard | UI-002; MON-001 for live metrics | new dashboard view, services | Real totals only: repeaters connected/total, users, recent calls/Last Heard, events, IPSC/MMDVM status, auth failures/unknown devices where available; no fabricated data; loading/empty/error states | Component tests; data-mapping tests | A5 | `NOT_STARTED` |
+| UI-004 | Redesign repeater management | UI-002, IPSC-003 | repeater list/details/new/connect, talkgroup/timeslot/access forms | Search/sort/filter/pagination/status visibility; logical form grouping; key workflow integrated; destructive confirmations | Vitest + e2e | A5 | `NOT_STARTED` |
+| UI-005 | Redesign user and radio management | UI-002, DMR-003 | user list/details/settings | Radio associations, permissions, activity, search/filter; 8-digit IDs displayed correctly | Vitest + e2e | A5 | `NOT_STARTED` |
+| UI-006 | Modernize remaining pages | UI-002 | talkgroups, Last Heard, On-Air/positions, events/monitoring, plugins, settings, access control, API admin, system config | Existing functionality and routes preserved; consistent components; responsive tables | Smoke tests per page | A5 | `NOT_STARTED` |
+| UI-007 | Complete light/dark and responsive layouts | UI-002 | all views, `useColorMode` | Persisted preference; correct contrast; desktop/tablet/mobile layouts; tables usable on small screens | Visual checks at breakpoints | A5 | `PARTIALLY_IMPLEMENTED` |
+| UI-008 | Accessibility and interaction polish | UI-002 | forms, dialogs, tables | Keyboard access, focus management, validation messages, toasts, loading/empty states, tooltips | A11y lint/manual checks | A5 | `NOT_STARTED` |
+
+## 6. Localization
+
+| ID | Objective | Dependencies | Expected files/components | Acceptance criteria | Test requirements | Agent | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| I18N-001 | Audit existing localization | CORE-002 | audit doc | Confirmed no i18n layer; theme-only `localStorage` preference documented; all string sources identified | Inspection | A6 | `VERIFIED` |
+| I18N-002 | Introduce localization layer and freeze key contract | UI-002 | `src/lib/i18n`, `main.ts`, `package.json` | Framework initialized before mount; locale persistence; fallback policy; section 1.4 finalized; no runtime dependency bloat | Unit tests for init/fallback/persistence | A6 | `NOT_STARTED` |
+| I18N-003 | Translate the entire interface to French | I18N-002 | locale catalogs, all views/components | Complete `fr` coverage for nav, dashboard, forms, dialogs, tooltips, validation, notifications, empty/error states, tables, pagination, auth keys; professional telecom French; technical identifiers preserved | Completeness test; spot review | A6 | `NOT_STARTED` |
+| I18N-004 | Language selector and preference persistence | I18N-002 | top navigation/user settings, store | Selector lists `fr` + all existing languages; preference persists across sessions; no language removed | Component test; reload test | A6 | `NOT_STARTED` |
+| I18N-005 | Localization verification | I18N-003, I18N-004 | test suite | No missing `fr` keys, no unintended fallback, correct date/time/number formatting | Automated completeness + formatting tests | A6/A8 | `NOT_STARTED` |
+| I18N-006 | Localize backend-facing validation messages | I18N-002; DMR-002; IPSC-002 | controllers/apimodels, frontend mapping | Stable error codes or keys; frontend renders localized text; no raw English fallback for mapped errors | API tests; frontend mapping tests | A6 | `NOT_STARTED` |
+
+## 7. Map
+
+| ID | Objective | Dependencies | Expected files/components | Acceptance criteria | Test requirements | Agent | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MAP-001 | Audit map implementation | CORE-002 | audit doc | MapLibre/PMTiles, defaults, coordinate order, styling, persistence documented | Inspection | A7 | `VERIFIED` |
+| MAP-002 | Tunisia default viewport | MAP-001 | `components/map/BaseMap.vue` | Default `center: [9.5375, 33.8869]`, `zoom: 6`; no bounds clamp; stored repeater coordinates untouched | Unit test on default props; visual check | A7 | `NOT_STARTED` |
+| MAP-003 | Preserve worldwide navigation and saved preferences | MAP-002 | map components | Pan/zoom worldwide, location search works; any saved viewport preference respected; fresh install shows Tunisia | Interaction tests | A7 | `NOT_STARTED` |
+| MAP-004 | Improve repeater markers and status UX | MAP-002 | map components | Clear markers, connected/disconnected distinction where data supports it, popover details, loading/error states, responsive layout | Component tests; visual check | A7 | `NOT_STARTED` |
+| MAP-005 | Map tests | MAP-002..004 | map test suite | Default viewport, no restriction, coordinates unchanged, preference behavior | Vitest | A7 | `NOT_STARTED` |
+
+## 8. Monitoring backend
+
+| ID | Objective | Dependencies | Expected files/components | Acceptance criteria | Test requirements | Agent | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MON-001 | Design and freeze structured event model | CORE-002 | new `internal/monitoring`, contract section 1.3 | Typed event, severity/category/protocol/reason enums, correlation field, validation, no secrets; contract finalized | Unit tests for validation/serialization | A3 | `NOT_STARTED` |
+| MON-002 | Instrument IPSC connection events | MON-001 | `internal/dmr/servers/ipsc` | Incoming/accepted/rejected/disconnected/timeout/reconnect; unknown peer; reason codes; no duplicate ad-hoc logging | Unit + integration tests | A3 | `NOT_STARTED` |
+| MON-003 | Instrument IPSC authentication events | MON-001, IPSC-002 | IPSC server | Started/success/failed/invalid key/invalid response/timeout; never key material | Integration tests incl. wrong key | A3 | `NOT_STARTED` |
+| MON-004 | Instrument MMDVM events | MON-001 | `internal/dmr/servers/mmdvm` | Connection, config, auth, session end, parse errors; unknown repeater/hotspot | Unit + integration tests | A3 | `NOT_STARTED` |
+| MON-005 | Instrument Radio ID identity events | MON-001, DMR-002 | protocol servers/hub | Known/unknown/invalid radio; associated/unassociated user; 8-digit safe; source/destination | Integration tests | A3 | `NOT_STARTED` |
+| MON-006 | Instrument DMR call events | MON-001 | hub/routing | Group/private received, voice start/end, rejected/dropped/unsupported, unknown talkgroup; no voice payloads | Integration tests | A3 | `NOT_STARTED` |
+| MON-007 | Instrument routing and forwarding | MON-001 | hub/rules/storeforward | Decisions, destination repeaters, restrictions (routing/timeslot/access), forwarding, reason codes | Integration tests | A3 | `NOT_STARTED` |
+| MON-008 | Persistence, retention, and bounded queue | MON-001 | new model + migration, `internal/retention`, config | Indexed table; configurable retention; automatic cleanup; bounded non-blocking queue; dropped-event counter; exports queryable; critical events preserved | Migration tests; retention tests; backpressure test | A3 | `NOT_STARTED` |
+| MON-009 | Event correlation | MON-002..007 | monitoring package, hub metadata | Follow source radio → source repeater → hub → destinations where metadata allows; no invented IDs | Correlation tests | A3 | `NOT_STARTED` |
+| MON-010 | Authenticated real-time transport | MON-001, MON-008 | `internal/http/api/websocket`, server routes | Admin-only authenticated WS; filter validation; reconnect/session expiry; no secret exposure | Authz tests; reconnect test | A3/A4 | `NOT_STARTED` |
+| MON-011 | Diagnostic mode and severity control | MON-008 | config, monitoring | Configurable minimum severity; time-limited diagnostic packet metadata; normal mode quiet | Config/unit tests | A3 | `NOT_STARTED` |
+| MON-012 | Monitoring backend tests | MON-002..011 | test suite | All listed monitoring test cases for backend behavior | Integration + unit | A3/A8 | `NOT_STARTED` |
+
+## 9. Monitoring frontend
+
+| ID | Objective | Dependencies | Expected files/components | Acceptance criteria | Test requirements | Agent | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MON-013 | Implement Live Events page | MON-010, UI-002 | `src/views/monitoring`, router, nav | Monitoring → Live Events; live updates without refresh; summary indicators from real events; pause/resume; clear visible stream without deleting records | Component + e2e tests | A4 | `NOT_STARTED` |
+| MON-014 | Implement filters, search, and pagination | MON-013 | monitoring view/service | Severity/category/protocol/device/radio/talkgroup/result filters; search; virtual scroll or pagination | Vitest filter tests | A4 | `NOT_STARTED` |
+| MON-015 | Event detail inspection and correlation view | MON-013, MON-009 | monitoring view | Inspect full event and related events for one call/session; unavailable fields shown as unavailable | Component tests | A4 | `NOT_STARTED` |
+| MON-016 | CSV and JSON export | MON-013 | monitoring service/backend endpoint | Export current filtered set; valid formats; no secrets | Unit tests; format validation | A4 | `NOT_STARTED` |
+| MON-017 | Monitoring frontend tests | MON-013..016 | Vitest/Cypress | Live delivery, reconnect, filters, pause/clear, export, authorization error states | Vitest + e2e | A4/A8 | `NOT_STARTED` |
+
+## 10. Testing and release
+
+| ID | Objective | Dependencies | Expected files/components | Acceptance criteria | Test requirements | Agent | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| TEST-001 | Backend regression suite | DMR-006, IPSC-005, MON-012 | Go tests | Full relevant suite passes; failures fixed or recorded as environmental limitations | `go test`, `go vet` | A8 | `NOT_STARTED` |
+| TEST-002 | Frontend suite | UI, I18N, MAP, MON frontend | Vitest/Cypress | Typecheck, lint, unit, e2e pass; no weakened checks | `npm run build`, `test:unit`, `lint`, e2e | A8 | `NOT_STARTED` |
+| TEST-003 | Database migration tests | MON-008, IPSC-004 | migration tests | Fresh install and upgrade preserve data; rollback documented; SQLite/PostgreSQL/MySQL as supported | Migration tests on available backends | A8 | `NOT_STARTED` |
+| TEST-004 | Integration tests | TEST-001..003 | integration suite | IPSC/MMDVM connect, auth, calls, routing, monitoring end to end | Targeted integration runs | A8 | `NOT_STARTED` |
+| TEST-005 | Security review | all implementation | audit notes | No secrets exposed; authz on monitoring/keys; no weakened validation; dependency review; migrations safe | Manual review + tests | A8 | `NOT_STARTED` |
+| REL-001 | Full production build | TEST-001..005 | `make build` | Binary builds with embedded frontend and generated plugin | Build command output | A8 | `NOT_STARTED` |
+| REL-002 | Upgrade documentation | TEST-003 | `doc/onpc/upgrade.md` | Fresh install, upgrade, backup, verification steps | Doc review | A8 | `NOT_STARTED` |
+| REL-003 | Rollback documentation | TEST-003 | `doc/onpc/rollback.md` | DB backup/restore, binary rollback, key/session considerations | Doc review | A8 | `NOT_STARTED` |
+| REL-004 | Release evidence pack | REL-001..003 | `doc/onpc/release-notes.md` | Baseline, changed files, migrations, test/build results, localization coverage, monitoring examples, known limitations, screenshots | Evidence review | A8 | `NOT_STARTED` |
+
+## 11. Agent allocation
+
+| Agent | Tasks | Can start when | Notes |
+| --- | --- | --- | --- |
+| A1 Core/DMR | DMR-002..006 | Immediately (DMR-002) | Freeze section 1.1 first; owns `internal/userdb`, `internal/repeaterdb`, `internal/dmrid`, user/repeater controllers |
+| A2 IPSC auth | IPSC-002..005 | DMR-002 contract frozen | Shares repeater controller with A1: sequence A1's controller changes before A2's endpoint, or split files |
+| A3 Monitoring backend | MON-001..012 | Immediately (MON-001) | Owns new `internal/monitoring`, protocol servers, monitoring migration/retention |
+| A4 Monitoring frontend | MON-013..017 | MON-010 contract + UI-002 shell | Do not start before event JSON is frozen |
+| A5 UI system | UI-002..008 | UI-001 | Owns nav, dashboard, page layout; coordinate with A6 on views |
+| A6 i18n | I18N-002..006 | UI-002 skeleton | Owns catalog and string extraction; A5 avoids editing strings in pages A6 is extracting |
+| A7 Map | MAP-002..005 | Immediately | Disjoint from other work |
+| A8 QA/Release | TEST-001..005, REL-001..004 | Feature tasks complete | Also maintains migration/security review |
+
+Safe parallel start: A1 (DMR-002), A3 (MON-001), A7 (MAP-002), A5 (UI-002). A2 waits for the ID
+contract; A4 waits for the monitoring contract; A6 waits for the UI shell.
+
+## 12. Sequential gates
+
+1. DMR-002 contract → all 8-digit work.
+2. IPSC-002 contract → IPSC UI and integration tests.
+3. MON-001 contract → all instrumentation → MON-008 persistence → MON-010 transport → A4 UI.
+4. I18N-002 → string extraction → French translations → completeness test.
+5. All features → TEST-001..005 → REL-001..004.
