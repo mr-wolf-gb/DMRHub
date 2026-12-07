@@ -7,6 +7,50 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-07 21:50 UTC — A2 — IPSC-005 (7/8-digit peer key authentication)
+
+**Summary**
+
+Covered the last open behaviour of IPSC-005 at the IPSC server: 7-digit and
+8-digit repeater IDs authenticate with the key stored in
+`repeaters.password`, and an 8-digit peer that signs with a different key is
+ignored and never registers. This exercises the real `lookupPeerAuthKey`
+database path, not a stubbed key function.
+
+**Files**
+
+- Added `internal/dmr/servers/ipsc/radioid_test.go`.
+- Updated `PROJECT_STATUS.md` feature row 6 and the last-run line.
+- Updated `IMPLEMENTATION_PLAN.md` IPSC-005 status to `IMPLEMENTED`.
+
+**Tests executed**
+
+- `CGO_ENABLED=0 go test ./internal/dmr/servers/ipsc/ -run 'TestSevenAndEightDigitPeersAuthenticateWithStoredKey|TestEightDigitPeerWithWrongKeyIsRejected' -v` — pass
+- `CGO_ENABLED=0 go test ./internal/dmr/servers/ipsc/` — pass
+- `go vet ./internal/dmr/servers/ipsc/` — clean
+- `gofmt -l` on the new file — clean
+- `git diff --check` — clean
+
+**Known limitations**
+
+- The existing rotation integration tests in `internal/dmr` (`forAllBackends`)
+  could not be run here: Docker/PostgreSQL is unavailable, and the backend
+  list always includes Postgres. They remain the evidence gate for `TESTED`.
+- `golangci-lint` is not installed in this environment.
+
+**Remaining work**
+
+- Run `internal/dmr` integration tests with Docker to confirm the rotation
+  cases, then move IPSC-005 to `TESTED`/`VERIFIED`.
+- Add a direct endpoint-to-IPSC-session test if the API-level key write is to
+  be proven end to end without the database shortcut.
+
+**Commit hash**
+
+Pending (this entry is committed with the test and tracking updates).
+
+---
+
 ## 2026-12-07 21:45 UTC — A6 — I18N-003 (dashboards, admin, tables)
 
 **Summary**

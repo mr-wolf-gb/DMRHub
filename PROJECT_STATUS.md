@@ -16,7 +16,7 @@
 | `BLOCKED` | 0 |
 | `NOT_STARTED` | 34 |
 | Last successful full build | None. Frontend production build (`npm run build`) succeeds; full `make build` not run because TinyGo is absent and the built-in plugin embed cannot be generated. |
-| Last successful test run | 2026-12-07: `go test` on dmrid, monitoring, userdb, repeaters, IPSC server, and users (skipping the pre-existing `TestRegistrationModes` failure); Vitest 748/748. |
+| Last successful test run | 2026-12-07: `go test` on dmrid, monitoring, userdb, repeaters, IPSC server (incl. new 7/8-digit auth tests), and users (skipping the pre-existing `TestRegistrationModes` failure); Vitest 748/748; frontend lint, typecheck and build. |
 | Upstream baseline commit | `5e4578724dc797eec1f3a6cea9c991e46173b9fd` |
 | Current phase | Phase 3: Parts A/B tested; Tunisia default and monitoring model added; localization layer, persisted selector, and the dashboard/admin/tables slice translated. Remaining English literals are in enroll prose and setup/repeater detail tables. |
 
@@ -33,7 +33,7 @@
 | Current fork branch | `main` |
 | Current development version | 0.2.0-onpc.0 (Radio IDs, manual auth key, map default, monitoring model) |
 | Go / Node at baseline | Go 1.27.4 / Node 26.14.0 |
-| Last updated | 2026-12-07 21:40 UTC |
+| Last updated | 2026-12-07 21:45 UTC |
 
 ## Feature tracking
 
@@ -47,7 +47,7 @@ Statuses: `NOT_STARTED`, `IN_PROGRESS`, `PARTIALLY_IMPLEMENTED`, `IMPLEMENTED`, 
 | 3 | Eight-digit user Radio IDs | `TESTED` | A1 | `internal/dmrid`, `internal/userdb`, users controller/UI | 8-digit subscribers accepted through registration/add-radio paths; frontend accepts and displays them | Browser e2e and non-SQLite backends | unit + API + Vitest | None | 2026-12-07 |
 | 4 | Eight-digit repeater IDs | `TESTED` | A1 | `internal/dmrid`, repeater controller, `NewRepeaterPage` | 6/7/8-digit repeaters accepted by role; explicit kind supported; 8-digit never hotspots | Browser e2e | enrollment table tests | None | 2026-12-07 |
 | 5 | Hotspot compatibility | `TESTED` | A1 | `internal/dmrid`, repeater controller, `lib/enroll.ts` | 9-digit proxy and 7-digit hotspot forms preserved; ESSID behavior untouched | 7-digit-prefix-specific e2e | regression table + Vitest | None | 2026-12-07 |
-| 6 | Manual IPSC Auth Key registration | `PARTIALLY_IMPLEMENTED` | A2 | `authkey.go`, authkey UI, apimodels, routes | keep/manual/generate endpoint, owner/admin authz, 40-hex validation, masked UI, no key in responses/logs | Direct IPSC session test using a key stored through the endpoint; browser e2e | API tests + Vitest | Needs IPSC-005 integration test | 2026-12-07 |
+| 6 | Manual IPSC Auth Key registration | `PARTIALLY_IMPLEMENTED` | A2 | `authkey.go`, authkey UI, apimodels, routes, IPSC server tests | keep/manual/generate endpoint, owner/admin authz, 40-hex validation, masked UI, no key in responses/logs; 7/8-digit IPSC peers now authenticate with the stored key and reject a wrong key | Direct endpoint-to-session test and browser e2e; full integration run with PostgreSQL | API tests + Vitest + new IPSC server key tests | Postgres/Docker integration backend unavailable locally | 2026-12-07 |
 | 7 | Auth Key preservation during edits | `TESTED` | A2 | `authkey.go`, `repeaters.go` | Keep mode is default; unrelated edits cannot touch the key; explicit replace/generate only | Restart/upgrade test | API preservation tests | None | 2026-12-07 |
 | 8 | Database compatibility | `PARTIALLY_IMPLEMENTED` | A1/A2 | none (no migration) | Parts A/B reuse existing columns; no schema change needed | PostgreSQL/MySQL verification; upgrade/restart evidence | SQLite-backed API tests | Non-SQLite backends not run | 2026-12-07 |
 | 9 | UI modernization | `NOT_STARTED` | A5 | — | — | Design-system consolidation, navigation, page batches | — | Depends on UI-002 | 2026-12-07 |

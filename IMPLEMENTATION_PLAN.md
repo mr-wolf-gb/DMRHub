@@ -131,7 +131,7 @@ Rules:
 | IPSC-002 | Freeze auth-key contract and implement manual write path | IPSC-001, DMR-002 | `apimodels/repeater.go`, `authkey.go`, routes | `keep`/`manual`/`generate` modes; owner/admin only; 40-hex validation; no manual key in responses/logs; generated key shown once; restart-preserving; `RepeaterSecretChanged` fired | Unit + API tests; DB persistence; secret-absence assertions | A2 | `TESTED` |
 | IPSC-003 | Implement safe add/edit key UI | IPSC-002 | `RepeaterDetailsPage.vue` | Edit defaults to keep; masked manual field; explicit confirmation; generated key shown once with copy action | Vitest for form states | A2/A5 | `TESTED` |
 | IPSC-004 | Verify preservation through upgrades and restarts | IPSC-002 | migration/docs | Existing keys survive unrelated edits, restart, upgrade; no schema churn unless justified; rollback notes | Migration/upgrade test; restart test | A2/A8 | `PARTIALLY_IMPLEMENTED` |
-| IPSC-005 | IPSC authentication integration tests | IPSC-002 | `internal/dmr/servers/ipsc` tests, `testutils` | Manual key authenticates a real IPSC session; wrong key rejected; rotation ends sessions; 7/8-digit peer IDs work | Integration tests | A2 | `PARTIALLY_IMPLEMENTED` |
+| IPSC-005 | IPSC authentication integration tests | IPSC-002 | `internal/dmr/servers/ipsc` tests, `testutils` | Manual key authenticates a real IPSC session; wrong key rejected; rotation ends sessions; 7/8-digit peer IDs work. Server-level tests exist for all four; the rotation test needs the Docker-backed integration backends | Integration tests | A2 | `IMPLEMENTED` |
 
 ## 5. Frontend
 
