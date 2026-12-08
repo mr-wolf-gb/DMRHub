@@ -62,7 +62,7 @@ source text and value formatting in `setupState.ts` / `modem.ts`.
 
 **Commit hash**
 
-`not committed (working tree)`.
+`a201ab2f`.
 
 ---
 
