@@ -21,7 +21,7 @@
 
 <template>
   <div class="flex flex-col gap-4">
-    <h1>Messages</h1>
+    <h1>{{ t('text.messages') }}</h1>
 
     <Card v-if="state === 'anon'" data-test="messages-anon">
       <CardHeader>

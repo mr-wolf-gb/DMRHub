@@ -19,6 +19,7 @@
 
 import type { DataTableColumn } from '@/components/ui/data-table';
 import { h } from 'vue';
+import { translate as tr } from '@/lib/i18n';
 import User from '@/components/User.vue';
 import Talkgroup from '@/components/Talkgroup.vue';
 import Repeater from '@/components/Repeater.vue';
@@ -53,7 +54,7 @@ function destination(call: CallRow) {
   if (call.is_to_local_group && call.to_local_group) {
     return h('span', { class: 'inline-flex flex-wrap items-baseline gap-x-1.5', 'data-test': 'local-group' }, [
       h('span', { class: 'font-medium' }, call.to_local_group.name),
-      h('span', { class: 'text-xs text-muted-foreground' }, `local TG ${call.destination_id}`),
+      h('span', { class: 'text-xs text-muted-foreground' }, tr('text.localTgPrefix', { p1: call.destination_id })),
     ]);
   }
   if (call.is_to_talkgroup) {
@@ -76,44 +77,44 @@ export function lastHeardColumns(opts: LastHeardColumnOptions = {}): DataTableCo
   const columns: DataTableColumn<CallRow, unknown>[] = [
     {
       accessorKey: 'time',
-      header: 'Time',
+      header: tr('text.time'),
       cell: ({ row }: Cell) => {
         const call = row.original;
         if (call.active) {
-          return 'Active';
+          return tr('text.active');
         }
         return h(RelativeTimestamp, { time: call.start_time, active: call.active });
       },
     },
     {
       accessorKey: 'time_slot',
-      header: 'TS',
+      header: tr('text.ts'),
       cell: ({ row }: Cell) => (row.original.time_slot ? '2' : '1'),
     },
     {
       accessorKey: 'kind',
-      header: 'Type',
+      header: tr('text.typeHeader'),
       cell: ({ row }: Cell) => h(TransmissionType, { call: row.original }),
     },
   ];
   if (user) {
     columns.push({
       accessorKey: 'user',
-      header: 'User',
+      header: tr('text.user'),
       cell: ({ row }: Cell) => person(row.original.user),
     });
   }
   if (showDestination) {
     columns.push({
       accessorKey: 'destination',
-      header: 'Destination',
+      header: tr('text.destination'),
       cell: ({ row }: Cell) => destination(row.original),
     });
   }
   if (repeater) {
     columns.push({
       accessorKey: 'repeater',
-      header: 'Repeater',
+              header: tr('text.repeater'),
       cell: ({ row }: Cell) => {
         const r = row.original.repeater;
         if (!r || !r.id) {
@@ -126,32 +127,32 @@ export function lastHeardColumns(opts: LastHeardColumnOptions = {}): DataTableCo
   columns.push(
     {
       accessorKey: 'duration',
-      header: 'Duration',
+      header: tr('text.duration'),
       cell: ({ row }: Cell) => durationText(row.original),
     },
     {
       accessorKey: 'codec',
-      header: 'Codec',
+      header: tr('text.codec'),
       cell: ({ row }: Cell) => h(CallCodec, { call: row.original }),
     },
     {
       accessorKey: 'ber',
-      header: 'BER',
+      header: tr('text.ber'),
       cell: ({ row }: Cell) => berText(row.original),
     },
     {
       accessorKey: 'loss',
-      header: 'Loss',
+      header: tr('text.loss'),
       cell: ({ row }: Cell) => lossText(row.original),
     },
     {
       accessorKey: 'jitter',
-      header: 'Jitter',
+      header: tr('text.jitter'),
       cell: ({ row }: Cell) => jitterText(row.original),
     },
     {
       accessorKey: 'rssi',
-      header: 'RSSI',
+      header: tr('text.rssi'),
       cell: ({ row }: Cell) => rssiText(row.original),
     },
   );

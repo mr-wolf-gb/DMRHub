@@ -31,8 +31,8 @@
       :columns="columns"
       :data="peers"
       :loading="loading"
-      :loading-text="'Loading...'"
-      :empty-text="'No peers found'"
+      :loading-text="t('text.loading')"
+      :empty-text="t('text.noPeersFound')"
       :manual-pagination="true"
       :page-index="page - 1"
       :page-size="rows"
@@ -121,7 +121,7 @@ export default {
       return [
         {
           accessorKey: 'id',
-          header: 'Peer ID',
+          header: tr('text.peerID'),
           cell: ({ row }: { row: { original: PeerRow } }) => h(RouterLink, {
             to: `/admin/peers/${row.original.id}`,
             class: 'text-primary underline',
@@ -129,7 +129,7 @@ export default {
         },
         {
           accessorKey: 'last_ping_time',
-          header: 'Last Ping',
+          header: tr('text.lastPing'),
           cell: ({ row }: { row: { original: PeerRow } }) => {
             const peer = row.original;
             return this.hasTimestamp(peer.last_ping_time) ? this.relativeTime(peer.last_ping_time) : 'Never';
@@ -137,7 +137,7 @@ export default {
         },
         {
           accessorKey: 'ingress',
-          header: 'Ingress',
+          header: tr('text.ingress'),
           cell: ({ row }: { row: { original: PeerRow } }) => {
             const peer = row.original;
             return h('input', {
@@ -150,7 +150,7 @@ export default {
         },
         {
           accessorKey: 'egress',
-          header: 'Egress',
+          header: tr('text.egress'),
           cell: ({ row }: { row: { original: PeerRow } }) => {
             const peer = row.original;
             return h('input', {
@@ -163,7 +163,7 @@ export default {
         },
         {
           accessorKey: 'enhanced',
-          header: 'Enhanced',
+          header: tr('text.enhanced'),
           cell: ({ row }: { row: { original: PeerRow } }) => {
             const peer = row.original;
             return h('input', {
@@ -178,7 +178,7 @@ export default {
         },
         {
           accessorKey: 'codec2',
-          header: 'Codec2',
+          header: tr('text.codec2'),
           cell: ({ row }: { row: { original: PeerRow } }) => {
             const peer = row.original;
             return h('input', {
@@ -194,7 +194,7 @@ export default {
         },
         {
           accessorKey: 'created_at',
-          header: 'Created',
+          header: tr('text.created'),
           cell: ({ row }: { row: { original: PeerRow } }) => {
             const peer = row.original;
             return h('span', { title: this.absoluteTime(peer.created_at) }, this.relativeTime(peer.created_at));
@@ -202,7 +202,7 @@ export default {
         },
         {
           accessorKey: 'actions',
-          header: 'Actions',
+          header: tr('text.actions'),
           cell: ({ row }: { row: { original: PeerRow } }) => {
             const peer = row.original;
             if (peer.editable) {

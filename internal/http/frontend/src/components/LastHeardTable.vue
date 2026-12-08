@@ -26,8 +26,8 @@
       :columns="columns"
       :data="lastheard"
       :loading="loading"
-      :loading-text="'Loading...'"
-      :empty-text="'No transmissions match these types'"
+      :loading-text="t('text.loading')"
+      :empty-text="t('text.noTransmissionsMatchTheseTypes')"
       :manual-pagination="true"
       :page-index="page - 1"
       :page-size="rows"
@@ -56,9 +56,15 @@ import {
   type TypeFilterValue,
 } from '@/lib/transmissions';
 
+import { useI18n } from 'vue-i18n';
+
 export default {
   name: 'LastHeardTable',
   props: {},
+  setup() {
+    const { t } = useI18n();
+    return { t };
+  },
   components: {
     DataTable,
     TypeFilter,

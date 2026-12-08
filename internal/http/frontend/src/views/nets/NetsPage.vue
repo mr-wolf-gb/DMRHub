@@ -112,8 +112,8 @@
           :columns="columns"
           :data="nets"
           :loading="loading"
-          :loading-text="'Loading nets...'"
-          :empty-text="'No nets found'"
+          :loading-text="t('text.loadingNets')"
+          :empty-text="t('text.noNetsFound')"
           :manual-pagination="true"
           :page-index="page - 1"
           :page-size="rows"
@@ -128,6 +128,7 @@
 
 <script lang="ts">
 import { useI18n } from 'vue-i18n';
+import { translate as tr } from '@/lib/i18n';
 import type { DataTableColumn } from '@/components/ui/data-table';
 import { h } from 'vue';
 import { RouterLink } from 'vue-router';
@@ -182,7 +183,7 @@ export default {
       return [
         {
           accessorKey: 'talkgroup',
-          header: 'Talkgroup',
+          header: tr('text.talkgroup'),
           cell: ({ row }: { row: { original: Net } }) => {
             const net = row.original;
             return h(
@@ -194,12 +195,12 @@ export default {
         },
         {
           accessorKey: 'description',
-          header: 'Description',
+          header: tr('text.description'),
           cell: ({ row }: { row: { original: Net } }) => row.original.description || '—',
         },
         {
           accessorKey: 'active',
-          header: 'Status',
+          header: tr('text.status'),
           cell: ({ row }: { row: { original: Net } }) =>
             row.original.active
               ? h('span', { class: 'text-green-600 font-semibold' }, 'Active')
@@ -207,13 +208,13 @@ export default {
         },
         {
           accessorKey: 'start_time',
-          header: 'Started',
+          header: tr('text.started'),
           cell: ({ row }: { row: { original: Net } }) =>
             h(RelativeTimestamp, { time: row.original.start_time }),
         },
         {
           accessorKey: 'check_in_count',
-          header: 'Check-Ins',
+          header: tr('text.checkIns'),
           cell: ({ row }: { row: { original: Net } }) => String(row.original.check_in_count),
         },
         {

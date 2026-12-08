@@ -17,19 +17,20 @@
 //
 // The source code is available at <https://github.com/USA-RedDragon/DMRHub>
 
+import { translate } from '@/lib/i18n';
 import type { CallCodecFields } from '@/lib/codec';
 
 export type TypeKey = 'voice' | 'data' | 'sms' | 'gps' | 'alias' | 'csbk' | 'control' | 'unknown';
 
-export const TYPES: { key: TypeKey; label: string }[] = [
-  { key: 'voice', label: 'Voice' },
-  { key: 'data', label: 'Data' },
-  { key: 'sms', label: 'SMS' },
-  { key: 'gps', label: 'GPS' },
-  { key: 'alias', label: 'Talker Alias' },
-  { key: 'csbk', label: 'CSBK' },
-  { key: 'control', label: 'Control' },
-  { key: 'unknown', label: 'Unknown' },
+export const TYPES: { key: TypeKey; labelKey: string }[] = [
+  { key: 'voice', labelKey: 'text.voiceType' },
+  { key: 'data', labelKey: 'text.dataType' },
+  { key: 'sms', labelKey: 'text.smsType' },
+  { key: 'gps', labelKey: 'text.gpsType' },
+  { key: 'alias', labelKey: 'text.talkerAliasType' },
+  { key: 'csbk', labelKey: 'text.csbkType' },
+  { key: 'control', labelKey: 'text.controlType' },
+  { key: 'unknown', labelKey: 'text.unknownType' },
 ];
 
 export const DEFAULT_TYPES: TypeKey[] = ['voice', 'data', 'sms', 'gps', 'alias', 'csbk', 'control'];
@@ -269,7 +270,7 @@ export function typeOf(row: CallRow): TypeKey {
 }
 
 export function typeLabel(key: TypeKey): string {
-  return TYPES.find((t) => t.key === key)?.label ?? 'Unknown';
+  return translate(TYPES.find((t) => t.key === key)?.labelKey ?? 'text.unknownType');
 }
 
 function plural(n: number, one: string): string {

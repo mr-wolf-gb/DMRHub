@@ -21,7 +21,7 @@
 
 <template>
   <div class="flex flex-col gap-4">
-    <h1>Messages</h1>
+    <h1>{{ t('text.messages') }}</h1>
 
     <Card v-if="state === 'denied'" data-test="admin-messages-denied">
       <CardHeader>
@@ -98,7 +98,7 @@
         :page-count="Math.max(1, Math.ceil(total / pageSize))"
         :summary="summary"
         :selected-id="selected ? selected.id : null"
-        empty-text="No messages match these filters"
+        :empty-text="t('text.noMessagesMatchTheseFilters')"
         @update:page="search"
         @select="select"
       />

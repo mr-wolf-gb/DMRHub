@@ -31,8 +31,8 @@
       :columns="columns"
       :data="talkgroups"
       :loading="loading"
-      :loading-text="'Loading...'"
-      :empty-text="'No talkgroups found'"
+      :loading-text="t('text.loading')"
+      :empty-text="t('text.noTalkgroupsFound')"
       :manual-pagination="true"
       :page-index="page - 1"
       :page-size="rows"
@@ -396,7 +396,7 @@ export default {
       columns.push(
         {
           accessorKey: 'id',
-          header: 'Channel',
+          header: tr('text.channel'),
           cell: ({ row }: { row: { original: TalkgroupRow } }) =>
             h(
               RouterLink,
@@ -406,7 +406,7 @@ export default {
         },
         {
           accessorKey: 'name',
-          header: 'Name',
+          header: tr('text.name'),
           cell: ({ row }: { row: { original: TalkgroupRow } }) => {
             const talkgroup = row.original;
             if (!talkgroup.editable) {
@@ -422,7 +422,7 @@ export default {
         },
         {
           accessorKey: 'description',
-          header: 'Description',
+          header: tr('text.description'),
           cell: ({ row }: { row: { original: TalkgroupRow } }) => {
             const talkgroup = row.original;
             if (!talkgroup.editable) {
@@ -441,7 +441,7 @@ export default {
       if (!this.owner) {
         columns.push({
           accessorKey: 'admins',
-          header: 'Admins',
+          header: tr('text.admins'),
           cell: ({ row }: { row: { original: TalkgroupRow } }) => {
             const talkgroup = row.original;
             if (!talkgroup.editable) {
@@ -481,7 +481,7 @@ export default {
       columns.push(
         {
           accessorKey: 'ncos',
-          header: 'Net Control Operators',
+          header: tr('text.netControlOperators'),
           cell: ({ row }: { row: { original: TalkgroupRow } }) => {
             const talkgroup = row.original;
             if (!talkgroup.editable) {
@@ -518,7 +518,7 @@ export default {
         },
         {
           accessorKey: 'created_at',
-          header: 'Created',
+          header: tr('text.created'),
           cell: ({ row }: { row: { original: TalkgroupRow } }) => {
             const talkgroup = row.original;
             return h(RelativeTimestamp, { time: talkgroup.created_at });

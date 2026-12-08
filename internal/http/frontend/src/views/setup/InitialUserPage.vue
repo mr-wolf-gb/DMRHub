@@ -58,7 +58,7 @@ export default {
         .then(() => {
           this.$toast.add({
             severity: 'success',
-            summary: 'Success',
+            summary: tr('common.success'),
             detail: tr('text.setupWizardCompletedSuccessfully'),
             life: 3000,
           });
@@ -70,7 +70,7 @@ export default {
           console.error(err);
           this.$toast.add({
             severity: 'error',
-            summary: 'Error',
+            summary: tr('common.error'),
             detail: err.response?.data?.error ?? tr('text.failedToCompleteSetupWizard'),
             life: 3000,
           });
@@ -81,7 +81,7 @@ export default {
         .then((res) => {
           this.$toast.add({
             severity: 'success',
-            summary: 'Success',
+            summary: tr('common.success'),
             detail: res.data.message,
             life: 3000,
           });
@@ -91,7 +91,7 @@ export default {
           console.error(err);
           this.$toast.add({
             severity: 'error',
-            summary: 'Error',
+            summary: tr('common.error'),
             detail: err.response?.data?.error ?? tr('text.anUnknownErrorOccurred'),
             life: 3000,
           });

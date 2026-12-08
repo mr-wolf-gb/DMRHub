@@ -24,17 +24,17 @@
     <div class="flex flex-wrap items-center gap-2" :aria-label="t('text.filterByType')">
       <span class="text-sm text-muted-foreground">{{ t('text.type') }}</span>
       <button
-        v-for="t in types"
-        :key="t.key"
+        v-for="item in types"
+        :key="item.key"
         type="button"
         class="inline-flex h-[1.875rem] items-center gap-1.5 rounded-md border px-2.5 text-[0.8125rem] font-medium transition-colors hover:bg-accent"
-        :class="isOn(t.key) ? ['text-foreground', colors[t.key].chip] : 'border-border bg-background text-muted-foreground'"
-        :aria-pressed="isOn(t.key)"
-        :data-kind="t.key"
-        @click="toggle(t.key)"
+        :class="isOn(item.key) ? ['text-foreground', colors[item.key].chip] : 'border-border bg-background text-muted-foreground'"
+        :aria-pressed="isOn(item.key)"
+        :data-kind="item.key"
+        @click="toggle(item.key)"
       >
-        <span class="size-2 rounded-full" :class="[colors[t.key].dot, isOn(t.key) ? 'opacity-100' : 'opacity-35']"></span>
-        {{ t.label }}
+        <span class="size-2 rounded-full" :class="[colors[item.key].dot, isOn(item.key) ? 'opacity-100' : 'opacity-35']"></span>
+        {{ t(item.labelKey) }}
       </button>
       <ShadButton variant="outline" size="sm" data-testid="type-all" @click="all">{{ t('text.all') }}</ShadButton>
     </div>

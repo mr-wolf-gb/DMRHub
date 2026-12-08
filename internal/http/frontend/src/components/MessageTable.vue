@@ -24,7 +24,7 @@
     :columns="columns"
     :data="messages"
     :loading="loading"
-    loading-text="Loading..."
+    :loading-text="tr('text.loading')"
     :empty-text="emptyText"
     :manual-pagination="true"
     :page-index="page - 1"
@@ -149,32 +149,32 @@ const repeaterLink = (id: number): VNode =>
 const userColumns: DataTableColumn<Message, unknown>[] = [
   {
     id: 'time',
-    header: 'Time',
+    header: tr('text.time'),
     cell: ({ row }: Cell) => timeCell(row.original),
   },
   {
     id: 'from',
-    header: 'From',
+    header: tr('text.from'),
     cell: ({ row }: Cell) => party(row.original.source_id, row.original.source_callsign),
   },
   {
     id: 'to',
-    header: 'To',
+    header: tr('text.to'),
     cell: ({ row }: Cell) => destination(row.original),
   },
   {
     id: 'format',
-    header: 'Format',
+    header: tr('text.format'),
     cell: ({ row }: Cell) => h('span', { class: badgeClass('info') }, formatLabel(row.original.format)),
   },
   {
     id: 'text',
-    header: 'Text',
+    header: tr('text.messageText'),
     cell: ({ row }: Cell) => textCell(row.original),
   },
   {
     id: 'state',
-    header: 'State',
+    header: tr('text.state'),
     cell: ({ row }: Cell) => {
       const state = messageState(row.original);
       return h('span', { class: badgeClass(state.tone) }, state.label);
@@ -185,17 +185,17 @@ const userColumns: DataTableColumn<Message, unknown>[] = [
 const adminColumns: DataTableColumn<Message, unknown>[] = [
   {
     id: 'repeater',
-    header: 'Repeater',
+    header: tr('text.repeater'),
     cell: ({ row }: Cell) => repeaterLink((row.original as AdminMessage).repeater_id),
   },
   {
     id: 'slot',
-    header: 'TS',
+    header: tr('text.ts'),
     cell: ({ row }: Cell) => String((row.original as AdminMessage).slot),
   },
   {
     id: 'network',
-    header: 'Network',
+    header: tr('text.network'),
     cell: ({ row }: Cell) => transportLabel((row.original as AdminMessage).transport),
   },
 ];

@@ -21,13 +21,13 @@
 
 <template>
   <div>
-    <h1>Nets</h1>
+    <h1>{{ t('text.nets') }}</h1>
     <DataTable
       :columns="columns"
       :data="nets"
       :loading="loading"
-      :loading-text="'Loading nets...'"
-      :empty-text="'No nets found'"
+      :loading-text="t('text.loadingNets')"
+      :empty-text="t('text.noNetsFound')"
       :manual-pagination="true"
       :page-index="page - 1"
       :page-size="rows"
@@ -41,8 +41,8 @@
       :columns="scheduledColumns"
       :data="scheduledNets"
       :loading="scheduledLoading"
-      :loading-text="'Loading scheduled nets...'"
-      :empty-text="'No scheduled nets'"
+      :loading-text="t('text.loadingScheduledNets')"
+      :empty-text="t('text.noScheduledNets')"
       :manual-pagination="true"
       :page-index="scheduledPage - 1"
       :page-size="scheduledRows"
@@ -107,7 +107,7 @@ export default {
       return [
         {
           accessorKey: 'id',
-          header: 'ID',
+          header: tr('text.id'),
           cell: ({ row }: { row: { original: Net } }) =>
             h(
               RouterLink,
@@ -117,7 +117,7 @@ export default {
         },
         {
           accessorKey: 'talkgroup',
-          header: 'Talkgroup',
+          header: tr('text.talkgroup'),
           cell: ({ row }: { row: { original: Net } }) =>
             h(
               RouterLink,
@@ -127,7 +127,7 @@ export default {
         },
         {
           accessorKey: 'active',
-          header: 'Status',
+          header: tr('text.status'),
           cell: ({ row }: { row: { original: Net } }) =>
             row.original.active
               ? h('span', { class: 'text-green-600 font-semibold' }, 'Active')
@@ -135,18 +135,18 @@ export default {
         },
         {
           accessorKey: 'start_time',
-          header: 'Started',
+          header: tr('text.started'),
           cell: ({ row }: { row: { original: Net } }) =>
             h(RelativeTimestamp, { time: row.original.start_time }),
         },
         {
           accessorKey: 'check_in_count',
-          header: 'Check-Ins',
+          header: tr('text.checkIns'),
           cell: ({ row }: { row: { original: Net } }) => String(row.original.check_in_count),
         },
         {
           accessorKey: 'showcase',
-          header: 'Showcase',
+          header: tr('text.showcase'),
           cell: ({ row }: { row: { original: Net } }) => {
             const net = row.original;
             return h(Switch, {
@@ -161,17 +161,17 @@ export default {
       return [
         {
           accessorKey: 'id',
-          header: 'ID',
+          header: tr('text.id'),
           cell: ({ row }: { row: { original: ScheduledNet } }) => String(row.original.id),
         },
         {
           accessorKey: 'name',
-          header: 'Name',
+          header: tr('text.name'),
           cell: ({ row }: { row: { original: ScheduledNet } }) => row.original.name,
         },
         {
           accessorKey: 'talkgroup',
-          header: 'Talkgroup',
+          header: tr('text.talkgroup'),
           cell: ({ row }: { row: { original: ScheduledNet } }) =>
             h(
               RouterLink,
@@ -181,7 +181,7 @@ export default {
         },
         {
           accessorKey: 'schedule',
-          header: 'Schedule',
+          header: tr('text.schedule'),
           cell: ({ row }: { row: { original: ScheduledNet } }) => {
             const sn = row.original;
             return netSchedule(sn.day_of_week, sn.time_of_day, sn.timezone);
@@ -189,7 +189,7 @@ export default {
         },
         {
           accessorKey: 'enabled',
-          header: 'Enabled',
+          header: tr('text.enabled'),
           cell: ({ row }: { row: { original: ScheduledNet } }) =>
             row.original.enabled
               ? h('span', { class: 'text-green-600' }, 'Yes')
@@ -197,7 +197,7 @@ export default {
         },
         {
           accessorKey: 'showcase',
-          header: 'Showcase',
+          header: tr('text.showcase'),
           cell: ({ row }: { row: { original: ScheduledNet } }) => {
             const sn = row.original;
             return h(Switch, {

@@ -24,8 +24,8 @@
     :columns="columns"
     :data="users"
     :loading="loading"
-    :loading-text="'Loading...'"
-    :empty-text="'No users found'"
+    :loading-text="t('text.loading')"
+    :empty-text="t('text.noUsersFound')"
     :manual-pagination="true"
     :page-index="page - 1"
     :page-size="rows"
@@ -482,12 +482,12 @@ export default {
 
       columns.push({
           accessorKey: 'id',
-          header: 'DMR ID',
+          header: tr('text.dmrID'),
           cell: ({ row }: { row: { original: UserRow } }) => `${row.original.id}`,
         },
         {
           accessorKey: 'callsign',
-          header: 'Callsign',
+          header: tr('text.callsign'),
           cell: ({ row }: { row: { original: UserRow } }) => {
             const user = row.original;
             if (!user.editing) {
@@ -504,7 +504,7 @@ export default {
         },
         {
           accessorKey: 'username',
-          header: 'Username',
+          header: tr('text.username'),
           cell: ({ row }: { row: { original: UserRow } }) => {
             const user = row.original;
             if (!user.editing) {
@@ -521,7 +521,7 @@ export default {
         },
         {
           accessorKey: 'approved',
-          header: this.approval ? 'Approve?' : 'Approved',
+          header: this.approval ? tr('text.approveQuestion') : tr('text.approved'),
           cell: ({ row }: { row: { original: UserRow } }) => {
             const user = row.original;
             if (this.approval) {
@@ -539,7 +539,7 @@ export default {
         columns.push(
           {
             accessorKey: 'suspended',
-            header: 'Suspend?',
+            header: tr('text.suspendQuestion'),
             cell: ({ row }: { row: { original: UserRow } }) => {
               const user = row.original;
               return h('input', {
@@ -555,7 +555,7 @@ export default {
           },
           {
             accessorKey: 'admin',
-            header: 'Admin?',
+            header: tr('text.adminQuestion'),
             cell: ({ row }: { row: { original: UserRow } }) => {
               const user = row.original;
               return h('input', {
@@ -579,7 +579,7 @@ export default {
 
       columns.push({
         accessorKey: 'created_at',
-        header: 'Created',
+        header: tr('text.created'),
         cell: ({ row }: { row: { original: UserRow } }) => {
           const user = row.original;
           return h(RelativeTimestamp, { time: user.created_at });

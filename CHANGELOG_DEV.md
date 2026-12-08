@@ -7,6 +7,85 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-08 16:25 UTC — A6/A8 — I18N-003 (table leftovers), local run evidence
+
+**Summary**
+
+Ran the project locally and drove Chrome through it, which exposed the last
+English structural strings: table headers, the type filter chips, pagination,
+empty/loading states and three page headings. Fixed them, then re-ran the same
+browser flow to confirm.
+
+Local run:
+
+- TinyGo 0.43.0 was downloaded to `/tmp` (not installed system-wide), the
+  built-in plugin module was generated with `go generate`, the frontend was
+  built, and `CGO_ENABLED=0 go build` produced a working binary on a fresh
+  SQLite database.
+- Chrome (headless, via `puppeteer-core`) created the first admin through the
+  French setup page, signed in, and visited Last Heard, Settings, new
+  repeater, repeater list, admin nets/messages and the approval table.
+
+Localization fixes:
+
+- `DataTablePagination` now uses `text.pageNumber`, `text.pageOf`,
+  `text.previous` and `text.next`.
+- Table headers and empty/loading texts in the Last Heard, user, repeater,
+  peer, talkgroup, message and nets tables now use catalog keys; the Last
+  Heard type filter chips use the new `text.*Type` keys via `TYPES[i].labelKey`.
+- Fixed three untranslated page headings (`Messages`, `Nets`, admin
+  `Messages`) and the setup wizard toast summaries (`common.success` /
+  `common.error`), plus one leftover "Error registering repeater" literal.
+- Added 44 `text.*` keys to both catalogs (1591 keys per locale).
+
+**Files**
+
+- `src/components/ui/data-table/DataTablePagination.vue`
+- `src/components/{LastHeardTable,MessageTable,PeerTable,RepeaterTable,TalkgroupTable,TypeFilter,UserTable}.vue`
+- `src/lib/{lastHeardColumns.ts,transmissions.ts}`
+- `src/views/{messages/MessagesPage,admin/MessagesPage,admin/NetsPage,nets/NetsPage}.vue`
+- `src/views/{repeaters/NewRepeaterPage,setup/InitialUserPage,talkgroups/TalkgroupDetailsPage,users/UserDetailsPage}.vue`
+- `src/lib/i18n/locales/{en,fr}.json`, `PROJECT_STATUS.md`
+
+**Tests executed**
+
+- `npm run build:tsc` — clean
+- `npm run lint` — clean
+- `npx vitest run --no-file-parallelism --pool=forks --maxWorkers=1` — 754/754 across 89 files
+- `npm run build` — pass; `CGO_ENABLED=0 go build` — pass (117 MB binary)
+- Chrome run against the local binary: French setup, login failure toast
+  (`Échec de l'authentification.`), language switch `fr`→`en`→`fr` with
+  persistence across reload, Last Heard headers `HEURE/TS/TYPE/...`, `Page 1
+  sur 1`, `Précédent/Suivant`, repeater list, admin nets and approval headers.
+- API check in the browser: `POST /users/me/radio-ids {id:16777216}` answers
+  `400 {error:"Enter a 7- or 8-digit DMR ID", code:"radioIDs.invalid"}`.
+- `git diff --check` — clean; catalog parity — 1591 keys per locale.
+
+**Known limitations**
+
+- The fine-grained transmission detail lines in `lib/transmissions.ts`
+  (`Confirmed`, `Unconfirmed`, `SAP` names, block/burst counts and the
+  undeliverable-repeater prose) are still English; they only appear once calls
+  exist.
+- Module-level column headers are evaluated when the table is built, so a live
+  language switch updates them after the next table refresh or reload.
+- The local binary used generated plugin assets; `make build` itself was not
+  run and the artifact is not committed.
+- This checkout's Go module cache had a corrupted `ugorji/go/codec@v1.3.2`
+  file, which blocked `go build`; it was re-downloaded and `go mod verify`
+  passes.
+
+**Remaining work**
+
+- Translate the transmission detail prose and the undeliverable lines.
+- Extend I18N-006 codes to the remaining controllers.
+
+**Commit hash**
+
+Pending (this entry is committed with the change and tracking updates).
+
+---
+
 ## 2026-12-08 14:24 UTC — A6 — I18N-006 (backend error codes, first slice)
 
 **Summary**

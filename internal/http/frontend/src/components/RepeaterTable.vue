@@ -31,8 +31,8 @@
       :columns="columns"
       :data="repeaters"
       :loading="loading"
-      :loading-text="'Loading...'"
-      :empty-text="'No repeaters found'"
+      :loading-text="t('text.loading')"
+      :empty-text="t('text.noRepeatersFound')"
       :manual-pagination="true"
       :page-index="page - 1"
       :page-size="rows"
@@ -174,7 +174,7 @@ export default {
         },
         {
           accessorKey: 'id',
-          header: 'DMR Radio ID',
+          header: tr('text.dmrRadioId'),
           cell: ({ row }: { row: { original: RepeaterRow } }) => {
             return h(RouterLink, {
               to: `/repeaters/${row.original.id}`,
@@ -184,7 +184,7 @@ export default {
         },
         ...(this.showOwner ? [{
           accessorKey: 'owner',
-          header: 'Owner',
+          header: tr('text.owner'),
           cell: ({ row }: { row: { original: RepeaterRow } }) => {
             const repeater = row.original;
             if (!this.isCosysopRow(repeater)) {
@@ -201,12 +201,12 @@ export default {
         }] : []),
         {
           accessorKey: 'type',
-          header: 'Type',
+          header: tr('text.typeHeader'),
           cell: ({ row }: { row: { original: RepeaterRow } }) => (row.original.type || 'mmdvm').toUpperCase(),
         },
         {
           accessorKey: 'connected_time',
-          header: 'Last Connected',
+          header: tr('text.lastConnected'),
           cell: ({ row }: { row: { original: RepeaterRow } }) => {
             const repeater = row.original;
             if (!this.hasTimestamp(repeater.connected_time)) {
@@ -217,7 +217,7 @@ export default {
         },
         {
           accessorKey: 'last_ping_time',
-          header: 'Last Ping',
+          header: tr('text.lastPing'),
           cell: ({ row }: { row: { original: RepeaterRow } }) => {
             const repeater = row.original;
             if (!this.hasTimestamp(repeater.last_ping_time)) {
@@ -420,7 +420,7 @@ export default {
         },
         {
           accessorKey: 'simplex_repeater',
-          header: 'Simplex',
+          header: tr('text.simplex'),
           cell: ({ row }: { row: { original: RepeaterRow } }) => {
             const repeater = row.original;
             if (!repeater.editable) {
@@ -437,7 +437,7 @@ export default {
         },
         ...(this.admin ? [{
           accessorKey: 'trusted',
-          header: 'Trusted',
+          header: tr('text.trusted'),
           cell: ({ row }: { row: { original: RepeaterRow } }) => {
             const repeater = row.original;
             if (!repeater.editable) {
@@ -454,7 +454,7 @@ export default {
         }] : []),
         {
           accessorKey: 'created_at',
-          header: 'Created',
+          header: tr('text.created'),
           cell: ({ row }: { row: { original: RepeaterRow } }) => {
             const repeater = row.original;
             return h(RelativeTimestamp, { time: repeater.created_at });
