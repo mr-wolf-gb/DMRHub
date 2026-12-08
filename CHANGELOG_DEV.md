@@ -19,7 +19,7 @@ admin setup page toasts/errors, setting notes and source chips, modem port/test
 widgets, prompt-list and transcoding aria labels, and the setting labels,
 source text and value formatting in `setupState.ts` / `modem.ts`.
 
-- Added keys to both catalogs; `en` and `fr` now hold 1272 `text` keys each in
+- Added keys to both catalogs; `en` and `fr` now hold 1389 `text` keys each in
   step. English values preserve the previous copy, so English-asserting tests
   still pass.
 - Resolved three key collisions with explicit names: `offMode`,
@@ -42,7 +42,7 @@ source text and value formatting in `setupState.ts` / `modem.ts`.
 - `npm run lint` — clean
 - `npm run build` — pass
 - `git diff --check` — clean
-- Catalog parity check — 1272 keys per locale, no missing referenced keys
+- Catalog parity check — 1389 keys per locale, no missing referenced keys
 
 **Known limitations**
 
