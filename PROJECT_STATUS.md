@@ -10,15 +10,15 @@
 | Total tasks | 59 |
 | `VERIFIED` | 8 |
 | `TESTED` | 13 |
-| `IMPLEMENTED` | 1 |
+| `IMPLEMENTED` | 2 |
 | `IN_PROGRESS` | 0 |
 | `PARTIALLY_IMPLEMENTED` | 7 |
 | `BLOCKED` | 0 |
-| `NOT_STARTED` | 31 |
+| `NOT_STARTED` | 30 |
 | Last successful full build | 2026-12-08: frontend production build, `go generate ./internal/plugins/builtin` with TinyGo 0.43.0 (downloaded to `/tmp`, not installed system-wide), and `CGO_ENABLED=0 go build` produced a 117 MB binary that serves the embedded SPA and API. `make build` itself was not run (it also runs `npm ci`). |
 | Last successful test run | 2026-12-08: frontend Vitest 769/769 (91 files, run sequentially to avoid intermittent jsdom worker SIGSEGV), lint, typecheck and production build, plus a full Go binary build with the generated built-in plugin. Backend 2026-12-08: `go test` on apimodels and the repeaters controller (auth-key and enrollment code tests), users (skipping the pre-existing `TestRegistrationModes` and `TestRadioIDChecksTurnOnAndOffOneByOne` failures) and auth (`-parallel 1`, skipping the pre-existing `TestLoginBackoffRefusesAnAccountAfterTenFailures` and `TestExpiredLinkDoesNotVerify` failures), plus `go vet` on the four packages. Browser 2026-12-08: Chrome against the local binary checked the first-admin setup, French English switch and reload, login failure toast, Last Heard, repeater list/new, admin nets/messages, the approval table, the new dashboard in French and English, and the French positions page including map-load and viewport persistence. Backend 2026-12-08: `TestAuthKeyFromEndpointLogsInIPSCSession` (HTTP auth-key endpoint to a real IPSC UDP login) passes in the repeaters package; the rest of that package is flaky in this environment under load (login 401s), and repeated baseline runs without the new test fail more often than with it. |
 | Upstream baseline commit | `5e4578724dc797eec1f3a6cea9c991e46173b9fd` |
-| Current phase | Phase 3: Parts A/B tested; Tunisia default and monitoring model added; the shell, auth, settings, dashboards/admin, tables, enroll prose, repeater pages and setup menus are translated to French. I18N-006 has started: API error responses carry stable codes that the frontend localizes, covering login, repeater auth-key/rotation/enrollment and radio IDs; the other controllers still return English-only messages. A local binary run and Chrome review closed the table/filter/pagination localization gaps and verified the French UI end to end. The new dashboard (`/`) is the landing page, fed only by existing APIs with French and English strings. The positions page keeps the operator's map viewport, shows a loading state and localizes its labels and popovers. |
+| Current phase | Phase 3: Parts A/B tested; Tunisia default and monitoring model added; the shell, auth, settings, dashboards/admin, tables, enroll prose, repeater pages and setup menus are translated to French. I18N-006 has started: API error responses carry stable codes that the frontend localizes, covering login, repeater auth-key/rotation/enrollment and radio IDs; the other controllers still return English-only messages. A local binary run and Chrome review closed the table/filter/pagination localization gaps and verified the French UI end to end. The new dashboard (`/`) is the landing page, fed only by existing APIs with French and English strings. The positions page keeps the operator's map viewport, shows a loading state and localizes its labels and popovers. Operator upgrade and rollback instructions now ship in `doc/onpc/`. |
 
 ## Project information
 
@@ -33,7 +33,7 @@
 | Current fork branch | `main` |
 | Current development version | 0.2.0-onpc.0 (Radio IDs, manual auth key, map default, monitoring model) |
 | Go / Node at baseline | Go 1.27.4 / Node 26.14.0 |
-| Last updated | 2026-12-08 18:15 UTC |
+| Last updated | 2026-12-08 18:25 UTC |
 
 ## Feature tracking
 
@@ -81,7 +81,7 @@ Statuses: `NOT_STARTED`, `IN_PROGRESS`, `PARTIALLY_IMPLEMENTED`, `IMPLEMENTED`, 
 | 37 | Full production build | `IMPLEMENTED` | A8 | `internal/plugins/builtin/builtin.wasm.zst` (generated, gitignored) | TinyGo 0.43.0 built the plugin module, the frontend production build was embedded, and `go build` produced a working binary that served the SPA and API locally | Run the exact `make build` target in CI where TinyGo is installed | Frontend build + `go generate` + `go build`; local run verified over HTTP | TinyGo not installed system-wide (used from `/tmp`) | 2026-12-08 |
 | 38 | Final security review | `NOT_STARTED` | A8 | — | — | Secret hygiene, authz, migrations, dependencies, monitoring | — | Blocked until implementation | 2026-12-07 |
 | 39 | Documentation | `PARTIALLY_IMPLEMENTED` | A8 | `AGENTS.md`, `PROJECT_STATUS.md`, `IMPLEMENTATION_PLAN.md`, `CHANGELOG_DEV.md`, audit | Baseline audit and coordination docs; implementation recorded | Install/upgrade, French, monitoring, operator docs | — | In progress at release | 2026-12-07 |
-| 40 | Upgrade and rollback instructions | `NOT_STARTED` | A8 | — | — | Fresh install, in-place upgrade, backup/rollback | — | Depends on schema decisions | 2026-12-07 |
+| 40 | Upgrade and rollback instructions | `IMPLEMENTED` | A8 | `doc/onpc/upgrade.md`, `doc/onpc/rollback.md` | Fresh install, in-place upgrade with the automatic migration and the verification order, backup commands for SQLite/PostgreSQL/MySQL, Docker build-and-replace, rollback with the database restore (and the stale WAL warning), what a restore loses, and why there are no down-migrations | Link the pages from the operator docs index; exercise an upgrade on PostgreSQL/MySQL | Doc review plus a local SQLite backup/restore drill: the restored database kept the admin login and the 1 repeater / 1 user / 1 talkgroup totals | Non-SQLite backends unavailable locally | 2026-12-08 |
 
 ## Active file ownership
 

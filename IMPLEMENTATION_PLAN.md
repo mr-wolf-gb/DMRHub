@@ -204,8 +204,8 @@ Rules:
 | TEST-004 | Integration tests | TEST-001..003 | integration suite | IPSC/MMDVM connect, auth, calls, routing, monitoring end to end | Targeted integration runs | A8 | `NOT_STARTED` |
 | TEST-005 | Security review | all implementation | audit notes | No secrets exposed; authz on monitoring/keys; no weakened validation; dependency review; migrations safe | Manual review + tests | A8 | `NOT_STARTED` |
 | REL-001 | Full production build | TEST-001..005 | `make build` | Binary builds with embedded frontend and generated plugin | Build command output | A8 | `NOT_STARTED` |
-| REL-002 | Upgrade documentation | TEST-003 | `doc/onpc/upgrade.md` | Fresh install, upgrade, backup, verification steps | Doc review | A8 | `NOT_STARTED` |
-| REL-003 | Rollback documentation | TEST-003 | `doc/onpc/rollback.md` | DB backup/restore, binary rollback, key/session considerations | Doc review | A8 | `NOT_STARTED` |
+| REL-002 | Upgrade documentation | TEST-003 | `doc/onpc/upgrade.md` | Fresh install (make build or local Docker build), in-place upgrade with automatic migration, SQLite/PostgreSQL/MySQL backups, verification order, secret/password-salt warnings | Doc review; SQLite backup/restore drill against the local binary | A8 | `IMPLEMENTED` |
+| REL-003 | Rollback documentation | TEST-003 | `doc/onpc/rollback.md` | Database restore per backend (including removing a stale WAL), previous binary/image, what a restore loses, no down-migrations, key/session considerations | Doc review; restore drill restored login and 1/1/1 counts | A8 | `IMPLEMENTED` |
 | REL-004 | Release evidence pack | REL-001..003 | `doc/onpc/release-notes.md` | Baseline, changed files, migrations, test/build results, localization coverage, monitoring examples, known limitations, screenshots | Evidence review | A8 | `NOT_STARTED` |
 
 ## 11. Agent allocation

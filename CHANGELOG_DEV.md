@@ -7,6 +7,49 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-08 18:25 UTC — A8 — REL-002/REL-003 operator upgrade and rollback
+
+**Summary**
+
+Operators had no written path through an upgrade or back out of one. Two new
+pages under `doc/onpc/` cover it against this fork's actual behavior:
+
+- `upgrade.md`: what to record before an upgrade, database backups for
+  SQLite (`.backup` while running, file plus WAL while stopped),
+  PostgreSQL (`pg_dump -Fc`) and MySQL/MariaDB (`mysqldump
+  --single-transaction`), a fresh install with `make build`, an in-place
+  upgrade with the migration that runs at start and the order to verify it,
+  the local Docker build-and-replace, and the `secret`/`password-salt`
+  warnings.
+- `rollback.md`: restore per backend (including removing a stale
+  `-wal`/`-shm`, which would otherwise mix two database states), putting the
+  previous binary or image back, what a restore loses (newer calls,
+  messages, positions, sessions and tokens), and why there is no supported
+  run of an older binary against a newer schema.
+
+**Verification**
+
+Documentation review plus a real SQLite backup/restore drill on the local
+binary: the database (with its 4 MB WAL) was copied, the live files removed,
+the copy restored, and the server restarted. Login answered 200 and the API
+still reported 1 repeater, 1 user and 1 talkgroup. `GET
+/api/v1/network/features` answers 200 without a session, as the upgrade
+checklist assumes.
+
+**Files**
+
+- `doc/onpc/upgrade.md` (new)
+- `doc/onpc/rollback.md` (new)
+
+**Known limitations**
+
+- The upgrade path is only exercised on SQLite; PostgreSQL/MySQL need Docker,
+  which is not available here.
+- The fork publishes no images, so the Docker section builds locally.
+- Nothing links these pages from the docs index yet.
+
+---
+
 ## 2026-12-08 18:15 UTC — A5/A7 — MAP-003 viewport, MAP-004 map UX
 
 **Summary**
