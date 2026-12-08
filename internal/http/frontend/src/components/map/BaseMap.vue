@@ -42,17 +42,23 @@ const { t } = useI18n();
 import { DEFAULT_CENTER, DEFAULT_ZOOM } from '@/lib/map/defaults';
 import { BASEMAP_ATTRIBUTION, mapStyle, prepareMap } from '@/lib/map/setup';
 import { circleImage } from '@/lib/map/style';
+import { loadViewport, saveViewport } from '@/lib/map/viewport';
 
 const props = withDefaults(defineProps<{ center?: [number, number]; zoom?: number }>(), {
   center: () => DEFAULT_CENTER,
   zoom: DEFAULT_ZOOM,
 });
-const emit = defineEmits<{ ready: [map: MapLibre] }>();
+// The second argument tells the parent whether the map reopened where the
+// operator left it, so it does not fit the map back to the data and undo it.
+const emit = defineEmits<{ ready: [map: MapLibre, restored: boolean] }>();
 
 const { isDark } = useColorMode();
 const el = ref<HTMLDivElement | null>(null);
 const map = shallowRef<MapLibre | null>(null);
 const failure = ref('');
+// A saved viewport is a preference, so it wins over the page defaults until
+// the operator moves the map again.
+const saved = loadViewport();
 let archive = '';
 
 onMounted(async () => {
@@ -66,8 +72,8 @@ onMounted(async () => {
     const m = new maplibregl.Map({
       container: el.value,
       style: await mapStyle(archive, dark),
-      center: props.center,
-      zoom: props.zoom,
+      center: saved ? [...saved.center] : props.center,
+      zoom: saved ? saved.zoom : props.zoom,
       attributionControl: false,
       dragRotate: false,
       pitchWithRotate: false,
@@ -81,9 +87,13 @@ onMounted(async () => {
       }
     });
     map.value = m;
+    m.on('moveend', () => {
+      const center = m.getCenter();
+      saveViewport({ center: [center.lng, center.lat], zoom: m.getZoom() });
+    });
     m.once('load', () => {
       el.value?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
-      emit('ready', m);
+      emit('ready', m, saved !== null);
     });
     if (dark !== isDark.value) {
       m.setStyle(await mapStyle(archive, isDark.value));

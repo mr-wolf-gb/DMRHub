@@ -7,6 +7,55 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-08 18:15 UTC — A5/A7 — MAP-003 viewport, MAP-004 map UX
+
+**Summary**
+
+The map forgot where the operator was every time the page reloaded. It now
+saves the viewport in `localStorage` (validated and zoom-clamped) on `moveend`
+and restores it on the next visit, and `PositionsMap` skips its first fit when
+a saved view was restored so the preference is not undone. A fresh install
+still opens on the Tunisia default, and a corrupt or out-of-range value is
+thrown away instead of breaking the map.
+
+The positions page also stopped being partly English and stopped showing a
+blank page while it loaded:
+
+- New loading card while `/positions` and `/positions/radios` are in flight.
+- Window buttons were hard-coded English (`24 hours`, `7 days`, `30 days`)
+  and are now `24 heures`, `7 jours`, `30 jours` in French.
+- Tracking and shared-radio status lines use catalog keys
+  (`trackingEveryMinutes`, `aprsIsAs`, `sharedBy`, `sharedRadio`).
+- The map popover shows the connection time in the operator's locale and the
+  talkgroups a repeater carries, and the radio popover localizes `via <id>
+  TS<slot>`. The page title is translated too.
+
+**Files**
+
+- `src/lib/map/viewport.ts` (new)
+- `tests/unit/lib/viewport.test.ts` (new)
+- `src/components/map/{BaseMap,PositionsMap}.vue`
+- `src/views/positions/PositionsPage.vue`
+- `tests/unit/views/PositionsPage.test.ts`
+- `src/lib/i18n/locales/{en,fr}.json`
+
+**Tests executed**
+
+- Vitest: 769/769 across 91 files (viewport 7, PositionsPage 18), exit 0.
+- `npm run build:tsc`, `npm run lint`, `npm run build`: pass.
+- Chrome against the rebuilt binary at `/positions` in French: the map loads
+  (one canvas, no failed tile requests), labels are French, and zooming the
+  map writes `{"center":[9.5375,33.8869],"zoom":7}` to
+  `dmrhub:map-viewport`; screenshot `18-positions-fr.png`.
+
+**Known limitations**
+
+- MAP-003 still lacks a location search: no geocoder exists in the UI.
+- The saved viewport is shared by both map pages and is not scoped to a user.
+- Relative times (`formatAgo`, `formatDistanceToNowStrict`) remain English.
+
+---
+
 ## 2026-12-08 17:20 UTC — A2/A5 — IPSC-005 endpoint evidence, UI-003 dashboard
 
 **Summary**

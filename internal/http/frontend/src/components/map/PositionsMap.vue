@@ -50,6 +50,7 @@
       <b class="font-semibold">{{ card.title }}</b>
       <span class="text-muted-foreground">{{ card.where }}</span>
       <span class="text-muted-foreground">{{ card.when }}</span>
+      <span v-if="card.talkgroups" class="text-muted-foreground">{{ card.talkgroups }}</span>
     </div>
   </BaseMap>
 </template>
@@ -57,6 +58,7 @@
 <script setup lang="ts">
 import type { GeoJSONSource, Map as MapLibre, MapLayerMouseEvent, Marker } from 'maplibre-gl';
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import BaseMap from '@/components/map/BaseMap.vue';
 import { blipElement, setBlipMode } from '@/lib/blip';
@@ -79,7 +81,21 @@ export type MapRepeater = {
   longitude: number;
   location: string;
   connected_time: string;
+  talkgroups?: number[];
 };
+
+type CardInfo = {
+  x: number;
+  y: number;
+  width: number;
+  left: boolean;
+  title: string;
+  where: string;
+  when: string;
+  talkgroups: string;
+};
+
+const { t, locale } = useI18n();
 
 const props = withDefaults(
   defineProps<{
@@ -105,6 +121,9 @@ const REPEATER_PIN = 2 * REPEATER_PIN_RADIUS;
 
 const map = shallowRef<MapLibre | null>(null);
 const moved = ref(0);
+// reopened is true when BaseMap restored the saved viewport; the first fit
+// would throw that preference away.
+let reopened = false;
 let fitted = false;
 let makeMarker: ((el: HTMLElement) => Marker) | null = null;
 const blips = new Map<string, { marker: Marker; el: HTMLElement }>();
@@ -201,7 +220,7 @@ function refresh() {
 function fit() {
   const m = map.value;
   const points: { latitude: number; longitude: number }[] = [...props.tracks.flatMap((t) => t.points), ...props.repeaters];
-  if (!m || fitted || points.length === 0) {
+  if (!m || fitted || reopened || points.length === 0) {
     return;
   }
   fitted = true;
@@ -294,8 +313,9 @@ function clearBlips() {
   blips.clear();
 }
 
-function onReady(m: MapLibre) {
+function onReady(m: MapLibre, restored = false) {
   map.value = m;
+  reopened = restored;
   void import('maplibre-gl').then((lib) => {
     makeMarker = (el) => new lib.Marker({ element: el, anchor: 'center' });
     syncBlips();
@@ -334,7 +354,14 @@ const linePaths = computed(() => {
 
 const dataDots = computed(() => linePaths.value.filter((l) => l.data));
 
-const repeaterCard = () => {
+const connectedAt = (iso: string): string => {
+  const at = new Date(iso);
+  return Number.isNaN(at.getTime())
+    ? ''
+    : at.toLocaleString(locale.value === 'fr' ? 'fr-FR' : 'en-US', { dateStyle: 'short', timeStyle: 'short' });
+};
+
+const repeaterCard = (): CardInfo | null => {
   const m = map.value;
   const r = props.repeaters.find((x) => x.id === props.selectedRepeater);
   if (!m || !r) {
@@ -342,6 +369,8 @@ const repeaterCard = () => {
   }
   const at = m.project([r.longitude, r.latitude]);
   const width = m.getContainer().clientWidth;
+  const since = connectedAt(r.connected_time);
+  const groups = r.talkgroups ?? [];
   return {
     x: at.x,
     y: at.y,
@@ -349,19 +378,20 @@ const repeaterCard = () => {
     left: at.x > width - CARD_ROOM,
     title: r.title,
     where: r.location ? `${formatCoordinates(r)} · ${r.location}` : formatCoordinates(r),
-    when: `Repeater · connected ${formatAgo(r.connected_time)}`,
+    when: since ? t('text.connectedAt', { p1: since }) : t('text.repeater'),
+    talkgroups: groups.length > 0 ? `${t('text.talkgroups')}: ${groups.join(', ')}` : '',
   };
 };
 
-const card = computed(() => {
+const card = computed<CardInfo | null>(() => {
   void moved.value;
   if (props.selectedRepeater !== null) {
     return repeaterCard();
   }
   const m = map.value;
-  const t = props.tracks.find((x) => x.radio === props.selected);
-  const p = t?.points[t.points.length - 1];
-  if (!m || !t || !p) {
+  const track = props.tracks.find((x) => x.radio === props.selected);
+  const p = track?.points[track.points.length - 1];
+  if (!m || !track || !p) {
     return null;
   }
   const at = m.project([p.longitude, p.latitude]);
@@ -372,9 +402,10 @@ const card = computed(() => {
     y: at.y,
     width,
     left: at.x > width - CARD_ROOM,
-    title: t.title,
+    title: track.title,
     where: formatCoordinates(p) + accuracy,
-    when: `${formatAgo(p.received_at)} via ${p.repeater_id} TS${p.slot}`,
+    when: `${formatAgo(p.received_at)} · ${t('text.viaRepeaterSlot', { p1: p.repeater_id, p2: p.slot })}`,
+    talkgroups: '',
   };
 });
 

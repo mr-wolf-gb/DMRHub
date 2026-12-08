@@ -1658,6 +1658,12 @@
     "dashboardRecentCalls": "Derniers appels",
     "dashboardNoCalls": "Aucun appel pour l'instant",
     "dashboardLoadFailed": "Impossible de charger le tableau de bord",
-    "dashboardCallsFailed": "Impossible de charger les derniers appels"
+    "dashboardCallsFailed": "Impossible de charger les derniers appels",
+    "connectedAt": "Connecté à {p1}",
+    "viaRepeaterSlot": "via {p1} TS{p2}",
+    "trackingEveryMinutes": "Suivi toutes les {p1} min",
+    "aprsIsAs": "APRS-IS en {p1}",
+    "sharedBy": "Partagé par {p1}",
+    "sharedRadio": "Partagé"
   }
 }

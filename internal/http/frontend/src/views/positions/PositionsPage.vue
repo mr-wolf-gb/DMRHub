@@ -39,7 +39,7 @@
             :data-test="`window-${w.hours}`"
             @click="setWindow(w.hours)"
           >
-            {{ w.label }}
+            {{ windowLabel(w.hours) }}
           </button>
         </div>
         <label class="ml-3 flex items-center gap-2 text-sm">
@@ -60,6 +60,15 @@
             <RouterLink to="/login">{{ t('text.login') }}</RouterLink>
           </ShadButton>
         </div>
+      </CardContent>
+    </Card>
+
+    <Card v-else-if="state === 'loading'" data-test="positions-loading">
+      <CardHeader>
+        <CardTitle>{{ t('text.positions') }}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <p class="text-sm text-muted-foreground">{{ t('text.loading') }}</p>
       </CardContent>
     </Card>
 
@@ -227,7 +236,7 @@ import ws from '@/services/ws';
 
 const { t } = useI18n();
 
-useHead({ title: 'Positions' });
+useHead({ title: tr('text.positions') });
 
 const OWN_COLORS = ['#2563eb', '#ea580c', '#16a34a', '#9333ea', '#db2777', '#0891b2', '#ca8a04'];
 const SHARED_COLOR = '#52525b';
@@ -277,9 +286,9 @@ const rows = computed<Row[]>(() => {
   const own: Row[] = r.radios.map((s, i) => {
     let status = tr('text.trackingIsOff');
     if (s.tracking) {
-      status = `Tracking every ${s.interval_minutes} min`;
+      status = tr('text.trackingEveryMinutes', { p1: s.interval_minutes });
       if (s.aprs) {
-        status += ` · APRS-IS as ${aprsName(r.callsign, s.aprs_ssid)}`;
+        status += ` · ${tr('text.aprsIsAs', { p1: aprsName(r.callsign, s.aprs_ssid) })}`;
       }
     }
     return {
@@ -309,7 +318,7 @@ const rows = computed<Row[]>(() => {
       shared: true,
       tracking: true,
       latest: p,
-      status: p.callsign ? `Shared by ${p.callsign}` : 'Shared',
+      status: p.callsign ? tr('text.sharedBy', { p1: p.callsign }) : tr('text.sharedRadio'),
     }));
   return [...own, ...shared];
 });
@@ -325,6 +334,9 @@ const mapTracks = computed<MapTrack[]>(() =>
     })),
 );
 
+const windowLabel = (hours: number): string =>
+  hours <= 24 ? tr('text.nHours', { p1: hours }) : tr('text.nDays', { p1: hours / 24 });
+
 const repeaterTitle = (r: RepeaterPosition): string => `${r.callsign} · ${r.id}`;
 
 const repeaterPlace = (r: RepeaterPosition): string => [r.location, r.description].filter((s) => s !== '').join(' · ');
@@ -338,6 +350,7 @@ const mapRepeaters = computed<MapRepeater[]>(() =>
     longitude: r.longitude,
     location: r.location,
     connected_time: r.connected_time,
+    talkgroups: r.talkgroups ?? [],
   })),
 );
 

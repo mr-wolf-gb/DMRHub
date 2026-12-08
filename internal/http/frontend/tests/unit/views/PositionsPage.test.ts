@@ -153,6 +153,20 @@ describe('PositionsPage', () => {
     vi.useRealTimers();
   });
 
+  it('shows a loading card until the positions arrive', async () => {
+    mockAPI.get.mockImplementation(() => new Promise(() => {}));
+    const wrapper = mount(PositionsPage, {
+      global: {
+        plugins: [createPinia()],
+        stubs: { RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } },
+      },
+    });
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('[data-test="positions-loading"]').exists()).toBe(true);
+    expect(wrapper.text()).toContain('Loading...');
+    wrapper.unmount();
+  });
+
   it('lists the users radios, tracked or not, then the shared ones', async () => {
     serve();
     const wrapper = await mountPage();

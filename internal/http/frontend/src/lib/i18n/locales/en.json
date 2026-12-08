@@ -1658,6 +1658,12 @@
     "dashboardRecentCalls": "Recent calls",
     "dashboardNoCalls": "No calls yet",
     "dashboardLoadFailed": "Could not load the dashboard",
-    "dashboardCallsFailed": "Could not load recent calls"
+    "dashboardCallsFailed": "Could not load recent calls",
+    "connectedAt": "Connected at {p1}",
+    "viaRepeaterSlot": "via {p1} TS{p2}",
+    "trackingEveryMinutes": "Tracking every {p1} min",
+    "aprsIsAs": "APRS-IS as {p1}",
+    "sharedBy": "Shared by {p1}",
+    "sharedRadio": "Shared"
   }
 }
