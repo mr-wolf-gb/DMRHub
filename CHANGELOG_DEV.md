@@ -7,6 +7,51 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-08 18:55 UTC — A6 — relative times follow the interface language
+
+**Summary**
+
+French pages still showed English ages (`3 days ago`, `just now`) in every
+table that uses `RelativeTimestamp`, in the positions lists and in the radio
+position subtitle. The ages now follow the interface language:
+
+- `RelativeTimestamp.vue` passes the date-fns French locale when the
+  interface is French, re-renders on a language switch, and shows `-` for an
+  unreadable time instead of an invalid-distance error.
+- `formatAgo` and `formatAge` in `services/positions.ts` resolve their words
+  through the catalogs (`text.timeJustNow`, `timeMinuteAgo`, `timeMinutesAgo`,
+  `timeHourAgo`, `timeHoursAgo`, `timeDayAgo`, `timeDaysAgo`,
+  `timeSecondsAgo`) and gained the missing singular forms.
+- `RadioPositionsPage` subtitle and `LastHeard.vue` document title use keys
+  (`lastReportAgo`, `noReportInTheLastDay`, `text.lastHeard`).
+
+**Files**
+
+- `src/components/RelativeTimestamp.vue`
+- `src/services/positions.ts`
+- `src/views/positions/RadioPositionsPage.vue`
+- `src/views/LastHeard.vue`
+- `src/lib/i18n/locales/{en,fr}.json`
+- `tests/unit/components/RelativeTimestamp.test.ts` (new)
+- `tests/unit/services/positions.test.ts`
+
+**Tests executed**
+
+- Vitest: 774/774 across 92 files, exit 0 (4 new `RelativeTimestamp` tests,
+  one new French-age test; existing English assertions unchanged).
+- `npm run build:tsc`, `npm run lint`, `npm run build`: pass.
+- Chrome, French, against the rebuilt binary: `/lastheard` titles itself
+  `Derniers appels`, `/repeaters` shows `il y a 2 heures` for the last
+  connection, and `/positions` is titled `Positions` with French window
+  labels; screenshot `19-repeaters-fr.png`.
+
+**Known limitations**
+
+The fine-grained transmission detail prose in `lib/transmissions.ts`
+(`Confirmed`, SAP names, undeliverable lines) is still English.
+
+---
+
 ## 2026-12-08 18:25 UTC — A8 — REL-002/REL-003 operator upgrade and rollback
 
 **Summary**

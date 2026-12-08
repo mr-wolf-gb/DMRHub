@@ -39,9 +39,10 @@
 import { useI18n } from 'vue-i18n';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { format, formatDistanceToNowStrict } from 'date-fns';
+import { fr } from 'date-fns/locale/fr';
 
 export default {
-  setup: () => ({ t: useI18n().t }),
+  setup: () => ({ t: useI18n().t, locale: useI18n().locale }),
   name: 'RelativeTimestamp',
   components: {
     Tooltip,
@@ -67,7 +68,15 @@ export default {
   computed: {
     relativeTime(): string {
       const date = typeof this.time === 'string' ? new Date(this.time) : this.time;
-      return formatDistanceToNowStrict(date, { addSuffix: true });
+      if (Number.isNaN(date.getTime())) {
+        return '-';
+      }
+      // date-fns has no locale of its own here; follow the interface language
+      // so "3 days ago" is "il y a 3 jours" beside the rest of the page.
+      return formatDistanceToNowStrict(date, {
+        addSuffix: true,
+        locale: this.locale === 'fr' ? fr : undefined,
+      });
     },
     absoluteTime(): string {
       const date = typeof this.time === 'string' ? new Date(this.time) : this.time;

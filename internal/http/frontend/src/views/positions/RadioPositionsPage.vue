@@ -221,7 +221,9 @@ const ssids = computed(() =>
 );
 
 const subtitle = computed(() => {
-  const when = latest.value ? `last report ${formatAgo(latest.value.received_at)}` : 'no report in the last day';
+  const when = latest.value
+    ? tr('text.lastReportAgo', { p1: formatAgo(latest.value.received_at) })
+    : tr('text.noReportInTheLastDay');
   return `${choices.value.callsign} · ${when}`;
 });
 

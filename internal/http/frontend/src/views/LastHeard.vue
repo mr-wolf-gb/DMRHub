@@ -35,8 +35,8 @@ export default {
   components: {
     LastHeardTable,
   },
-  head: {
-    title: 'Last Heard',
+  head() {
+    return { title: this.t('text.lastHeard') };
   },
   created() {},
   mounted() {},

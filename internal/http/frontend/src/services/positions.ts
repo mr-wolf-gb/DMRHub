@@ -16,6 +16,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 //
 // The source code is available at <https://github.com/USA-RedDragon/DMRHub>
+import { translate } from '@/lib/i18n';
 import API from '@/services/API';
 
 export type PositionFormat = 'lrrp' | 'nmea' | 'hdap' | 'gps';
@@ -231,17 +232,18 @@ export function formatMotion(p: Pick<Position, 'speed_mps' | 'heading_deg'>): st
 export function formatAgo(iso: string, now: number = Date.now()): string {
   const seconds = Math.max(0, Math.round((now - Date.parse(iso)) / 1000));
   if (seconds < 60) {
-    return 'just now';
+    return translate('text.timeJustNow');
   }
   const minutes = Math.round(seconds / 60);
   if (minutes < 60) {
-    return `${minutes} min ago`;
+    return translate(minutes === 1 ? 'text.timeMinuteAgo' : 'text.timeMinutesAgo', { p1: minutes });
   }
   const hours = Math.round(minutes / 60);
   if (hours < 48) {
-    return hours === 1 ? '1 hour ago' : `${hours} hours ago`;
+    return translate(hours === 1 ? 'text.timeHourAgo' : 'text.timeHoursAgo', { p1: hours });
   }
-  return `${Math.round(hours / 24)} days ago`;
+  const days = Math.round(hours / 24);
+  return translate(days === 1 ? 'text.timeDayAgo' : 'text.timeDaysAgo', { p1: days });
 }
 
 /** formatDuration writes seconds as a duration: 45 s, 10 min, 1 h 5 min. */
@@ -257,7 +259,7 @@ export function formatDuration(seconds: number): string {
 /** formatAge is the time since iso, to the second under a minute. */
 export function formatAge(iso: string, now: number = Date.now()): string {
   const seconds = Math.max(0, Math.round((now - Date.parse(iso)) / 1000));
-  return seconds < 60 ? `${seconds} s ago` : formatAgo(iso, now);
+  return seconds < 60 ? translate('text.timeSecondsAgo', { p1: seconds }) : formatAgo(iso, now);
 }
 
 export function formatRetention(hours: number): string {

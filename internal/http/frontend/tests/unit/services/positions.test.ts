@@ -18,8 +18,10 @@
 // The source code is available at <https://github.com/USA-RedDragon/DMRHub>
 import { describe, it, expect } from 'vitest';
 
+import { setLocale } from '@/lib/i18n';
 import {
   aprsName,
+  formatAge,
   formatAgo,
   formatCoordinates,
   formatMotion,
@@ -71,6 +73,17 @@ describe('positions service', () => {
     expect(formatAgo('2026-10-23T19:00:00Z', now)).toBe('1 hour ago');
     expect(formatAgo('2026-10-23T15:00:00Z', now)).toBe('5 hours ago');
     expect(formatAgo('2026-10-20T20:00:00Z', now)).toBe('3 days ago');
+  });
+
+  it('writes the age in the active language', () => {
+    const now = Date.parse('2026-10-23T20:00:00Z');
+    setLocale('fr');
+    expect(formatAgo('2026-10-23T19:59:30Z', now)).toBe("à l'instant");
+    expect(formatAgo('2026-10-23T19:56:00Z', now)).toBe('il y a 4 min');
+    expect(formatAgo('2026-10-23T19:00:00Z', now)).toBe('il y a 1 h');
+    expect(formatAgo('2026-10-23T15:00:00Z', now)).toBe('il y a 5 h');
+    expect(formatAgo('2026-10-20T20:00:00Z', now)).toBe('il y a 3 j');
+    expect(formatAge('2026-10-23T19:59:48Z', now)).toBe('il y a 12 s');
   });
 
   it('names retention, symbols and APRS-IS callsigns', () => {

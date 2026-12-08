@@ -1664,6 +1664,16 @@
     "trackingEveryMinutes": "Suivi toutes les {p1} min",
     "aprsIsAs": "APRS-IS en {p1}",
     "sharedBy": "Partagé par {p1}",
-    "sharedRadio": "Partagé"
+    "sharedRadio": "Partagé",
+    "timeJustNow": "à l'instant",
+    "timeMinuteAgo": "il y a {p1} min",
+    "timeMinutesAgo": "il y a {p1} min",
+    "timeHourAgo": "il y a 1 h",
+    "timeHoursAgo": "il y a {p1} h",
+    "timeDayAgo": "il y a 1 j",
+    "timeDaysAgo": "il y a {p1} j",
+    "timeSecondsAgo": "il y a {p1} s",
+    "lastReportAgo": "dernier rapport {p1}",
+    "noReportInTheLastDay": "aucun rapport dans les dernières 24 h"
   }
 }
