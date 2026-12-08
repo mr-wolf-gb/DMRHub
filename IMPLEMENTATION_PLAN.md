@@ -180,7 +180,7 @@ Rules:
 | MON-007 | Instrument routing and forwarding | MON-001 | hub/rules/storeforward | Decisions, destination repeaters, restrictions (routing/timeslot/access), forwarding, reason codes | Integration tests | A3 | `NOT_STARTED` |
 | MON-008 | Persistence, retention, and bounded queue | MON-001 | new model + migration, `internal/retention`, config | Indexed table; configurable retention; automatic cleanup; bounded non-blocking queue; dropped-event counter; exports queryable; critical events preserved | Migration tests; retention tests; backpressure test | A3 | `NOT_STARTED` |
 | MON-009 | Event correlation | MON-002..007 | monitoring package, hub metadata | Follow source radio → source repeater → hub → destinations where metadata allows; no invented IDs | Correlation tests | A3 | `NOT_STARTED` |
-| MON-010 | Authenticated real-time transport | MON-001, MON-008 | `internal/http/api/websocket`, server routes | Admin-only authenticated WS; filter validation; reconnect/session expiry; no secret exposure | Authz tests; reconnect test | A3/A4 | `NOT_STARTED` |
+| MON-010 | Authenticated real-time transport | MON-001, MON-008 | `internal/http/api/websocket`, server routes | Admin-only authenticated WS; filter validation; reconnect/session expiry; no secret exposure. A REST poll (`GET /api/v1/monitoring/events`) now serves the recorder with admin-only auth and validated filters; the WS transport is still missing | Authz tests; reconnect test. Admin/non-admin tests and filter validation tests exist for the REST poll | A3/A4 | `PARTIALLY_IMPLEMENTED` |
 | MON-011 | Diagnostic mode and severity control | MON-008 | config, monitoring | Configurable minimum severity; time-limited diagnostic packet metadata; normal mode quiet | Config/unit tests | A3 | `NOT_STARTED` |
 | MON-012 | Monitoring backend tests | MON-002..011 | test suite | All listed monitoring test cases for backend behavior | Integration + unit | A3/A8 | `NOT_STARTED` |
 
@@ -188,11 +188,11 @@ Rules:
 
 | ID | Objective | Dependencies | Expected files/components | Acceptance criteria | Test requirements | Agent | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| MON-013 | Implement Live Events page | MON-010, UI-002 | `src/views/monitoring`, router, nav | Monitoring → Live Events; live updates without refresh; summary indicators from real events; pause/resume; clear visible stream without deleting records | Component + e2e tests | A4 | `NOT_STARTED` |
-| MON-014 | Implement filters, search, and pagination | MON-013 | monitoring view/service | Severity/category/protocol/device/radio/talkgroup/result filters; search; virtual scroll or pagination | Vitest filter tests | A4 | `NOT_STARTED` |
+| MON-013 | Implement Live Events page | MON-010, UI-002 | `src/views/monitoring`, router, nav | Monitoring → Live Events; live updates without refresh; summary indicators from real events; pause/resume; clear visible stream without deleting records. `LiveEventsPage.vue` polls every 2 s, shows real severity counts, pauses/resumes and clears only the page's copy | Component + e2e tests. 7 Vitest tests; no e2e | A4 | `IMPLEMENTED` |
+| MON-014 | Implement filters, search, and pagination | MON-013 | monitoring view/service | Severity/category/protocol/device/radio/talkgroup/result filters; search; virtual scroll or pagination. Server-side severity/category/protocol/result filters and text search are in place; device/radio/talkgroup filters and pagination are missing, and the page caps at 500 merged events | Vitest filter tests | A4 | `PARTIALLY_IMPLEMENTED` |
 | MON-015 | Event detail inspection and correlation view | MON-013, MON-009 | monitoring view | Inspect full event and related events for one call/session; unavailable fields shown as unavailable | Component tests | A4 | `NOT_STARTED` |
 | MON-016 | CSV and JSON export | MON-013 | monitoring service/backend endpoint | Export current filtered set; valid formats; no secrets | Unit tests; format validation | A4 | `NOT_STARTED` |
-| MON-017 | Monitoring frontend tests | MON-013..016 | Vitest/Cypress | Live delivery, reconnect, filters, pause/clear, export, authorization error states | Vitest + e2e | A4/A8 | `NOT_STARTED` |
+| MON-017 | Monitoring frontend tests | MON-013..016 | Vitest/Cypress | Live delivery, reconnect, filters, pause/clear, export, authorization error states. Polling delivery, filters, pause/resume, clear, empty, error and 403 states are covered by Vitest; reconnect, export and e2e are missing | Vitest + e2e | A4/A8 | `PARTIALLY_IMPLEMENTED` |
 
 ## 10. Testing and release
 

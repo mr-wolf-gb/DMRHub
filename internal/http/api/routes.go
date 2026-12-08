@@ -31,6 +31,7 @@ import (
 	v1LastheardControllers "github.com/USA-RedDragon/DMRHub/internal/http/api/controllers/v1/lastheard"
 	v1LocalGroupsControllers "github.com/USA-RedDragon/DMRHub/internal/http/api/controllers/v1/localgroups"
 	v1MessagesControllers "github.com/USA-RedDragon/DMRHub/internal/http/api/controllers/v1/messages"
+	v1MonitoringControllers "github.com/USA-RedDragon/DMRHub/internal/http/api/controllers/v1/monitoring"
 	v1NetsControllers "github.com/USA-RedDragon/DMRHub/internal/http/api/controllers/v1/nets"
 	v1OAuthControllers "github.com/USA-RedDragon/DMRHub/internal/http/api/controllers/v1/oauth"
 	v1PeersControllers "github.com/USA-RedDragon/DMRHub/internal/http/api/controllers/v1/peers"
@@ -157,6 +158,9 @@ func v1(current configPkg.Source, group *gin.RouterGroup, userSuspension gin.Han
 	v1Repeaters.DELETE("/:id/cosysops/:user", middleware.RequireRepeaterSysop(), userSuspension, v1RepeatersControllers.DELETECosysop)
 	v1Repeaters.POST("/:id/cosysop-invite/accept", middleware.RequireLogin(), userSuspension, v1RepeatersControllers.POSTCosysopAccept)
 	v1Repeaters.POST("/:id/cosysop-invite/decline", middleware.RequireLogin(), userSuspension, v1RepeatersControllers.POSTCosysopDecline)
+
+	v1Monitoring := group.Group("/monitoring")
+	v1Monitoring.GET("/events", middleware.RequireAdmin(), userSuspension, v1MonitoringControllers.GETEvents)
 
 	v1LocalGroups := group.Group("/localgroups")
 	v1LocalGroups.Use(middleware.RequireLogin(), userSuspension)

@@ -7,6 +7,69 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-08 20:05 UTC — A4 — admin Live Events page over the monitoring recorder
+
+**Summary**
+
+The recorder had no way to be read: operators could only see the ad-hoc slog
+and `connlog` lines. The Live Events page now reads it through an admin-only
+REST poll:
+
+- `GET /api/v1/monitoring/events` returns the matching recorded events newest
+  first, with severity counts, the number matched and the eviction counter.
+  Filters are a severity minimum, category, protocol, result, a free-text
+  search over the event's facts (type, reasons, explanation, IDs, source IP)
+  and an optional `since`; unknown values are rejected with `400`.
+- The route requires an admin: unauthenticated callers get `401`, signed-in
+  non-admins get `403`, and the page shows an admin-only message instead of an
+  empty table.
+- `views/monitoring/LiveEventsPage.vue` at `/monitoring/events`, linked from
+  both the desktop admin dropdown and the mobile admin section, polls every
+  two seconds and merges answers by event ID, newest first. It shows the real
+  severity counts and matched/evicted totals, pauses polling without losing
+  the rows it has, resumes with an immediate fetch, and clears only the page's
+  copy (the recorder keeps the events). Loading, empty, error and retry states
+  are included, and every string is keyed in English and French.
+
+**Files**
+
+- `internal/http/api/controllers/v1/monitoring/events.go` (new)
+- `internal/http/api/controllers/v1/monitoring/events_test.go` (new)
+- `internal/http/api/routes.go`
+- `internal/http/frontend/src/views/monitoring/LiveEventsPage.vue` (new)
+- `internal/http/frontend/src/services/monitoring.ts` (new)
+- `internal/http/frontend/src/router/routes.ts`
+- `internal/http/frontend/src/components/AppHeader.vue`
+- `internal/http/frontend/src/lib/i18n/locales/{en,fr}.json`
+- `internal/http/frontend/tests/unit/views/LiveEventsPage.test.ts` (new)
+- `internal/http/frontend/tests/unit/services/monitoring.test.ts` (new)
+
+**Tests executed**
+
+- `go test ./internal/http/api/controllers/v1/monitoring -count=1`: pass
+  (admin and non-admin authorization, 401/403, newest-first order and counts,
+  severity/category/protocol/result filters, limit, since, bad filters).
+- `go build ./internal/...`: pass.
+- `npx vitest run tests/unit/views/LiveEventsPage.test.ts
+  tests/unit/services/monitoring.test.ts --pool=forks --maxWorkers=1`: 13/13
+  pass.
+- `npm run build:tsc`: pass; ESLint on the touched files: clean.
+- Catalog parity: 1485 keys in each locale.
+
+**Known limitations**
+
+- The page polls over REST; the WebSocket transport, reconnect handling and
+  session expiry of MON-010 are still missing.
+- Filters cover severity/category/protocol/result and text search only; there
+  are no device/radio/talkgroup filters and no pagination or virtual scroll.
+  The page keeps at most 500 merged events.
+- Nothing is persisted: the events are the recorder's in-memory newest 1,024
+  and disappear at restart. Only IPSC emits events today, so the page is quiet
+  unless IPSC peers connect.
+- No event detail/correlation view (MON-015) and no export (MON-016).
+
+---
+
 ## 2026-12-08 19:20 UTC — A3 — monitoring emitter and IPSC connection/auth events
 
 **Summary**

@@ -309,6 +309,11 @@ export function routes(): DMRRoute[] {
       name: 'SetupWizard',
       component: () => import('@/views/admin/SetupPage.vue'),
     },
+    {
+      path: '/monitoring/events',
+      name: 'LiveEvents',
+      component: () => import('@/views/monitoring/LiveEventsPage.vue'),
+    },
   ];
 
   return ret;

@@ -275,6 +275,15 @@
                 {{ t('app.nav.messageAccess') }}
               </router-link>
               <router-link
+                to="/monitoring/events"
+                class="mobile-nav-link"
+                :class="{ active: route.path === '/monitoring/events' }"
+                @click="mobileOpen = false"
+              >
+                <Radio class="h-4 w-4" />
+                {{ t('text.liveEvents') }}
+              </router-link>
+              <router-link
                 to="/admin/plugins"
                 class="mobile-nav-link"
                 :class="{ active: route.path.startsWith('/admin/plugins') }"
@@ -597,6 +606,15 @@
                   @click="closeMenus"
                 >
                   {{ t('app.nav.messageAccess') }}
+                </router-link>
+              </DropdownMenuItem>
+              <DropdownMenuItem as-child>
+                <router-link
+                  to="/monitoring/events"
+                  class="dropdown-link"
+                  @click="closeMenus"
+                >
+                  {{ t('text.liveEvents') }}
                 </router-link>
               </DropdownMenuItem>
               <DropdownMenuItem as-child>
