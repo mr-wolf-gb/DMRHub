@@ -20,6 +20,8 @@
 import { defineStore } from 'pinia';
 
 interface UserState {
+  /** loaded is true once the first /users/me answer (or its refusal) arrived. */
+  loaded: boolean;
   loggedIn: boolean;
   id: number;
   callsign: string;
@@ -47,6 +49,7 @@ interface SettingsState {
 
 export const useUserStore = defineStore('user', {
   state: (): UserState => ({
+    loaded: false,
     loggedIn: false,
     id: 0,
     callsign: '',

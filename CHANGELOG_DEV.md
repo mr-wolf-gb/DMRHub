@@ -7,6 +7,67 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-08 17:20 UTC — A2/A5 — IPSC-005 endpoint evidence, UI-003 dashboard
+
+**Summary**
+
+The key card said a manual key was saved but nothing proved a repeater could
+actually log in with it. Added a test that writes the key through
+`PUT /api/v1/repeaters/:id/auth-key` and then logs in on a real IPSC UDP
+socket with that key, expecting `OpRegisterReply`; it passes and also shows
+the endpoint never echoes a manual key.
+
+Built the first operational dashboard (`/` became the landing page instead of
+redirecting to Last Heard). It uses only the existing APIs and shows no
+fabricated data:
+
+- Admin: connected/total repeaters (counting `connected_time` against a null
+  or older `disconnected_time`), users, talkgroups, and OpenBridge peers when
+  the feature is on.
+- Members: their own repeaters and talkgroups. Visitors: public talkgroup
+  totals.
+- The five most recent calls with the existing time, type and user cells.
+- Loading, empty and error states, and separate errors for totals and calls.
+
+Waits for the shell's `/users/me` answer (`userStore.loaded`) before calling
+private endpoints, so the first paint is not the anonymous layout, and added
+the dashboard link to both the desktop and mobile headers. All strings are
+keyed in `en.json` and `fr.json` (1605 keys per locale).
+
+**Files**
+
+- `internal/http/api/controllers/v1/repeaters/authkey_session_test.go` (new)
+- `internal/http/frontend/src/views/DashboardPage.vue` (new)
+- `internal/http/frontend/tests/unit/views/DashboardPage.test.ts` (new)
+- `src/router/routes.ts`, `src/components/AppHeader.vue`, `src/store/index.ts`,
+  `src/App.vue`, `src/lib/i18n/locales/{en,fr}.json`
+
+**Tests executed**
+
+- `go test ./internal/http/api/controllers/v1/repeaters/ -run TestAuthKeyFromEndpointLogsInIPSCSession`
+  (and `-count=8`): pass, log shows `IPSC peer registered peerID=13000201`.
+- `go test ./internal/http/api/controllers/v1/repeaters/`: flaky in this
+  environment; repeated runs fail 5-20 other tests with login 401s, and the
+  same runs without the new test fail as often or more, so it is not caused
+  by this change.
+- `go vet ./internal/http/api/controllers/v1/repeaters/`: clean.
+- Vitest `tests/unit/views/DashboardPage.test.ts`: 6/6.
+- `npm run build:tsc`, `npm run lint`, `npm run build`: pass.
+- Chrome against the rebuilt local binary: dashboard renders in French and
+  English with real totals (`0 / 1` repeaters, 1 user, 1 talkgroup), no error
+  banner; a visitor sees the public talkgroup total and no private cards;
+  screenshots `15-dashboard-fr.png`, `16-dashboard-en.png` and
+  `17-dashboard-anon-fr.png`.
+
+**Known limitations**
+
+- Live metrics, events, IPSC/MMDVM status and auth failures need the MON
+  contracts; the dashboard reads on mount and on the feature-flag answer.
+- PostgreSQL/MySQL still cannot be run locally (no Docker daemon), so
+  features 8 and the cross-backend parts of 6/7 remain unverified.
+
+---
+
 ## 2026-12-08 16:25 UTC — A6/A8 — I18N-003 (table leftovers), local run evidence
 
 **Summary**

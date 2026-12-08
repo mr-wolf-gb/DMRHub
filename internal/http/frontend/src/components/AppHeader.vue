@@ -48,6 +48,15 @@
 
           <nav class="flex flex-col gap-1 px-2 py-3">
             <router-link
+              to="/"
+              class="mobile-nav-link"
+              :class="{ active: route.path === '/' }"
+              @click="mobileOpen = false"
+            >
+              <LayoutDashboard class="h-4 w-4" />
+              {{ t('app.nav.dashboard') }}
+            </router-link>
+            <router-link
               to="/lastheard"
               class="mobile-nav-link"
               :class="{ active: route.path === '/lastheard' }"
@@ -346,6 +355,13 @@
 
       <!-- Desktop navigation -->
       <nav v-if="!bare" class="hidden md:flex items-center gap-1">
+        <router-link
+          to="/"
+          class="desktop-nav-link"
+          :class="{ active: route.path === '/' }"
+        >
+          {{ t('app.nav.dashboard') }}
+        </router-link>
         <router-link
           to="/lastheard"
           class="desktop-nav-link"
@@ -654,6 +670,7 @@ import {
   BookOpen,
   ChevronDown,
   Globe,
+  LayoutDashboard,
   LogIn,
   LogOut,
   Mail,

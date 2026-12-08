@@ -34,7 +34,8 @@
       "register": "Register",
       "login": "Login",
       "settings": "Settings",
-      "logout": "Logout"
+      "logout": "Logout",
+      "dashboard": "Dashboard"
     },
     "footer": {
       "openSource": "DMRHub is proudly open {source}.",
@@ -1644,6 +1645,19 @@
     "nets": "Nets",
     "started": "Started",
     "showcase": "Showcase",
-    "schedule": "Schedule"
+    "schedule": "Schedule",
+    "dashboard": "Dashboard",
+    "dashboardLead": "Live totals from this DMRHub.",
+    "dashboardRepeaters": "Connected repeaters",
+    "dashboardMyRepeaters": "My connected repeaters",
+    "dashboardUsers": "Users",
+    "dashboardTalkgroups": "Talkgroups",
+    "dashboardMyTalkgroups": "My talkgroups",
+    "dashboardPeers": "OpenBridge peers",
+    "dashboardSeeAll": "See all",
+    "dashboardRecentCalls": "Recent calls",
+    "dashboardNoCalls": "No calls yet",
+    "dashboardLoadFailed": "Could not load the dashboard",
+    "dashboardCallsFailed": "Could not load recent calls"
   }
 }

@@ -34,7 +34,8 @@
       "register": "S'inscrire",
       "login": "Connexion",
       "settings": "Paramètres",
-      "logout": "Déconnexion"
+      "logout": "Déconnexion",
+      "dashboard": "Tableau de bord"
     },
     "footer": {
       "openSource": "DMRHub est un logiciel libre, dont le {source} est public.",
@@ -1644,6 +1645,19 @@
     "nets": "Réseaux",
     "started": "Démarré",
     "showcase": "Vitrine",
-    "schedule": "Planification"
+    "schedule": "Planification",
+    "dashboard": "Tableau de bord",
+    "dashboardLead": "Totaux en direct de ce DMRHub.",
+    "dashboardRepeaters": "Répéteurs connectés",
+    "dashboardMyRepeaters": "Mes répéteurs connectés",
+    "dashboardUsers": "Utilisateurs",
+    "dashboardTalkgroups": "Talkgroups",
+    "dashboardMyTalkgroups": "Mes talkgroups",
+    "dashboardPeers": "Pairs OpenBridge",
+    "dashboardSeeAll": "Tout voir",
+    "dashboardRecentCalls": "Derniers appels",
+    "dashboardNoCalls": "Aucun appel pour l'instant",
+    "dashboardLoadFailed": "Impossible de charger le tableau de bord",
+    "dashboardCallsFailed": "Impossible de charger les derniers appels"
   }
 }

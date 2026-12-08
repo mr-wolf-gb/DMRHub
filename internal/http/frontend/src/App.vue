@@ -68,9 +68,11 @@ const fetchData = () => {
       userStore.created_at = res.data.created_at;
       userStore.mustChangePassword = res.data.must_change_password === true;
       userStore.loggedIn = true;
+      userStore.loaded = true;
     })
     .catch(async () => {
       userStore.loggedIn = false;
+      userStore.loaded = true;
       await settingsStore.fetchConfig();
       if (settingsStore.visibility === 'login' && !authPages.includes(route.path)) {
         await router.push('/login');

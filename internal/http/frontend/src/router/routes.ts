@@ -55,7 +55,12 @@ export function routes(): DMRRoute[] {
   const ret: DMRRoute[] = [
     {
       path: '/',
-      redirect: '/lastheard',
+      name: 'Dashboard',
+      sitemap: {
+        changefreq: 'hourly',
+        priority: 1,
+      },
+      component: () => import('@/views/DashboardPage.vue'),
     },
     {
       path: '/lastheard',

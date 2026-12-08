@@ -43,8 +43,11 @@ describe('AppHeader', () => {
     expect(missing).toEqual([]);
   });
 
-  it('reaches the docs at / only with a full page load', () => {
-    expect(source).not.toMatch(/\bto="\/"/);
+  it('reaches the dashboard at / from both navs with a router link', () => {
+    // The dashboard is the landing page, so its nav entries must not reload
+    // the app, while the brand and docs keep full-page anchors.
+    const dashboard = [...source.matchAll(/to="\/"[\s\S]{0,320}?app\.nav\.dashboard/g)];
+    expect(dashboard).toHaveLength(2);
     expect(source).not.toMatch(/>\s*Home\s*</);
     const plain = [...source.matchAll(/<a\s[^>]*href="\/"[^>]*>\s*([\s\S]*?)\s*<\/a>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, '').trim());
     expect(plain).toEqual(['{{ title }}', "{{ t('app.nav.docs') }}", '{{ title }}', "{{ t('app.nav.docs') }}"]);
