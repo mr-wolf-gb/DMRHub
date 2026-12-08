@@ -43,8 +43,7 @@
     >
       <b class="font-semibold">{{ t('text.theReplicasDoNotRunWithTheSame') }}</b>
       <p>
-        {{ differText }} A setting that the deployment sets on one replica stays as the deployment sets it there. Look
-        for the amber mark on the tabs.
+        {{ differText }} {{ t('text.deploymentSettingStays') }}
       </p>
     </div>
     <div
@@ -165,13 +164,13 @@ const showApplyError = (e: ApplyError, self: boolean): ShownApplyError => {
   const replica = e.replica ? replicaName(e.replica) : '';
   if (e.field) {
     return {
-      summary: `Replica ${replica} cannot run with the saved ${settingLabel(e.field)}. It keeps its previous settings.`,
+      summary: tr('text.cannotRunWithSavedSetting', { p1: replica, p2: settingLabel(e.field) }),
       detail: e.error,
     };
   }
   const state = e.running ? tr('text.itKeepsRunningWithItsPreviousSettings') : tr('text.itIsNotRunning');
-  const of = self || !replica ? '' : ` of replica ${replica}`;
-  return { summary: `The ${serverName(e.server)} server${of} could not start with the new settings. ${state}`, detail: e.error };
+  const of = self || !replica ? '' : tr('text.ofReplicaP1', { p1: replica });
+  return { summary: tr('text.serverCouldNotStart', { p1: serverName(e.server), p2: of, p3: state }), detail: e.error };
 };
 
 const fieldsByPath: Record<string, FieldDef> = Object.fromEntries(TABS.flatMap(tabFields).map((f) => [f.path, f]));
@@ -231,14 +230,14 @@ export default defineComponent({
         return this.failMsg;
       }
       const extra = this.tab.saveNote ?? '';
-      return this.dirty[this.tab.id] ? `You have unsaved changes on this tab. ${extra}`.trim() : extra;
+      return this.dirty[this.tab.id] ? tr('text.youHaveUnsavedChanges', { p1: extra }).trim() : extra;
     },
     allCurrent(): boolean {
       return this.setupState.replicas.every((r) => r.current);
     },
     replicaCount(): string {
       const n = this.setupState.replicas.length;
-      return n === 1 ? '1 replica' : `${n} replicas`;
+      return n === 1 ? tr('text.oneReplica', { p1: n }) : tr('text.nReplicas', { p1: n });
     },
     revisionText(): string {
       const rev = this.setupState.revision;
@@ -248,28 +247,30 @@ export default defineComponent({
       const n = this.setupState.replicas.length;
       if (!this.allCurrent) {
         const behind = this.setupState.replicas.filter((r) => !r.current).map((r) => replicaName(r.id));
-        return `The latest save is revision ${rev}. Replica ${listNames(behind)} does not run it yet.`;
+        return tr('text.latestSaveRevision', { p1: rev, p2: listNames(behind) });
       }
       if (n <= 1) {
-        return `It runs revision ${rev}.`;
+        return tr('text.itRunsRevision', { p1: rev });
       }
-      return n === 2 ? `Both run revision ${rev}.` : `All run revision ${rev}.`;
+      return tr(n === 2 ? 'text.bothRunRevision' : 'text.allRunRevision', { p1: rev });
     },
     applyHeading(): string {
       if (this.failedReplicas.length === 0) {
         return tr('text.theSettingsWereSavedButSomeCouldNot');
       }
       const names = this.failedReplicas.map(replicaName);
-      const who = names.length === 1 ? `replica ${names[0]}` : `replicas ${listNames(names)}`;
-      return `The settings were saved, but ${who} could not put all of them into effect.`;
+      const who = names.length === 1 ? tr('text.replicaP1', { p1: names[0] }) : tr('text.replicasP1', { p1: listNames(names) });
+      return tr('text.savedButWhoCouldNot', { p1: who });
     },
     differText(): string {
       const paths = Object.entries(this.setupState.settings).filter(([, s]) => s.disagree).map(([p]) => settingLabel(p));
       const n = paths.length;
-      return `${n} ${n === 1 ? 'setting differs' : 'settings differ'} between replicas: ${listNames(paths)}.`;
+      return n === 1
+        ? tr('text.oneSettingDiffers', { p1: listNames(paths) })
+        : tr('text.nSettingsDiffer', { p1: n, p2: listNames(paths) });
     },
     unansweredText(): string {
-      return `Replica ${listNames(this.unanswered.map(replicaName))} did not report in time.`;
+      return tr('text.replicaDidNotReport', { p1: listNames(this.unanswered.map(replicaName)) });
     },
   },
   watch: {
@@ -322,7 +323,7 @@ export default defineComponent({
         this.original = fresh;
         this.edited = edited;
       } catch {
-        this.$toast.add({ severity: 'error', summary: 'Error', detail: 'Failed to load the settings', life: 3000 });
+        this.$toast.add({ severity: 'error', summary: tr('text.error'), detail: tr('text.failedToLoadSettings'), life: 3000 });
       }
     },
     localError(tab: TabDef): Record<string, string> {
@@ -350,7 +351,7 @@ export default defineComponent({
           const here = tabPaths(tab).some((p) => p in this.errors);
           this.failMsg = here
             ? tr('text.someSettingsOnThisTabAreNotValid')
-            : `Some saved settings on other tabs are not valid: ${listNames(Object.keys(this.errors).map(settingLabel))}.`;
+            : tr('text.someSavedSettingsOnOtherTabsAreNotValid', { p1: listNames(Object.keys(this.errors).map(settingLabel)) });
           return;
         }
         this.errors = {};
@@ -361,9 +362,9 @@ export default defineComponent({
         this.applyOK = '';
         const replicas = (asRecord(response?.data)?.replicas ?? []) as SaveReplica[];
         this.unanswered = replicas.filter((r) => !r.self && !r.answered).map((r) => r.id);
-        const others = replicas.length > 1 ? ' Every replica that answered put it into effect.' : '';
+        const others = replicas.length > 1 ? tr('text.everyReplicaThatAnsweredPutItIntoEffect') : '';
         await this.load(tab);
-        this.savedMsg[tab.id] = `Saved at ${now()}.${others}`;
+        this.savedMsg[tab.id] = `${tr('text.savedAtP1', { p1: now() })}${others}`;
       } catch (error: unknown) {
         const res = asRecord(asRecord(error)?.response);
         const data = asRecord(res?.data);
@@ -376,18 +377,18 @@ export default defineComponent({
           this.failedReplicas = [...new Set(failures.map((e) => e.replica ?? ''))].filter((r) => r !== '' && r !== self);
           const selfFailed = failures.some((e) => !e.replica || e.replica === self);
           this.applyOK = self && !selfFailed && this.failedReplicas.length > 0
-            ? `Replica ${replicaName(self)} runs with the new settings.`
+            ? tr('text.replicaP1RunsWithTheNewSettings', { p1: replicaName(self) })
             : '';
           this.unanswered = replicas.filter((r) => !r.self && !r.answered).map((r) => r.id);
           await this.load(tab);
-          this.savedMsg[tab.id] = `Saved at ${now()}, but some settings could not be put into effect.`;
+          this.savedMsg[tab.id] = tr('text.savedAtP1ButSomeSettingsCouldNot', { p1: now() });
           return;
         }
         if (res?.status === 400 && data?.errors) {
           this.errors = flatErrors(data.errors);
         }
-        this.failMsg = typeof data?.error === 'string' ? `The settings were not saved: ${data.error}.` : 'The settings were not saved.';
-        this.$toast.add({ severity: 'error', summary: 'Error', detail: 'Failed to save the settings', life: 3000 });
+        this.failMsg = typeof data?.error === 'string' ? tr('text.theSettingsWereNotSavedWith', { p1: `${data.error}.` }) : tr('text.theSettingsWereNotSaved');
+        this.$toast.add({ severity: 'error', summary: tr('text.error'), detail: tr('text.failedToSaveSettings'), life: 3000 });
       } finally {
         this.saving = false;
       }

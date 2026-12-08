@@ -19,6 +19,7 @@
 
 import { ref } from 'vue';
 import { replicaName } from '@/lib/setupState';
+import { translate as tr } from '@/lib/i18n';
 
 /** A serial port of a replica. */
 export type SerialPort = { path: string; device?: string };
@@ -117,19 +118,19 @@ export const otherPort = (groups: ReplicaPorts[], value: string): boolean => {
   return ports.length === 0 || (value !== '' && !ports.some((p) => p.path === value));
 };
 
-const on = (s: ModemState) => (s.self ? '' : ` on replica ${replicaName(s.status?.replica ?? '')}`);
+const on = (s: ModemState) => (s.self ? '' : tr('text.onReplicaP1', { p1: replicaName(s.status?.replica ?? '') }));
 
 export type Pill = { tone: Tone; text: string; title?: string };
 
 /** The status pill of the Modem card. */
 export const modemPill = (s: ModemState | null): Pill => {
   if (!s?.status) {
-    return { tone: 'idle', text: 'Modem not running' };
+    return { tone: 'idle', text: tr('text.modemNotRunning') };
   }
   if (s.status.linked) {
-    return { tone: 'ok', text: `Modem connected${on(s)}` };
+    return { tone: 'ok', text: `${tr('text.modemConnected')}${on(s)}` };
   }
-  return { tone: 'bad', text: `Modem not connected${on(s)}`, title: s.status.error };
+  return { tone: 'bad', text: `${tr('text.modemNotConnected')}${on(s)}`, title: s.status.error };
 };
 
 export type ResultView = { tone: Tone; title: string; rows: [string, string][]; text?: string };
@@ -138,36 +139,36 @@ const stepText = (s: ProbeStep | undefined): string | undefined => {
   if (!s) {
     return undefined;
   }
-  return s.taken ? 'Taken' : `Refused: ${s.error ?? 'no answer'}`;
+  return s.taken ? tr('text.taken') : tr('text.refusedP1', { p1: s.error ?? tr('text.noAnswer') });
 };
 
 const boardRows = (b: { firmware?: string; protocol?: number; modes?: string[] }): [string, string][] => {
   const rows: [string, string][] = [];
   if (b.firmware) {
-    rows.push(['Firmware', b.firmware]);
+    rows.push([tr('text.firmware'), b.firmware]);
   }
   if (b.protocol) {
-    rows.push(['Protocol', String(b.protocol)]);
+    rows.push([tr('text.protocol'), String(b.protocol)]);
   }
   if (b.modes && b.modes.length > 0) {
-    rows.push(['Modes', b.modes.join(', ')]);
+    rows.push([tr('text.modes'), b.modes.join(', ')]);
   }
   return rows;
 };
 
-const checkPort = 'Check the port and its speed, and that no other program, such as MMDVMHost, uses the port.';
+const checkPort = () => tr('text.checkThePortAndItsSpeed');
 
 /** How the Modem tab shows the answer of a test. */
 export const testView = (t: ModemTest): ResultView => {
   if (t.unanswered) {
     return {
-      tone: 'bad', title: `Replica ${replicaName(t.replica ?? '')} did not answer`, rows: [],
-      text: 'Try again.',
+      tone: 'bad', title: tr('text.replicaDidNotAnswerP1', { p1: replicaName(t.replica ?? '') }), rows: [],
+      text: tr('text.tryAgain'),
     };
   }
   const view = resultView(t);
   if (t.replica && t.self === false && !t.live) {
-    view.rows.unshift(['Replica', replicaName(t.replica)]);
+    view.rows.unshift([tr('text.replicaLabel'), replicaName(t.replica)]);
   }
   return view;
 };
@@ -175,40 +176,40 @@ export const testView = (t: ModemTest): ResultView => {
 const resultView = (t: ModemTest): ResultView => {
   if (t.live && t.state?.status) {
     const st = t.state.status;
-    const where = t.state.self ? 'The modem runs on this port.' : `The modem runs on this port on replica ${replicaName(st.replica ?? '')}.`;
+    const where = t.state.self ? tr('text.theModemRunsOnThisPort') : tr('text.theModemRunsOnThisPortOnReplicaP1', { p1: replicaName(st.replica ?? '') });
     if (st.linked) {
-      return { tone: 'ok', title: 'The modem is connected', rows: boardRows(st), text: `${where} DMRHub did not open the port again.` };
+      return { tone: 'ok', title: tr('text.theModemIsConnected'), rows: boardRows(st), text: `${where} ${tr('text.dmrhubDidNotOpenThePortAgain')}` };
     }
     return {
-      tone: 'bad', title: 'The modem is not connected', rows: [],
-      text: `${where} DMRHub keeps trying to open it${st.error ? `: ${st.error}` : ''}. ${checkPort}`,
+      tone: 'bad', title: tr('text.theModemIsNotConnected'), rows: [],
+      text: `${where} ${tr('text.dmrhubKeepsTryingToOpenIt')}${st.error ? `: ${st.error}` : ''}. ${checkPort()}`,
     };
   }
   const r = t.result;
   if (!r) {
-    return { tone: 'bad', title: 'The test did not run', rows: [] };
+    return { tone: 'bad', title: tr('text.theTestDidNotRunTitle'), rows: [] };
   }
   if (!r.opened) {
-    return { tone: 'bad', title: 'The port did not open', rows: [], text: `DMRHub could not open ${r.port}: ${r.error ?? 'unknown error'}.` };
+    return { tone: 'bad', title: tr('text.portDidNotOpen'), rows: [], text: tr('text.dmrhubCouldNotOpenP1P2', { p1: r.port, p2: r.error ?? tr('text.unknownError') }) };
   }
   if (!r.answered) {
     return {
-      tone: 'bad', title: 'No answer from the board', rows: [],
-      text: `DMRHub opened ${r.port} at ${r.baud} but the board did not answer after ${r.tries} ${r.tries === 1 ? 'try' : 'tries'}. ${checkPort}`,
+      tone: 'bad', title: tr('text.noAnswerFromTheBoard'), rows: [],
+      text: tr('text.dmrhubOpenedP1AtP2ButNoAnswer', { p1: r.port, p2: r.baud, p3: r.tries, p4: tr(r.tries === 1 ? 'text.trySingular' : 'text.tryPlural'), p5: checkPort() }),
     };
   }
   const rows = boardRows(r);
-  for (const [label, s] of [['Frequencies', r.frequencies], ['Settings', r.settings]] as const) {
+  for (const [label, s] of [[tr('text.frequencies'), r.frequencies], [tr('text.settings'), r.settings]] as const) {
     const text = stepText(s);
     if (text) {
       rows.push([label, text]);
     }
   }
   if (!r.error) {
-    return { tone: 'ok', title: 'The board answered', rows };
+    return { tone: 'ok', title: tr('text.theBoardAnswered'), rows };
   }
   if (!r.frequencies) {
-    return { tone: 'bad', title: 'DMRHub cannot drive this board', rows, text: `${r.error}.` };
+    return { tone: 'bad', title: tr('text.dmrhubCannotDriveThisBoard'), rows, text: `${r.error}.` };
   }
-  return { tone: 'bad', title: 'The board did not take the settings', rows };
+  return { tone: 'bad', title: tr('text.theBoardDidNotTakeTheSettings'), rows };
 };

@@ -75,8 +75,7 @@
       >
         <b class="font-semibold">{{ t('text.theReplicasDoNotRunWithTheSame') }}</b>
         <p>
-          {{ differText }} A setting that the deployment sets on one replica stays as the deployment sets it there. Look
-          for the amber mark on the tabs.
+          {{ differText }} {{ t('text.deploymentSettingStays') }}
         </p>
       </div>
       <div
@@ -174,7 +173,7 @@ const listNames = (names: string[]): string => {
   if (names.length <= 1) {
     return names.join('');
   }
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  return `${names.slice(0, -1).join(', ')} ${tr('text.and')} ${names[names.length - 1]}`;
 };
 
 const flatErrors = (v: unknown, prefix = '', out: Record<string, string> = {}): Record<string, string> => {
@@ -211,13 +210,13 @@ const showApplyError = (e: ApplyError, self: boolean): ShownApplyError => {
   const replica = e.replica ? replicaName(e.replica) : '';
   if (e.field) {
     return {
-      summary: `Replica ${replica} cannot run with the saved ${settingLabel(e.field)}. It keeps its previous settings.`,
+      summary: tr('text.cannotRunWithSavedSetting', { p1: replica, p2: settingLabel(e.field) }),
       detail: e.error,
     };
   }
   const state = e.running ? tr('text.itKeepsRunningWithItsPreviousSettings') : tr('text.itIsNotRunning');
-  const of = self || !replica ? '' : ` of replica ${replica}`;
-  return { summary: `The ${serverName(e.server)} server${of} could not start with the new settings. ${state}`, detail: e.error };
+  const of = self || !replica ? '' : tr('text.ofReplicaP1', { p1: replica });
+  return { summary: tr('text.serverCouldNotStart', { p1: serverName(e.server), p2: of, p3: state }), detail: e.error };
 };
 
 const fieldsByPath: Record<string, FieldDef> = Object.fromEntries(TABS.flatMap(tabFields).map((f) => [f.path, f]));
@@ -226,7 +225,7 @@ export default defineComponent({
   setup: () => ({ t: useI18n().t }),
   components: { SetupMenu, ShadButton },
   head() {
-    return { title: 'Setup' };
+    return { title: tr('text.setup') };
   },
   provide() {
     return { [setupStateKey as symbol]: this.setupState };
@@ -295,15 +294,15 @@ export default defineComponent({
       }
       const onTabs = paths.filter((p) => tabOfPath(p));
       if (onTabs.length === 0) {
-        return { text: `Some settings are not valid: ${listNames(paths.map(settingLabel))}.`, error: true };
+        return { text: tr('text.someSettingsAreNotValid', { p1: listNames(paths.map(settingLabel)) }), error: true };
       }
       const names = this.tabs.filter((t) => onTabs.some((p) => tabOfPath(p)?.id === t.id)).map((t) => t.name);
       const only = onTabs[0] as string;
       if (onTabs.length === 1 && this.shownErrors[only] === 'Required.') {
-        return { text: `Set the ${fieldsByPath[only]?.label ?? settingLabel(only)} on the ${names[0]} tab.`, error: true };
+        return { text: tr('text.setTheOnTab', { p1: fieldsByPath[only]?.label ?? settingLabel(only), p2: names[0] }), error: true };
       }
-      const which = names.length === 1 ? `the ${names[0]} tab` : `the ${listNames(names)} tabs`;
-      return { text: `Fix the marked settings on ${which}.`, error: true };
+      const which = names.length === 1 ? tr('text.theP1Tab', { p1: names[0] }) : tr('text.theP1Tabs', { p1: listNames(names) });
+      return { text: tr('text.fixTheMarkedSettings', { p1: which }), error: true };
     },
     databaseAdvice(): string {
       const w = this.setupState.wizard;
@@ -311,20 +310,20 @@ export default defineComponent({
         return tr('text.theDeploymentSetsTheDatabaseFixItIn');
       }
       if (w?.store_error) {
-        return `The setup wizard cannot keep a database setting here: ${w.store_error}. Set the database in the config file or the environment of the deployment, then restart DMRHub.`;
+        return tr('text.wizardStoreError', { p1: w.store_error });
       }
-      return `Fix the settings on the Database tab and save. DMRHub tries them at once and keeps them in ${w?.database_file ?? 'its working directory'}. The other tabs open once DMRHub reaches its database.`;
+      return tr('text.wizardDatabaseAdvice', { p1: w?.database_file ?? 'its working directory' });
     },
     closedText(): { heading: string; advice: string } {
       if (this.closed === 'database') {
         return {
-          heading: 'DMRHub cannot reach its database.',
-          advice: 'A database setting was saved before, so the setup wizard cannot change it. An admin must fix the database in the config file, the environment or the flags, then restart DMRHub.',
+          heading: tr('text.dmrhubCannotReachItsDatabase'),
+          advice: tr('text.closedDatabaseAdvice'),
         };
       }
       return {
         heading: tr('text.dmrhubNeedsAnAdminToFixItsSettings'),
-        advice: 'DMRHub has an admin, so the setup wizard cannot change the settings. An admin must fix them in the config file, the environment or the flags, then restart DMRHub.',
+        advice: tr('text.closedSettingsAdvice'),
       };
     },
     applyHeading(): string {
@@ -332,16 +331,18 @@ export default defineComponent({
         return tr('text.theSettingsWereSavedButSomeCouldNot');
       }
       const names = this.failedReplicas.map(replicaName);
-      const who = names.length === 1 ? `replica ${names[0]}` : `replicas ${listNames(names)}`;
-      return `The settings were saved, but ${who} could not put all of them into effect.`;
+      const who = names.length === 1 ? tr('text.replicaP1', { p1: names[0] }) : tr('text.replicasP1', { p1: listNames(names) });
+      return tr('text.savedButWhoCouldNot', { p1: who });
     },
     differText(): string {
       const paths = Object.entries(this.setupState.settings).filter(([, s]) => s.disagree).map(([p]) => settingLabel(p));
       const n = paths.length;
-      return `${n} ${n === 1 ? 'setting differs' : 'settings differ'} between replicas: ${listNames(paths)}.`;
+      return n === 1
+        ? tr('text.oneSettingDiffers', { p1: listNames(paths) })
+        : tr('text.nSettingsDiffer', { p1: n, p2: listNames(paths) });
     },
     unansweredText(): string {
-      return `Replica ${listNames(this.unanswered.map(replicaName))} did not report in time.`;
+      return tr('text.replicaDidNotReport', { p1: listNames(this.unanswered.map(replicaName)) });
     },
   },
   watch: {
@@ -416,7 +417,7 @@ export default defineComponent({
           this.closed = closed;
           return;
         }
-        this.$toast.add({ severity: 'error', summary: 'Error', detail: 'Failed to load the settings', life: 3000 });
+        this.$toast.add({ severity: 'error', summary: tr('text.error'), detail: tr('text.failedToLoadSettings'), life: 3000 });
         return;
       }
       if (!this.databasePhase) {
@@ -452,16 +453,16 @@ export default defineComponent({
         const res = await API.post('/setupwizard/database-test', allPayload(this.original, this.edited));
         const data = asRecord(res.data) ?? {};
         if (data.reached === true) {
-          this.tested = { reached: true, text: 'Connected.' };
+          this.tested = { reached: true, text: tr('text.connected') };
         } else {
-          this.tested = { reached: false, text: typeof data.error === 'string' ? data.error : 'DMRHub cannot reach this database.' };
+          this.tested = { reached: false, text: typeof data.error === 'string' ? data.error : tr('text.dmrhubCannotReachThisDatabase') };
         }
       } catch (error: unknown) {
         const data = asRecord(asRecord(asRecord(error)?.response)?.data);
         if (data?.errors) {
           this.errors = flatErrors(data.errors);
         }
-        this.tested = { reached: false, text: typeof data?.error === 'string' ? data.error : 'The test did not run.' };
+        this.tested = { reached: false, text: typeof data?.error === 'string' ? data.error : tr('text.theTestDidNotRun') };
       } finally {
         this.testing = false;
       }
@@ -494,7 +495,7 @@ export default defineComponent({
           this.afterDatabase(asRecord(response?.data)?.phase);
           return;
         }
-        this.$toast.add({ severity: 'success', summary: 'Success', detail: 'The settings were saved', life: 3000 });
+        this.$toast.add({ severity: 'success', summary: tr('text.success'), detail: tr('text.theSettingsWereSaved'), life: 3000 });
         this.$router.push('/setup/user');
       } catch (error: unknown) {
         const res = asRecord(asRecord(error)?.response);
@@ -508,7 +509,7 @@ export default defineComponent({
           this.failedReplicas = [...new Set(failures.map((e) => e.replica ?? ''))].filter((r) => r !== '' && r !== self);
           const selfFailed = failures.some((e) => !e.replica || e.replica === self);
           this.applyOK = self && !selfFailed && this.failedReplicas.length > 0
-            ? `Replica ${replicaName(self)} runs with the new settings.`
+            ? tr('text.replicaP1RunsWithTheNewSettings', { p1: replicaName(self) })
             : '';
           this.unanswered = replicas.filter((r) => !r.self && !r.answered).map((r) => r.id);
           await this.load();
@@ -525,8 +526,8 @@ export default defineComponent({
         this.errors = flatErrors(data.errors);
         this.showFirstError();
       }
-      this.failMsg = typeof data?.error === 'string' ? `The settings were not saved: ${data.error}` : 'The settings were not saved.';
-      this.$toast.add({ severity: 'error', summary: 'Error', detail: 'Failed to save the settings', life: 3000 });
+      this.failMsg = typeof data?.error === 'string' ? tr('text.theSettingsWereNotSavedWith', { p1: data.error }) : tr('text.theSettingsWereNotSaved');
+      this.$toast.add({ severity: 'error', summary: tr('text.error'), detail: tr('text.failedToSaveSettings'), life: 3000 });
     },
     pollDatabaseFix(misses = 0) {
       API.get('/setupwizard/database-fix')
@@ -570,14 +571,14 @@ export default defineComponent({
     },
     afterDatabase(phase: unknown) {
       if (phase === 'done') {
-        this.$toast.add({ severity: 'success', summary: 'Success', detail: 'DMRHub reached its database and is starting', life: 5000 });
+        this.$toast.add({ severity: 'success', summary: tr('text.success'), detail: tr('text.dmrhubReachedItsDatabaseAndIsStarting'), life: 5000 });
         setTimeout(() => {
           window.location.href = '/';
         }, 3000);
         return;
       }
       this.$toast.add({
-        severity: 'success', summary: 'Success', detail: 'DMRHub reached its database. Check the other settings and save.', life: 5000,
+        severity: 'success', summary: tr('text.success'), detail: tr('text.dmrhubReachedItsDatabaseCheckOther'), life: 5000,
       });
       this.load();
     },

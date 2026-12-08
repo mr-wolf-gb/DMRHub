@@ -34,7 +34,7 @@
     <ul
       v-if="setting.disagree && setting.replicas && setting.replicas.length > 0"
       class="mt-1 flex flex-col gap-0.5 rounded-md bg-amber-500/10 px-3 py-2 text-xs"
-      :aria-label="`${label} on each replica`"
+      :aria-label="t('text.labelOnEachReplica', { p1: label })"
       data-test="setting-replicas"
     >
       <li v-for="r in setting.replicas" :key="r.replica" class="flex flex-wrap items-center gap-3">
@@ -52,7 +52,7 @@ import { translate as tr } from '@/lib/i18n';
 import { defineComponent, h, inject } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
-  deploymentPart, formatValue, replicaName, replicaNotInEffect, setupStateKey, settingLabel, sourceText,
+  formatValue, replicaName, replicaNotInEffect, setupStateKey, settingLabel, sourceText,
   type ReplicaValue, type Setting,
 } from '@/lib/setupState';
 
@@ -89,15 +89,20 @@ export default defineComponent({
       } else if (s.source === 'wizard') {
         out.push(tr('text.theSetupWizardSetThisChangeItIn'));
       } else if (s.locked) {
-        let line = `The ${deploymentPart(s.source)} of the deployment sets this. Change it there and restart DMRHub.`;
+        const keys: Record<string, string> = {
+          file: 'text.theConfigFileOfTheDeploymentSetsThis',
+          env: 'text.theEnvironmentOfTheDeploymentSetsThis',
+          flag: 'text.theCommandLineOfTheDeploymentSetsThis',
+        };
+        let line = tr(keys[s.source] ?? 'text.theDeploymentSetsThis');
         if (s.saved !== undefined) {
-          line += ` A value saved in Setup, ${formatValue(s.saved)}, comes back if the deployment stops setting it.`;
+          line += ` ${tr('text.aValueSavedInSetupComesBack', { p1: formatValue(s.saved) })}`;
         }
         out.push(line);
       } else if (s.start_only && !s.editable) {
         out.push(tr('text.dmrhubReadsThisAtStartSetItIn'));
       } else if (s.source === 'setup' && s.default !== undefined && !this.menu) {
-        out.push(`Saved in Setup. Set it back to the default, ${formatValue(s.default)}, to follow the default.`);
+        out.push(tr('text.savedInSetupSetItBackToTheDefault', { p1: formatValue(s.default) }));
       }
       if (s.not_in_effect) {
         out.push(tr('text.thisReplicaCouldNotPutThisValueInto'));

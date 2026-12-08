@@ -20,6 +20,7 @@
 import { ambeServersPayload, type AmbeServerRow } from '@/lib/codec';
 import { ipListCount, ipListError } from '@/lib/ipList';
 import { PROMPT_VOICES } from '@/lib/prompts';
+import { translate as tr } from '@/lib/i18n';
 import { formatValue, type Setting, type SetupState } from '@/lib/setupState';
 
 export type Values = Record<string, unknown>;
@@ -129,56 +130,56 @@ export const localTalkgroupsError = (v: unknown): string | undefined => {
   for (const line of lines) {
     const n = Number(line);
     if (!/^\d+$/.test(line) || n < 1 || n > 16777215 || n === 4000) {
-      return `${line} is not a talkgroup number from 1 to 16777215, other than 4000.`;
+      return tr('text.notATalkgroupNumber', { p1: line });
     }
     if (seen.has(line)) {
-      return `${line} is in the list twice.`;
+      return tr('text.inTheListTwice', { p1: line });
     }
     seen.add(line);
   }
   return undefined;
 };
 
-const hangHelp = (kind: string) =>
-  `How long data and CSBK calls to a slot wait after a ${kind} call on it ends. 0 is off, at most 10 seconds.`;
+const hangHelp = (kind: 'voice' | 'data') =>
+  tr('text.hangHelp', { p1: tr(kind === 'voice' ? 'text.voice' : 'text.data') });
 
 const reach: Option[] = [
   {
     value: 'hybrid',
-    label: 'Hybrid',
+    label: tr("text.hybrid"),
     description:
-      'Any radio heard on a repeater of this network. A radio ID that a user owns counts only on the repeaters of that user or the ones that an admin trusts.',
+      tr("text.anyRadioHeardOnARepeaterOfThisNetworkARadioIdThatAUserOwnsCountsOnlyOnTheRepeatersOfThatUserOrTheOnesThatAnAdminTrusts"),
   },
   {
     value: 'members',
-    label: 'Members only',
-    description: 'Only the radio IDs that users own, on the repeaters of their owner or the ones that an admin trusts.',
+    label: tr("text.membersOnly"),
+    description: tr("text.onlyTheRadioIdsThatUsersOwnOnTheRepeatersOfTheirOwnerOrTheOnesThatAnAdminTrusts"),
   },
-  { value: 'anyone', label: 'Anyone', description: 'Any radio, wherever DMRHub last heard it, with no owner check.' },
+  { value: 'anyone', label: tr("text.anyone"), description: tr("text.anyRadioWhereverDmrhubLastHeardItWithNoOwnerCheck") },
 ];
 
 const unknown: Option[] = [
-  { value: 'drop', label: 'Drop the call and log it', description: 'DMRHub logs the call and sends it nowhere.' },
-  { value: 'flood', label: 'Send it to every repeater', description: 'Every repeater and hotspot of the network gets the call.' },
+  { value: 'drop', label: tr("text.dropTheCallAndLogIt"), description: tr("text.dmrhubLogsTheCallAndSendsItNowhere") },
+  { value: 'flood', label: tr("text.sendItToEveryRepeater"), description: tr("text.everyRepeaterAndHotspotOfTheNetworkGetsTheCall") },
 ];
 
-const sameAsVoice: Option = { value: '', label: 'The same as voice calls' };
+const sameAsVoice: Option = { value: '', label: tr("text.theSameAsVoiceCalls") };
 
 const transmit: Option[] = [
-  { value: 'any', label: 'Any radio' },
-  { value: 'radioid', label: 'Radio IDs on RadioID' },
-  { value: 'members', label: 'Accounts and their radio IDs' },
+  { value: 'any', label: tr("text.anyRadio") },
+  { value: 'radioid', label: tr("text.radioIdsOnRadioid") },
+  { value: 'members', label: tr("text.accountsAndTheirRadioIds") },
 ];
 
 const contention: Option[] = [
-  { value: 'mix', label: 'Send both' },
-  { value: 'first', label: 'First talker holds it' },
+  { value: 'mix', label: tr("text.sendBoth") },
+  { value: 'first', label: tr("text.firstTalkerHoldsIt") },
 ];
 
 const ipModes: Option[] = [
-  { value: 'off', label: 'Off' },
-  { value: 'block', label: 'Block listed' },
-  { value: 'allow', label: 'Allow only listed' },
+  { value: 'off', label: tr("text.offMode") },
+  { value: 'block', label: tr("text.blockListed") },
+  { value: 'allow', label: tr("text.allowOnlyListed") },
 ];
 
 const ipListCard = (key: string, title: string, refused: string): CardDef => {
@@ -187,15 +188,15 @@ const ipListCard = (key: string, title: string, refused: string): CardDef => {
   return {
     title,
     rows: [
-      { path: `${base}.mode`, label: 'Mode', kind: 'segment', options: ipModes },
+      { path: `${base}.mode`, label: tr('text.mode'), kind: 'segment', options: ipModes },
       {
-        path: `${base}.block`, label: 'Blocked addresses', kind: 'list', rows: 6, count: true, placeholder: '203.0.113.7',
+        path: `${base}.block`, label: tr("text.blockedAddresses"), kind: 'list', rows: 6, count: true, placeholder: '203.0.113.7',
         show: (read) => mode(read) === 'block', check: ipListError,
       },
       {
-        path: `${base}.allow`, label: 'Allowed addresses', kind: 'list', rows: 6, count: true, placeholder: '192.0.2.0/24',
+        path: `${base}.allow`, label: tr("text.allowedAddresses"), kind: 'list', rows: 6, count: true, placeholder: '192.0.2.0/24',
         show: (read) => mode(read) === 'allow', check: ipListError,
-        warn: (read) => (ipListCount(read(`${base}.allow`)) === 0 ? `With no address listed, every ${refused} is refused.` : undefined),
+        warn: (read) => (ipListCount(read(`${base}.allow`)) === 0 ? tr('text.withNoAddressListedEveryIsRefused', { p1: refused }) : undefined),
       },
     ],
   };
@@ -203,15 +204,15 @@ const ipListCard = (key: string, title: string, refused: string): CardDef => {
 
 /** The tabs of the Setup page, in the order of the menu. */
 const registration: Option[] = [
-  { value: 'open', label: 'Anyone' },
-  { value: 'invite', label: 'Invite only' },
-  { value: 'closed', label: 'Nobody' },
+  { value: 'open', label: tr("text.anyone") },
+  { value: 'invite', label: tr("text.inviteOnly") },
+  { value: 'closed', label: tr("text.nobody") },
 ];
 
 const visibility: Option[] = [
-  { value: 'public', label: 'Everything' },
-  { value: 'hide-names', label: 'No names or positions' },
-  { value: 'login', label: 'Nothing' },
+  { value: 'public', label: tr("text.everything") },
+  { value: 'hide-names', label: tr("text.noNamesOrPositions") },
+  { value: 'login', label: tr("text.nothing") },
 ];
 
 const serverDatabase = (read: Read) => read('database.driver') !== 'sqlite';
@@ -229,29 +230,29 @@ export const TABS: TabDef[] = [
   {
     id: 'general',
     group: 'Server',
-    name: 'General',
-    intro: ['The name of the network, the log, new users and the secrets.'],
+    name: tr("text.general"),
+    intro: [tr("text.theNameOfTheNetworkTheLogNewUsersAndTheSecrets")],
     cards: [
       {
-        title: 'General',
+        title: tr("text.general"),
         rows: [
-          { path: 'network-name', label: 'Network name', kind: 'text', help: 'The name of the network, shown at the top of every page.' },
+          { path: 'network-name', label: tr("text.networkName"), kind: 'text', help: tr("text.theNameOfTheNetworkShownAtTheTopOfEveryPage") },
           {
-            path: 'log-level', label: 'Log level', kind: 'select', help: 'How much DMRHub writes to its log.',
+            path: 'log-level', label: tr("text.logLevel"), kind: 'select', help: tr("text.howMuchDmrhubWritesToItsLog"),
             options: ['debug', 'info', 'warn', 'error'].map((v) => ({ value: v, label: v })),
           },
           {
-            path: 'auto-approve-users', label: 'Approve new users at once', kind: 'bool',
-            help: 'New users can log in as soon as they register, with no wait for an admin.',
+            path: 'auto-approve-users', label: tr("text.approveNewUsersAtOnce"), kind: 'bool',
+            help: tr("text.newUsersCanLogInAsSoonAsTheyRegisterWithNoWaitForAnAdmin"),
           },
         ],
       },
       {
-        title: 'Secrets',
+        title: tr("text.secrets"),
         rows: [
-          { path: 'secret', label: 'Secret', kind: 'secret', help: 'At least 15 random characters.' },
-          { path: 'password-salt', label: 'Password salt', kind: 'secret', help: 'Salt for the password hashes of the users. Different from the secret.' },
-          { path: 'hibp-api-key', label: 'Have I Been Pwned API key', kind: 'secret', help: 'Checks new passwords against known leaks. Empty turns the check off.' },
+          { path: 'secret', label: tr("text.secret"), kind: 'secret', help: tr("text.atLeast15RandomCharacters") },
+          { path: 'password-salt', label: tr("text.passwordSalt"), kind: 'secret', help: tr("text.saltForThePasswordHashesOfTheUsersDifferentFromTheSecret") },
+          { path: 'hibp-api-key', label: tr("text.haveIBeenPwnedApiKey"), kind: 'secret', help: tr("text.checksNewPasswordsAgainstKnownLeaksEmptyTurnsTheCheckOff") },
         ],
       },
     ],
@@ -259,53 +260,53 @@ export const TABS: TabDef[] = [
   {
     id: 'accounts',
     group: 'Users',
-    name: 'Accounts',
+    name: tr("text.accounts"),
     intro: [],
     cards: [
       {
-        title: 'Registration',
-        rows: [{ path: 'registration', label: 'Who can register', kind: 'segment', options: registration }],
+        title: tr("text.registration"),
+        rows: [{ path: 'registration', label: tr("text.whoCanRegister"), kind: 'segment', options: registration }],
       },
       {
-        title: 'RadioID checks',
+        title: tr("text.radioidChecks"),
         rows: [
-          { path: 'dmr.disable-radio-id-validation', label: 'Turn off all checks', kind: 'bool' },
+          { path: 'dmr.disable-radio-id-validation', label: tr("text.turnOffAllChecks"), kind: 'bool' },
           {
             grid: [
-              { path: 'dmr.radio-id-checks.user-id', label: 'DMR ID has 7 digits', kind: 'bool', show: checksOn },
-              { path: 'dmr.radio-id-checks.callsign', label: 'Callsign matches DMR ID', kind: 'bool', show: checksOn },
-              { path: 'dmr.radio-id-checks.radio-ids', label: 'Added radio IDs', kind: 'bool', show: checksOn },
-              { path: 'dmr.radio-id-checks.repeater-ids', label: 'Repeater IDs', kind: 'bool', show: checksOn },
-              { path: 'dmr.radio-id-checks.hotspot-ids', label: 'Hotspot IDs start with owner ID', kind: 'bool', show: checksOn },
+              { path: 'dmr.radio-id-checks.user-id', label: tr("text.dmrIdHas7Digits"), kind: 'bool', show: checksOn },
+              { path: 'dmr.radio-id-checks.callsign', label: tr("text.callsignMatchesDmrId"), kind: 'bool', show: checksOn },
+              { path: 'dmr.radio-id-checks.radio-ids', label: tr("text.addedRadioIds"), kind: 'bool', show: checksOn },
+              { path: 'dmr.radio-id-checks.repeater-ids', label: tr("text.repeaterIds"), kind: 'bool', show: checksOn },
+              { path: 'dmr.radio-id-checks.hotspot-ids', label: tr("text.hotspotIdsStartWithOwnerId"), kind: 'bool', show: checksOn },
             ],
           },
         ],
       },
       {
-        title: 'Logins',
+        title: tr("text.logins"),
         rows: [
-          { path: 'login-backoff', label: 'Pause an account after 10 failed logins', kind: 'bool' },
-          { path: 'http.session-length', label: 'Login lasts', kind: 'duration' },
+          { path: 'login-backoff', label: tr("text.pauseAnAccountAfter10FailedLogins"), kind: 'bool' },
+          { path: 'http.session-length', label: tr("text.loginLasts"), kind: 'duration' },
         ],
       },
       {
-        title: 'Visibility',
-        rows: [{ path: 'visibility', label: 'Visitors who are not logged in see', kind: 'segment', options: visibility }],
+        title: tr("text.visibility"),
+        rows: [{ path: 'visibility', label: tr("text.visitorsWhoAreNotLoggedInSee"), kind: 'segment', options: visibility }],
       },
       {
-        title: 'Listen-only monitor',
+        title: tr('text.listenOnlyMonitor'),
         rows: [
           {
-            path: 'listen.listeners', label: 'Listeners at once', kind: 'number',
-            toggle: { label: 'Let visitors listen in DMRHub Radio', value: 200 },
-            help: 'Visitors with no account hear one talkgroup at a time and cannot talk. The limit is for each server.',
+            path: 'listen.listeners', label: tr("text.listenersAtOnce"), kind: 'number',
+            toggle: { label: tr("text.letVisitorsListenInDmrhubRadio"), value: 200 },
+            help: tr("text.visitorsWithNoAccountHearOneTalkgroupAtATimeAndCannotTalkTheLimitIsForEachServer"),
             warn: (read) => (read('visibility') === 'login' && Number(read('listen.listeners')) > 0
-              ? 'Visitors see nothing, so nobody can listen.'
+              ? tr("text.visitorsSeeNothingSoNobodyCanListen")
               : undefined),
           },
           {
-            path: 'listen.per-address', label: 'Listeners from one address', kind: 'number', show: (read) => Number(read('listen.listeners')) > 0,
-            help: 'For each server. 0 is no limit.',
+            path: 'listen.per-address', label: tr("text.listenersFromOneAddress"), kind: 'number', show: (read) => Number(read('listen.listeners')) > 0,
+            help: tr("text.forEachServer0IsNoLimit"),
           },
         ],
       },
@@ -314,38 +315,38 @@ export const TABS: TabDef[] = [
   {
     id: 'http',
     group: 'Server',
-    name: 'HTTP',
-    intro: ['The URL of the site, robots.txt and the web server.'],
+    name: tr("text.http"),
+    intro: [tr("text.theUrlOfTheSiteRobotsTxtAndTheWebServer")],
     cards: [
       {
-        title: 'Site',
+        title: tr("text.site"),
         rows: [
           {
-            path: 'http.canonical-host', label: 'Site URL', kind: 'text', placeholder: 'https://dmrhub.example.org',
-            help: 'The URL that people use to reach this site.',
+            path: 'http.canonical-host', label: tr("text.siteUrl"), kind: 'text', placeholder: 'https://dmrhub.example.org',
+            help: tr("text.theUrlThatPeopleUseToReachThisSite"),
             check: (v) => (String(v ?? '').trim() === '' ? 'Required.' : undefined),
           },
           {
-            path: 'http.robots-txt.mode', label: 'robots.txt', kind: 'select',
+            path: 'http.robots-txt.mode', label: tr("text.robotsTxt"), kind: 'select',
             options: [
-              { value: 'disabled', label: 'Ask search engines not to index the site' },
-              { value: 'allow', label: 'Let search engines index the site' },
-              { value: 'custom', label: 'Use my own robots.txt' },
+              { value: 'disabled', label: tr("text.askSearchEnginesNotToIndexTheSite") },
+              { value: 'allow', label: tr("text.letSearchEnginesIndexTheSite") },
+              { value: 'custom', label: tr("text.useMyOwnRobotsTxt") },
             ],
           },
-          { path: 'http.robots-txt.content', label: 'robots.txt content', kind: 'textarea', show: (read) => read('http.robots-txt.mode') === 'custom' },
+          { path: 'http.robots-txt.content', label: tr("text.robotsTxtContent"), kind: 'textarea', show: (read) => read('http.robots-txt.mode') === 'custom' },
         ],
       },
       {
-        title: 'Web server',
+        title: tr("text.webServer"),
         rows: [
-          { path: 'http.bind', label: 'Bind address', kind: 'text', help: 'The address that the web server listens on.' },
-          { path: 'http.port', label: 'Port', kind: 'number', help: 'The TCP port of the web server.' },
-          { path: 'http.trusted-proxies', label: 'Trusted proxies', kind: 'list', help: 'Addresses of the reverse proxies in front of DMRHub, one for each line.' },
-          { path: 'http.cors.enabled', label: 'Allow other sites to call the API (CORS)', kind: 'bool' },
+          { path: 'http.bind', label: tr("text.bindAddress"), kind: 'text', help: tr("text.theAddressThatTheWebServerListensOn") },
+          { path: 'http.port', label: tr('text.port'), kind: 'number', help: tr("text.theTcpPortOfTheWebServer") },
+          { path: 'http.trusted-proxies', label: tr("text.trustedProxies"), kind: 'list', help: tr("text.addressesOfTheReverseProxiesInFrontOfDmrhubOneForEachLine") },
+          { path: 'http.cors.enabled', label: tr("text.allowOtherSitesToCallTheApiCors"), kind: 'bool' },
           {
-            path: 'http.cors.extra-hosts', label: 'Other allowed origins', kind: 'list',
-            help: 'One for each line, such as https://radio.example.org.', show: on('http.cors.enabled'),
+            path: 'http.cors.extra-hosts', label: tr("text.otherAllowedOrigins"), kind: 'list',
+            help: tr("text.oneForEachLineSuchAsHttpsRadioExampleOrg"), show: on('http.cors.enabled'),
           },
         ],
       },
@@ -354,31 +355,31 @@ export const TABS: TabDef[] = [
   {
     id: 'database',
     group: 'Server',
-    name: 'Database',
-    intro: ['Where DMRHub keeps its data, the Setup settings among them.'],
+    name: tr("text.database"),
+    intro: [tr("text.whereDmrhubKeepsItsDataTheSetupSettingsAmongThem")],
     cards: [
       {
-        title: 'Database',
+        title: tr("text.database"),
         rows: [
           {
-            path: 'database.driver', label: 'Driver', kind: 'select',
-            help: 'SQLite for small networks and tests. PostgreSQL or MySQL for more than one replica.',
+            path: 'database.driver', label: tr("text.driver"), kind: 'select',
+            help: tr("text.sqliteForSmallNetworksAndTestsPostgresqlOrMysqlForMoreThanOneReplica"),
             options: [
-              { value: 'sqlite', label: 'SQLite' },
-              { value: 'postgres', label: 'PostgreSQL' },
-              { value: 'mysql', label: 'MySQL or MariaDB' },
+              { value: 'sqlite', label: tr("text.sqlite") },
+              { value: 'postgres', label: tr("text.postgresql") },
+              { value: 'mysql', label: tr("text.mysqlOrMariadb") },
             ],
           },
-          { path: 'database.database', label: 'Database', kind: 'text', help: 'The name of the database, or the path of the SQLite file.' },
+          { path: 'database.database', label: tr("text.database"), kind: 'text', help: tr("text.theNameOfTheDatabaseOrThePathOfTheSqliteFile") },
           {
             grid: [
-              { path: 'database.host', label: 'Host', kind: 'text', show: serverDatabase },
-              { path: 'database.port', label: 'Port', kind: 'number', show: serverDatabase },
-              { path: 'database.username', label: 'Username', kind: 'text', show: serverDatabase },
-              { path: 'database.password', label: 'Password', kind: 'secret', show: serverDatabase },
+              { path: 'database.host', label: tr('text.host'), kind: 'text', show: serverDatabase },
+              { path: 'database.port', label: tr('text.port'), kind: 'number', show: serverDatabase },
+              { path: 'database.username', label: tr('text.username'), kind: 'text', show: serverDatabase },
+              { path: 'database.password', label: tr('text.password'), kind: 'secret', show: serverDatabase },
             ],
           },
-          { path: 'database.extra-parameters', label: 'Extra parameters', kind: 'list', help: 'Added to the connection, one for each line.' },
+          { path: 'database.extra-parameters', label: tr("text.extraParameters"), kind: 'list', help: tr("text.addedToTheConnectionOneForEachLine") },
         ],
       },
     ],
@@ -386,16 +387,16 @@ export const TABS: TabDef[] = [
   {
     id: 'redis',
     group: 'Server',
-    name: 'Redis',
-    intro: ['Redis shares calls and state between replicas.'],
+    name: tr("text.redis"),
+    intro: [tr("text.redisSharesCallsAndStateBetweenReplicas")],
     cards: [
       {
-        title: 'Redis',
+        title: tr("text.redis"),
         rows: [
-          { path: 'redis.enabled', label: 'Use Redis', kind: 'bool', help: 'Redis is needed for more than one replica.' },
-          { path: 'redis.host', label: 'Host', kind: 'text' },
-          { path: 'redis.port', label: 'Port', kind: 'number' },
-          { path: 'redis.password', label: 'Password', kind: 'secret' },
+          { path: 'redis.enabled', label: tr("text.useRedis"), kind: 'bool', help: tr("text.redisIsNeededForMoreThanOneReplica") },
+          { path: 'redis.host', label: tr('text.host'), kind: 'text' },
+          { path: 'redis.port', label: tr('text.port'), kind: 'number' },
+          { path: 'redis.password', label: tr('text.password'), kind: 'secret' },
         ],
       },
     ],
@@ -403,34 +404,34 @@ export const TABS: TabDef[] = [
   {
     id: 'smtp',
     group: 'Server',
-    name: 'SMTP',
-    intro: ['The mail server that DMRHub sends email through.'],
+    name: tr("text.smtp"),
+    intro: [tr("text.theMailServerThatDmrhubSendsEmailThrough")],
     cards: [
       {
-        title: 'Email',
+        title: tr('text.email'),
         rows: [
-          { path: 'smtp.enabled', label: 'Send email', kind: 'bool', help: 'For password resets and notices to users.' },
-          { path: 'smtp.host', label: 'SMTP host', kind: 'text' },
-          { path: 'smtp.port', label: 'SMTP port', kind: 'number' },
+          { path: 'smtp.enabled', label: tr("text.sendEmail"), kind: 'bool', help: tr("text.forPasswordResetsAndNoticesToUsers") },
+          { path: 'smtp.host', label: tr("text.smtpHost"), kind: 'text' },
+          { path: 'smtp.port', label: tr("text.smtpPort"), kind: 'number' },
           {
-            path: 'smtp.tls', label: 'TLS', kind: 'select',
+            path: 'smtp.tls', label: tr("text.tls"), kind: 'select',
             options: [
-              { value: 'none', label: 'None' },
-              { value: 'starttls', label: 'STARTTLS' },
-              { value: 'implicit', label: 'Implicit TLS' },
+              { value: 'none', label: tr('text.none') },
+              { value: 'starttls', label: tr("text.starttls") },
+              { value: 'implicit', label: tr("text.implicitTls") },
             ],
           },
           {
-            path: 'smtp.auth-method', label: 'Authentication', kind: 'select',
+            path: 'smtp.auth-method', label: tr("text.authentication"), kind: 'select',
             options: [
-              { value: 'none', label: 'None' },
-              { value: 'plain', label: 'Plain' },
-              { value: 'login', label: 'Login' },
+              { value: 'none', label: tr('text.none') },
+              { value: 'plain', label: tr("text.plain") },
+              { value: 'login', label: tr('text.login') },
             ],
           },
-          { path: 'smtp.username', label: 'Username', kind: 'text' },
-          { path: 'smtp.password', label: 'Password', kind: 'secret' },
-          { path: 'smtp.from', label: 'From address', kind: 'text' },
+          { path: 'smtp.username', label: tr('text.username'), kind: 'text' },
+          { path: 'smtp.password', label: tr('text.password'), kind: 'secret' },
+          { path: 'smtp.from', label: tr("text.fromAddress"), kind: 'text' },
         ],
       },
     ],
@@ -438,26 +439,26 @@ export const TABS: TabDef[] = [
   {
     id: 'metrics',
     group: 'Server',
-    name: 'Metrics and PProf',
-    intro: ['Monitoring and debugging listeners.'],
+    name: tr("text.metricsAndPprof"),
+    intro: [tr("text.monitoringAndDebuggingListeners")],
     cards: [
       {
-        title: 'Metrics',
+        title: tr("text.metrics"),
         rows: [
-          { path: 'metrics.enabled', label: 'Serve metrics', kind: 'bool', help: 'Prometheus metrics on their own port.' },
-          { path: 'metrics.bind', label: 'Bind address', kind: 'text' },
-          { path: 'metrics.port', label: 'Port', kind: 'number' },
-          { path: 'metrics.trusted-proxies', label: 'Trusted proxies', kind: 'list' },
-          { path: 'metrics.otlp-endpoint', label: 'OTLP endpoint', kind: 'text', help: 'Where DMRHub sends its traces. Empty sends none.' },
+          { path: 'metrics.enabled', label: tr("text.serveMetrics"), kind: 'bool', help: tr("text.prometheusMetricsOnTheirOwnPort") },
+          { path: 'metrics.bind', label: tr("text.bindAddress"), kind: 'text' },
+          { path: 'metrics.port', label: tr('text.port'), kind: 'number' },
+          { path: 'metrics.trusted-proxies', label: tr("text.trustedProxies"), kind: 'list' },
+          { path: 'metrics.otlp-endpoint', label: tr("text.otlpEndpoint"), kind: 'text', help: tr("text.whereDmrhubSendsItsTracesEmptySendsNone") },
         ],
       },
       {
-        title: 'PProf',
+        title: tr("text.pprof"),
         rows: [
-          { path: 'pprof.enabled', label: 'Serve PProf', kind: 'bool', help: 'Profiles for debugging. Leave off unless a DMRHub developer asks for them.' },
-          { path: 'pprof.bind', label: 'Bind address', kind: 'text', show: on('pprof.enabled') },
-          { path: 'pprof.port', label: 'Port', kind: 'number', show: on('pprof.enabled') },
-          { path: 'pprof.trusted-proxies', label: 'Trusted proxies', kind: 'list', show: on('pprof.enabled') },
+          { path: 'pprof.enabled', label: tr("text.servePprof"), kind: 'bool', help: tr("text.profilesForDebuggingLeaveOffUnlessADmrhubDeveloperAsksForThem") },
+          { path: 'pprof.bind', label: tr("text.bindAddress"), kind: 'text', show: on('pprof.enabled') },
+          { path: 'pprof.port', label: tr('text.port'), kind: 'number', show: on('pprof.enabled') },
+          { path: 'pprof.trusted-proxies', label: tr("text.trustedProxies"), kind: 'list', show: on('pprof.enabled') },
         ],
       },
     ],
@@ -465,40 +466,40 @@ export const TABS: TabDef[] = [
   {
     id: 'dmr',
     group: 'DMR',
-    name: 'DMR and MMDVM',
-    intro: ['Hotspots, MMDVMHost, DMRGateway, DroidStar and HBlink connect to the MMDVM server.'],
+    name: tr("text.dmrAndMmdvm"),
+    intro: [tr("text.hotspotsMmdvmhostDmrgatewayDroidstarAndHblinkConnectToTheMmdvmServer")],
     cards: [
       {
-        title: 'MMDVM server',
+        title: tr("text.mmdvmServer"),
         rows: [
-          { path: 'dmr.mmdvm.bind', label: 'Bind address', kind: 'text', help: 'The address that the MMDVM server listens on.' },
-          { path: 'dmr.mmdvm.port', label: 'Port', kind: 'number', help: 'The UDP port that hotspots connect to.' },
+          { path: 'dmr.mmdvm.bind', label: tr("text.bindAddress"), kind: 'text', help: tr("text.theAddressThatTheMmdvmServerListensOn") },
+          { path: 'dmr.mmdvm.port', label: tr('text.port'), kind: 'number', help: tr("text.theUdpPortThatHotspotsConnectTo") },
           {
-            path: 'dmr.public-address', label: 'Public server address', kind: 'text', placeholder: 'dmr.example.org',
-            help: 'The host name or IP address that hotspots and repeaters connect to. Empty uses the host name of the site URL.',
+            path: 'dmr.public-address', label: tr("text.publicServerAddress"), kind: 'text', placeholder: 'dmr.example.org',
+            help: tr("text.theHostNameOrIpAddressThatHotspotsAndRepeatersConnectToEmptyUsesTheHostNameOfTheSiteUrl"),
           },
         ],
       },
       {
-        title: 'Radio IDs',
+        title: tr('text.radioIds'),
         rows: [
-          { path: 'dmr.radio-id-url', label: 'Radio ID list', kind: 'text', help: 'In the format of RadioID.net.' },
-          { path: 'dmr.repeater-id-url', label: 'Repeater ID list', kind: 'text', help: 'In the format of RadioID.net.' },
+          { path: 'dmr.radio-id-url', label: tr("text.radioIdList"), kind: 'text', help: tr("text.inTheFormatOfRadioidNet") },
+          { path: 'dmr.repeater-id-url', label: tr("text.repeaterIdList"), kind: 'text', help: tr("text.inTheFormatOfRadioidNet") },
         ],
       },
       {
-        title: 'Records',
+        title: tr("text.records"),
         rows: [
-          { path: 'dmr.retention.transmissions', label: 'Keep last heard (days)', kind: 'number', help: '0 keeps them forever.' },
-          { path: 'dmr.retention.bursts', label: 'Keep raw bursts (days)', kind: 'number', help: '0 keeps them forever.' },
+          { path: 'dmr.retention.transmissions', label: tr("text.keepLastHeardDays"), kind: 'number', help: tr("text.0KeepsThemForever") },
+          { path: 'dmr.retention.bursts', label: tr("text.keepRawBurstsDays"), kind: 'number', help: tr("text.0KeepsThemForever") },
         ],
       },
       {
-        title: 'Replicas',
+        title: tr("text.replicas"),
         rows: [
           {
-            path: 'dmr.drain-timeout', label: 'Hand-over time (seconds)', kind: 'number',
-            help: 'How long a replica that stops keeps serving while other replicas take over. Shorter than the stop time of the orchestrator. 0 stops at once.',
+            path: 'dmr.drain-timeout', label: tr("text.handOverTimeSeconds"), kind: 'number',
+            help: tr("text.howLongAReplicaThatStopsKeepsServingWhileOtherReplicasTakeOverShorterThanTheStopTimeOfTheOrchestrator0StopsAtOnce"),
           },
         ],
       },
@@ -507,21 +508,21 @@ export const TABS: TabDef[] = [
   {
     id: 'ipsc',
     group: 'DMR',
-    name: 'IPSC',
-    intro: ['Motorola repeaters, such as the XPR 8400 and SLR 5500, connect over IPSC. Users enroll them as Motorola IPSC.'],
+    name: tr("text.ipsc"),
+    intro: [tr("text.motorolaRepeatersSuchAsTheXpr8400AndSlr5500ConnectOverIpscUsersEnrollThemAsMotorolaIpsc")],
     cards: [
       {
-        title: 'IPSC server',
+        title: tr("text.ipscServer"),
         rows: [
-          { path: 'dmr.ipsc.enabled', label: 'Accept Motorola repeaters (IPSC)', kind: 'bool' },
-          { path: 'dmr.ipsc.bind', label: 'Bind address', kind: 'text', show: on('dmr.ipsc.enabled') },
-          { path: 'dmr.ipsc.port', label: 'Port', kind: 'number', help: 'The UDP port that Motorola repeaters connect to.', show: on('dmr.ipsc.enabled') },
+          { path: 'dmr.ipsc.enabled', label: tr("text.acceptMotorolaRepeatersIpsc"), kind: 'bool' },
+          { path: 'dmr.ipsc.bind', label: tr("text.bindAddress"), kind: 'text', show: on('dmr.ipsc.enabled') },
+          { path: 'dmr.ipsc.port', label: tr('text.port'), kind: 'number', help: tr("text.theUdpPortThatMotorolaRepeatersConnectTo"), show: on('dmr.ipsc.enabled') },
           {
-            path: 'dmr.ipsc.network-id', label: 'Network ID', kind: 'number', required: true,
-            help: 'The DMR ID that this server uses toward IPSC repeaters. Required.', show: on('dmr.ipsc.enabled'),
+            path: 'dmr.ipsc.network-id', label: tr('text.networkId'), kind: 'number', required: true,
+            help: tr("text.theDmrIdThatThisServerUsesTowardIpscRepeatersRequired"), show: on('dmr.ipsc.enabled'),
           },
-          { path: 'dmr.ipsc.call-hang-hold', label: 'Hang time after voice (seconds)', kind: 'seconds', step: '0.1', help: hangHelp('voice'), show: on('dmr.ipsc.enabled') },
-          { path: 'dmr.ipsc.data-hang-hold', label: 'Hang time after data (seconds)', kind: 'seconds', step: '0.1', help: hangHelp('data'), show: on('dmr.ipsc.enabled') },
+          { path: 'dmr.ipsc.call-hang-hold', label: tr("text.hangTimeAfterVoiceSeconds"), kind: 'seconds', step: '0.1', help: hangHelp('voice'), show: on('dmr.ipsc.enabled') },
+          { path: 'dmr.ipsc.data-hang-hold', label: tr("text.hangTimeAfterDataSeconds"), kind: 'seconds', step: '0.1', help: hangHelp('data'), show: on('dmr.ipsc.enabled') },
         ],
       },
     ],
@@ -529,22 +530,22 @@ export const TABS: TabDef[] = [
   {
     id: 'openbridge',
     group: 'DMR',
-    name: 'OpenBridge',
+    name: tr("text.openbridge"),
     intro: [
-      'Other servers, such as FreeDMR and HBlink, link with OpenBridge. Add each one on the ',
-      { text: 'Peers', to: '/admin/peers' },
-      ' page, with its rules.',
+      tr("text.otherServersSuchAsFreedmrAndHblinkLinkWithOpenbridgeAddEachOneOnThe"),
+      { text: tr('text.peers'), to: '/admin/peers' },
+      tr("text.pageWithItsRules"),
     ],
     cards: [
       {
-        title: 'OpenBridge server',
+        title: tr("text.openbridgeServer"),
         rows: [
-          { path: 'dmr.openbridge.enabled', label: 'Accept OpenBridge peers', kind: 'bool' },
-          { path: 'dmr.openbridge.bind', label: 'Bind address', kind: 'text', show: on('dmr.openbridge.enabled') },
-          { path: 'dmr.openbridge.port', label: 'Port', kind: 'number', help: 'The UDP port of OpenBridge links.', show: on('dmr.openbridge.enabled') },
+          { path: 'dmr.openbridge.enabled', label: tr("text.acceptOpenbridgePeers"), kind: 'bool' },
+          { path: 'dmr.openbridge.bind', label: tr("text.bindAddress"), kind: 'text', show: on('dmr.openbridge.enabled') },
+          { path: 'dmr.openbridge.port', label: tr('text.port'), kind: 'number', help: tr("text.theUdpPortOfOpenbridgeLinks"), show: on('dmr.openbridge.enabled') },
           {
-            path: 'dmr.openbridge.server-id', label: 'Server ID', kind: 'number', show: on('dmr.openbridge.enabled'),
-            help: 'The server ID of 4 to 7 digits that DMRHub sends to FreeDMR peers. 0 sends the network ID of each peer.',
+            path: 'dmr.openbridge.server-id', label: tr("text.serverId"), kind: 'number', show: on('dmr.openbridge.enabled'),
+            help: tr("text.theServerIdOf4To7DigitsThatDmrhubSendsToFreedmrPeers0SendsTheNetworkIdOfEachPeer"),
           },
         ],
       },
@@ -553,33 +554,33 @@ export const TABS: TabDef[] = [
   {
     id: 'webtransport',
     group: 'DMR',
-    name: 'WebTransport',
-    intro: ['Hotspots and radios that run in a web browser connect over WebTransport. It uses the bind address of the MMDVM server.'],
+    name: tr("text.webtransport"),
+    intro: [tr("text.hotspotsAndRadiosThatRunInAWebBrowserConnectOverWebtransportItUsesTheBindAddressOfTheMmdvmServer")],
     cards: [
       {
-        title: 'Browser radios',
+        title: tr("text.browserRadios"),
         rows: [
           {
-            path: 'dmr.mmdvm.webtransport.enabled', label: 'Accept browser hotspots and radios', kind: 'bool',
-            help: 'Such as DMRHub Radio. They log in with a hotspot ID and password, like any other hotspot.',
-            links: [{ text: 'Open DMRHub Radio.', href: 'https://radio.dmrhub.net' }],
+            path: 'dmr.mmdvm.webtransport.enabled', label: tr("text.acceptBrowserHotspotsAndRadios"), kind: 'bool',
+            help: tr("text.suchAsDmrhubRadioTheyLogInWithAHotspotIdAndPasswordLikeAnyOtherHotspot"),
+            links: [{ text: tr("text.openDmrhubRadio"), href: 'https://radio.dmrhub.net' }],
           },
           {
-            path: 'dmr.mmdvm.webtransport.port', label: 'Port', kind: 'number', show: on('dmr.mmdvm.webtransport.enabled'),
-            help: 'The UDP port that browsers connect to. It must differ from the MMDVM port.',
+            path: 'dmr.mmdvm.webtransport.port', label: tr('text.port'), kind: 'number', show: on('dmr.mmdvm.webtransport.enabled'),
+            help: tr("text.theUdpPortThatBrowsersConnectToItMustDifferFromTheMmdvmPort"),
           },
           {
-            path: 'dmr.mmdvm.webtransport.cert-file', label: 'Certificate file', kind: 'text', placeholder: '/tls/tls.crt',
+            path: 'dmr.mmdvm.webtransport.cert-file', label: tr("text.certificateFile"), kind: 'text', placeholder: '/tls/tls.crt',
             show: on('dmr.mmdvm.webtransport.enabled'),
-            help: 'Empty makes DMRHub use short-lived certificates of its own, which browsers accept with no setup.',
+            help: tr("text.emptyMakesDmrhubUseShortLivedCertificatesOfItsOwnWhichBrowsersAcceptWithNoSetup"),
           },
           {
-            path: 'dmr.mmdvm.webtransport.key-file', label: 'Key file', kind: 'text', placeholder: '/tls/tls.key',
-            show: on('dmr.mmdvm.webtransport.enabled'), help: 'The key of the certificate file.',
+            path: 'dmr.mmdvm.webtransport.key-file', label: tr("text.keyFile"), kind: 'text', placeholder: '/tls/tls.key',
+            show: on('dmr.mmdvm.webtransport.enabled'), help: tr("text.theKeyOfTheCertificateFile"),
           },
           {
-            path: 'dmr.mmdvm.webtransport.allowed-origins', label: 'Allowed web pages', kind: 'list', show: on('dmr.mmdvm.webtransport.enabled'),
-            help: 'Origins of the pages that may connect, one for each line, such as https://radio.example.org. Empty allows every page.',
+            path: 'dmr.mmdvm.webtransport.allowed-origins', label: tr("text.allowedWebPages"), kind: 'list', show: on('dmr.mmdvm.webtransport.enabled'),
+            help: tr("text.originsOfThePagesThatMayConnectOneForEachLineSuchAsHttpsRadioExampleOrgEmptyAllowsEveryPage"),
           },
         ],
       },
@@ -588,38 +589,38 @@ export const TABS: TabDef[] = [
   {
     id: 'modem',
     group: 'DMR',
-    name: 'Modem',
+    name: tr("text.modem"),
     intro: [
-      'DMRHub can drive an MMDVM modem board, such as an MMDVM_HS hat, an MMDVM repeater board or a DVMega, on a serial port.',
+      tr("text.dmrhubCanDriveAnMmdvmModemBoardSuchAsAnMmdvmHsHatAnMmdvmRepeaterBoardOrADvmegaOnASerialPort"),
     ],
-    saveNote: 'Saving restarts the modem. Calls on it stop for a few seconds.',
+    saveNote: tr("text.savingRestartsTheModemCallsOnItStopForAFewSeconds"),
     cards: [
       {
-        title: 'Modem',
+        title: tr("text.modem"),
         pill: 'modem',
         rows: [
-          { path: 'dmr.modem.enabled', label: 'Enabled', kind: 'bool', help: 'Turn this on in one server only, the one that the board is plugged into.' },
+          { path: 'dmr.modem.enabled', label: tr('text.enabled'), kind: 'bool', help: tr("text.turnThisOnInOneServerOnlyTheOneThatTheBoardIsPluggedInto") },
         ],
         showCards: on('dmr.modem.enabled'),
         cards: [
           {
-            title: 'Connection',
+            title: tr('text.connection'),
             rows: [
               {
                 grid: [
-                  { path: 'dmr.modem.port', label: 'Serial port', kind: 'port', placeholder: '/dev/ttyAMA0' },
+                  { path: 'dmr.modem.port', label: tr("text.serialPort"), kind: 'port', placeholder: '/dev/ttyAMA0' },
                   {
-                    path: 'dmr.modem.baud', label: 'Port speed', kind: 'select', help: '115200 for almost every board.',
+                    path: 'dmr.modem.baud', label: tr("text.portSpeed"), kind: 'select', help: tr("text.115200ForAlmostEveryBoard"),
                     options: [9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600].map((b) => ({ value: b, label: String(b) })),
                   },
                 ],
               },
               {
-                path: 'dmr.modem.repeater-id', label: 'Repeater ID', kind: 'number', required: true,
-                help: 'The ID of this hotspot or repeater on the network. If no repeater has this ID, DMRHub makes one, and an admin assigns its owner.',
+                path: 'dmr.modem.repeater-id', label: tr('text.repeaterId'), kind: 'number', required: true,
+                help: tr("text.theIdOfThisHotspotOrRepeaterOnTheNetworkIfNoRepeaterHasThisIdDmrhubMakesOneAndAnAdminAssignsItsOwner"),
               },
               {
-                path: 'dmr.modem.duplex', label: 'Mode', kind: 'mode',
+                path: 'dmr.modem.duplex', label: tr('text.mode'), kind: 'mode',
                 also: (v, read) => (v === true ? [] : [
                   ['dmr.modem.tx-frequency', read('dmr.modem.rx-frequency')],
                   ['dmr.modem.beacons.enabled', false],
@@ -628,104 +629,104 @@ export const TABS: TabDef[] = [
             ],
           },
           {
-            title: 'Radio',
+            title: tr("text.radio"),
             rows: [
               {
                 grid: [
                   {
-                    path: 'dmr.modem.rx-frequency', label: 'Receive frequency (MHz)', kind: 'mhz', required: true,
+                    path: 'dmr.modem.rx-frequency', label: tr("text.receiveFrequencyMhz"), kind: 'mhz', required: true,
                     also: (v, read) => (read('dmr.modem.duplex') === true ? [] : [['dmr.modem.tx-frequency', v]]),
                   },
-                  { path: 'dmr.modem.tx-frequency', label: 'Transmit frequency (MHz)', kind: 'mhz', required: true, show: on('dmr.modem.duplex') },
+                  { path: 'dmr.modem.tx-frequency', label: tr("text.transmitFrequencyMhz"), kind: 'mhz', required: true, show: on('dmr.modem.duplex') },
                 ],
               },
               {
                 grid: [
                   {
-                    path: 'dmr.modem.color-code', label: 'Color code', kind: 'select', help: 'Radios must use the same color code.',
+                    path: 'dmr.modem.color-code', label: tr('text.colorCode2'), kind: 'select', help: tr("text.radiosMustUseTheSameColorCode"),
                     options: Array.from({ length: 16 }, (_, i) => ({ value: i, label: String(i) })),
                   },
-                  { path: 'dmr.modem.rf-level', label: 'Transmit power (%)', kind: 'number', step: 'any', help: 'On boards that set their power, such as MMDVM_HS hats.' },
+                  { path: 'dmr.modem.rf-level', label: tr("text.transmitPower"), kind: 'number', step: 'any', help: tr("text.onBoardsThatSetTheirPowerSuchAsMmdvmHsHats") },
                 ],
               },
               {
                 grid: [
-                  { path: 'dmr.modem.rx-offset', label: 'Receive offset (Hz)', kind: 'number', help: 'Correction for the frequency error of the board.' },
-                  { path: 'dmr.modem.tx-offset', label: 'Transmit offset (Hz)', kind: 'number', help: 'Correction for the frequency error of the board.' },
+                  { path: 'dmr.modem.rx-offset', label: tr("text.receiveOffsetHz"), kind: 'number', help: tr("text.correctionForTheFrequencyErrorOfTheBoard") },
+                  { path: 'dmr.modem.tx-offset', label: tr("text.transmitOffsetHz"), kind: 'number', help: tr("text.correctionForTheFrequencyErrorOfTheBoard") },
                 ],
               },
               {
-                details: 'Advanced radio settings',
+                details: tr("text.advancedRadioSettings"),
                 rows: [
                   {
                     grid: [
-                      { path: 'dmr.modem.rx-level', label: 'Receive level (%)', kind: 'number', step: 'any' },
-                      { path: 'dmr.modem.tx-level', label: 'Transmit level (%)', kind: 'number', step: 'any' },
-                      { path: 'dmr.modem.rx-dc-offset', label: 'Receive DC offset', kind: 'number' },
-                      { path: 'dmr.modem.tx-dc-offset', label: 'Transmit DC offset', kind: 'number' },
-                      { path: 'dmr.modem.tx-delay', label: 'Transmit delay (ms)', kind: 'number' },
-                      { path: 'dmr.modem.dmr-delay', label: 'Receive delay of a repeater (symbols)', kind: 'number', show: on('dmr.modem.duplex') },
+                      { path: 'dmr.modem.rx-level', label: tr("text.receiveLevel"), kind: 'number', step: 'any' },
+                      { path: 'dmr.modem.tx-level', label: tr("text.transmitLevel"), kind: 'number', step: 'any' },
+                      { path: 'dmr.modem.rx-dc-offset', label: tr("text.receiveDcOffset"), kind: 'number' },
+                      { path: 'dmr.modem.tx-dc-offset', label: tr("text.transmitDcOffset"), kind: 'number' },
+                      { path: 'dmr.modem.tx-delay', label: tr("text.transmitDelayMs"), kind: 'number' },
+                      { path: 'dmr.modem.dmr-delay', label: tr("text.receiveDelayOfARepeaterSymbols"), kind: 'number', show: on('dmr.modem.duplex') },
                     ],
                   },
-                  { path: 'dmr.modem.rx-invert', label: 'Invert the receive audio', kind: 'bool' },
-                  { path: 'dmr.modem.tx-invert', label: 'Invert the transmit audio (most boards need this)', kind: 'bool' },
-                  { path: 'dmr.modem.ptt-invert', label: 'Invert the PTT output', kind: 'bool' },
+                  { path: 'dmr.modem.rx-invert', label: tr("text.invertTheReceiveAudio"), kind: 'bool' },
+                  { path: 'dmr.modem.tx-invert', label: tr("text.invertTheTransmitAudioMostBoardsNeedThis"), kind: 'bool' },
+                  { path: 'dmr.modem.ptt-invert', label: tr("text.invertThePttOutput"), kind: 'bool' },
                   {
-                    path: 'dmr.modem.rssi-mapping-file', label: 'RSSI mapping file', kind: 'text', placeholder: '/etc/dmrhub/RSSI.dat',
-                    help: 'An RSSI.dat file in the MMDVMHost format, which turns the signal reading of the board into dBm. Without it the signal strength of calls is not shown.',
+                    path: 'dmr.modem.rssi-mapping-file', label: tr("text.rssiMappingFile"), kind: 'text', placeholder: '/etc/dmrhub/RSSI.dat',
+                    help: tr("text.anRssiDatFileInTheMmdvmhostFormatWhichTurnsTheSignalReadingOfTheBoardIntoDbmWithoutItTheSignalStrengthOfCallsIsNotShown"),
                     links: [
-                      { text: 'Get the RSSI.dat of MMDVMHost.', href: 'https://github.com/g4klx/MMDVM-Host/blob/master/RSSI.dat' },
-                      { text: 'How to fill it in.', href: 'https://github.com/USA-RedDragon/DMRHub/blob/main/doc/admin/modem.md#signal-strength-rssi' },
+                      { text: tr("text.getTheRssiDatOfMmdvmhost"), href: 'https://github.com/g4klx/MMDVM-Host/blob/master/RSSI.dat' },
+                      { text: tr("text.howToFillItIn"), href: 'https://github.com/USA-RedDragon/DMRHub/blob/main/doc/admin/modem.md#signal-strength-rssi' },
                     ],
                   },
-                  { path: 'dmr.modem.debug', label: 'Log the debug messages of the board', kind: 'bool' },
+                  { path: 'dmr.modem.debug', label: tr("text.logTheDebugMessagesOfTheBoard"), kind: 'bool' },
                 ],
               },
             ],
           },
           {
-            title: 'Station ID',
+            title: tr("text.stationId"),
             rows: [
               {
-                path: 'dmr.modem.cw-id.enabled', label: 'Send a morse station ID', kind: 'bool',
-                help: 'The ID goes out only while the channel is idle. The first goes out a quarter of the time after the board connects or a call ends.',
+                path: 'dmr.modem.cw-id.enabled', label: tr("text.sendAMorseStationId"), kind: 'bool',
+                help: tr("text.theIdGoesOutOnlyWhileTheChannelIsIdleTheFirstGoesOutAQuarterOfTheTimeAfterTheBoardConnectsOrACallEnds"),
               },
               {
                 grid: [
                   {
-                    path: 'dmr.modem.cw-id.callsign', label: 'Callsign', kind: 'text', uppercase: true, required: true,
-                    help: 'Letters, digits, spaces and / ? , - = .', show: on('dmr.modem.cw-id.enabled'),
+                    path: 'dmr.modem.cw-id.callsign', label: tr('text.callsign'), kind: 'text', uppercase: true, required: true,
+                    help: tr("text.lettersDigitsSpacesAnd"), show: on('dmr.modem.cw-id.enabled'),
                   },
-                  { path: 'dmr.modem.cw-id.time', label: 'Minutes between IDs', kind: 'number', help: '1 to 1440.', show: on('dmr.modem.cw-id.enabled') },
+                  { path: 'dmr.modem.cw-id.time', label: tr("text.minutesBetweenIds"), kind: 'number', help: tr("text.1To1440"), show: on('dmr.modem.cw-id.enabled') },
                 ],
               },
             ],
           },
           {
-            title: 'Beacons',
+            title: tr("text.beacons"),
             rows: [
               {
-                path: 'dmr.modem.beacons.enabled', label: 'Key up the transmitter at intervals while the channel is idle', kind: 'bool',
+                path: 'dmr.modem.beacons.enabled', label: tr("text.keyUpTheTransmitterAtIntervalsWhileTheChannelIsIdle"), kind: 'bool',
                 off: (read) => read('dmr.modem.duplex') !== true,
                 help: (read) => (read('dmr.modem.duplex') === true
-                  ? 'Beacons let radios that roam find the repeater.'
-                  : 'Beacons let radios that roam find the repeater. Only a repeater sends them; choose Repeater mode to turn them on.'),
+                  ? tr("text.beaconsLetRadiosThatRoamFindTheRepeater")
+                  : tr("text.beaconsLetRadiosThatRoamFindTheRepeaterOnlyARepeaterSendsThemChooseRepeaterModeToTurnThemOn")),
               },
               {
                 grid: [
                   {
-                    path: 'dmr.modem.beacons.interval', label: 'Seconds between beacons', kind: 'number',
+                    path: 'dmr.modem.beacons.interval', label: tr("text.secondsBetweenBeacons"), kind: 'number',
                     show: (read) => read('dmr.modem.duplex') === true && read('dmr.modem.beacons.enabled') === true,
                   },
                   {
-                    path: 'dmr.modem.beacons.duration', label: 'Seconds per beacon', kind: 'number',
+                    path: 'dmr.modem.beacons.duration', label: tr("text.secondsPerBeacon"), kind: 'number',
                     show: (read) => read('dmr.modem.duplex') === true && read('dmr.modem.beacons.enabled') === true,
                   },
                 ],
               },
             ],
           },
-          { title: 'Test the modem', rows: [], custom: 'modem-test' },
+          { title: tr("text.testTheModem"), rows: [], custom: 'modem-test' },
         ],
       },
     ],
@@ -733,120 +734,120 @@ export const TABS: TabDef[] = [
   {
     id: 'transcoding',
     group: 'DMR',
-    name: 'Transcoding',
-    intro: ['AMBE servers convert calls between Codec2 and AMBE. With no server, calls pass through in their own codec.'],
+    name: tr("text.transcoding"),
+    intro: [tr("text.ambeServersConvertCallsBetweenCodec2AndAmbeWithNoServerCallsPassThroughInTheirOwnCodec")],
     custom: 'transcoding',
     cards: [],
   },
   {
     id: 'iplists',
     group: 'DMR',
-    name: 'IP lists',
+    name: tr("text.ipLists"),
     intro: [],
     cards: [
-      ipListCard('mmdvm', 'MMDVM hotspots and repeaters', 'hotspot and repeater'),
-      ipListCard('webtransport', 'Browser radios', 'browser radio'),
-      ipListCard('ipsc', 'Motorola IPSC repeaters', 'IPSC repeater'),
-      ipListCard('openbridge', 'OpenBridge peers', 'peer'),
+      ipListCard('mmdvm', tr("text.mmdvmHotspotsAndRepeaters"), tr("text.hotspotAndRepeater")),
+      ipListCard('webtransport', tr("text.browserRadios"), tr("text.browserRadio")),
+      ipListCard('ipsc', tr("text.motorolaIpscRepeaters"), tr("text.ipscRepeater")),
+      ipListCard('openbridge', tr("text.openbridgePeersTitle"), tr("text.peerSingular")),
     ],
   },
   {
     id: 'routing',
     group: 'DMR',
-    name: 'Routing',
+    name: tr("text.routing"),
     intro: [],
     cards: [
       {
-        title: 'Dynamic talkgroups',
+        title: tr("text.dynamicTalkgroups"),
         rows: [
-          { path: 'dmr.routing.disable-dynamic-links', label: 'Dynamic links', kind: 'bool', invert: true },
+          { path: 'dmr.routing.disable-dynamic-links', label: tr("text.dynamicLinks"), kind: 'bool', invert: true },
           {
-            path: 'dmr.routing.dynamic-timeout', label: 'Timeout (minutes)', kind: 'minutes', help: '0 never.',
+            path: 'dmr.routing.dynamic-timeout', label: tr("text.timeoutMinutes"), kind: 'minutes', help: tr("text.0Never"),
             show: (read) => read('dmr.routing.disable-dynamic-links') !== true,
           },
         ],
       },
       {
-        title: 'Transmissions',
+        title: tr("text.transmissions"),
         rows: [
-          { path: 'dmr.routing.transmit', label: 'Who may transmit', kind: 'segment', options: transmit },
+          { path: 'dmr.routing.transmit', label: tr("text.whoMayTransmit"), kind: 'segment', options: transmit },
           {
-            path: 'dmr.routing.max-transmission', label: 'Longest transmission (seconds)', kind: 'seconds',
-            toggle: { label: 'Limit transmission length', value: 180e9 },
+            path: 'dmr.routing.max-transmission', label: tr("text.longestTransmissionSeconds"), kind: 'seconds',
+            toggle: { label: tr("text.limitTransmissionLength"), value: 180e9 },
           },
-          { path: 'dmr.routing.contention', label: 'Two talkers at once', kind: 'segment', options: contention },
+          { path: 'dmr.routing.contention', label: tr("text.twoTalkersAtOnce"), kind: 'segment', options: contention },
           {
-            path: 'dmr.routing.on-air-unlock', label: 'On-air unlock (hours)', kind: 'hours', step: 'any',
-            help: 'How long a right code unlocks a radio ID on its timeslot.',
+            path: 'dmr.routing.on-air-unlock', label: tr("text.onAirUnlockHours"), kind: 'hours', step: 'any',
+            help: tr("text.howLongARightCodeUnlocksARadioIdOnItsTimeslot"),
           },
         ],
       },
       {
-        title: 'Spoken refusals',
+        title: tr("text.spokenRefusals"),
         custom: 'prompts',
         rows: [
-          { path: 'dmr.routing.spoken-refusals', label: 'Tell the radio why its call was refused', kind: 'bool' },
+          { path: 'dmr.routing.spoken-refusals', label: tr("text.tellTheRadioWhyItsCallWasRefused"), kind: 'bool' },
           {
-            path: 'dmr.routing.prompt-voice', label: 'Voice', kind: 'select', options: PROMPT_VOICES,
-            help: 'Users can pick their own voice in Settings.', show: on('dmr.routing.spoken-refusals'),
+            path: 'dmr.routing.prompt-voice', label: tr('text.voice'), kind: 'select', options: PROMPT_VOICES,
+            help: tr("text.usersCanPickTheirOwnVoiceInSettings"), show: on('dmr.routing.spoken-refusals'),
           },
           {
-            path: 'dmr.routing.prompt-service-id', label: 'Service ID', kind: 'number',
-            help: 'The ID that the prompts come from, as a private call.', show: on('dmr.routing.spoken-refusals'),
+            path: 'dmr.routing.prompt-service-id', label: tr("text.serviceId"), kind: 'number',
+            help: tr("text.theIdThatThePromptsComeFromAsAPrivateCall"), show: on('dmr.routing.spoken-refusals'),
           },
         ],
       },
       {
-        title: 'Talkgroups',
+        title: tr('text.talkgroups'),
         rows: [
-          { path: 'dmr.routing.auto-create-talkgroups', label: 'Create unknown talkgroups', kind: 'bool' },
-          { path: 'dmr.routing.ephemeral-talkgroups', label: 'Ephemeral', kind: 'bool', show: on('dmr.routing.auto-create-talkgroups') },
+          { path: 'dmr.routing.auto-create-talkgroups', label: tr("text.createUnknownTalkgroups"), kind: 'bool' },
+          { path: 'dmr.routing.ephemeral-talkgroups', label: tr("text.ephemeral"), kind: 'bool', show: on('dmr.routing.auto-create-talkgroups') },
           {
-            path: 'dmr.routing.ephemeral-ttl', label: 'Lifetime (hours after the last call)', kind: 'hours', step: 'any',
+            path: 'dmr.routing.ephemeral-ttl', label: tr("text.lifetimeHoursAfterTheLastCall"), kind: 'hours', step: 'any',
             show: (read) => read('dmr.routing.auto-create-talkgroups') === true && read('dmr.routing.ephemeral-talkgroups') === true,
           },
           {
-            path: 'dmr.routing.local-talkgroups', label: 'Local talkgroups', kind: 'list', numbers: true, rows: 3, count: true,
+            path: 'dmr.routing.local-talkgroups', label: tr("text.localTalkgroups"), kind: 'list', numbers: true, rows: 3, count: true,
             placeholder: '9',
-            help: 'One for each line. A call to one of them stays in the local group of its repeater.',
+            help: tr("text.oneForEachLineACallToOneOfThemStaysInTheLocalGroupOfItsRepeater"),
             check: localTalkgroupsError,
           },
         ],
       },
       {
-        title: 'Repeaters',
-        rows: [{ path: 'dmr.repeater-quota', label: 'Repeaters for each user', kind: 'number', help: '0 no limit.' }],
+        title: tr('text.repeaters'),
+        rows: [{ path: 'dmr.repeater-quota', label: tr("text.repeatersForEachUser"), kind: 'number', help: tr("text.0NoLimit") }],
       },
     ],
   },
   {
     id: 'positions',
     group: 'Features',
-    name: 'Positions and APRS',
-    intro: ['Owners turn on position tracking for each radio. These are the limits, and the APRS-IS login that sends the positions on.'],
+    name: tr("text.positionsAndAprs"),
+    intro: [tr("text.ownersTurnOnPositionTrackingForEachRadioTheseAreTheLimitsAndTheAprsIsLoginThatSendsThePositionsOn")],
     cards: [
       {
-        title: 'Limits for owners',
+        title: tr("text.limitsForOwners"),
         rows: [
           {
-            path: 'dmr.positions.min-interval', label: 'Shortest report interval', kind: 'select',
-            help: 'The shortest interval that an owner can pick for a radio.',
-            options: [5, 10, 15, 30, 60].map((m) => ({ value: m, label: `${m} minutes` })),
+            path: 'dmr.positions.min-interval', label: tr("text.shortestReportInterval"), kind: 'select',
+            help: tr("text.theShortestIntervalThatAnOwnerCanPickForARadio"),
+            options: [5, 10, 15, 30, 60].map((m) => ({ value: m, label: tr('text.nMinutes', { p1: m }) })),
           },
           {
-            path: 'dmr.positions.max-retention', label: 'Longest retention (days)', kind: 'number',
-            help: 'The longest time that an owner can keep the positions of a radio, 1 to 365.',
+            path: 'dmr.positions.max-retention', label: tr("text.longestRetentionDays"), kind: 'number',
+            help: tr("text.theLongestTimeThatAnOwnerCanKeepThePositionsOfARadio1To365"),
           },
         ],
       },
       {
-        title: 'APRS-IS',
+        title: tr("text.aprsIs"),
         rows: [
           {
-            path: 'dmr.positions.aprs-is.callsign', label: 'APRS-IS callsign', kind: 'text',
-            help: 'The callsign with SSID that the hub logs in to APRS-IS as. Empty sends nothing to APRS-IS.',
+            path: 'dmr.positions.aprs-is.callsign', label: tr("text.aprsIsCallsign"), kind: 'text',
+            help: tr("text.theCallsignWithSsidThatTheHubLogsInToAprsIsAsEmptySendsNothingToAprsIs"),
           },
-          { path: 'dmr.positions.aprs-is.server', label: 'APRS-IS server', kind: 'text', help: 'As host:port.' },
+          { path: 'dmr.positions.aprs-is.server', label: tr("text.aprsIsServer"), kind: 'text', help: tr("text.asHostPort") },
         ],
       },
     ],
@@ -854,28 +855,28 @@ export const TABS: TabDef[] = [
   {
     id: 'messages',
     group: 'Features',
-    name: 'Messages',
-    intro: ['Text and data messages between radios.'],
+    name: tr("text.messages"),
+    intro: [tr("text.textAndDataMessagesBetweenRadios")],
     cards: [
       {
-        title: 'Messages',
+        title: tr("text.messages"),
         rows: [
           {
-            path: 'dmr.retention.messages', label: 'Keep messages (days)', kind: 'number',
-            help: 'Text and data messages, with their raw bytes. 0 keeps them forever.',
+            path: 'dmr.retention.messages', label: tr("text.keepMessagesDays"), kind: 'number',
+            help: tr("text.textAndDataMessagesWithTheirRawBytes0KeepsThemForever"),
           },
         ],
       },
       {
-        title: 'Store and forward',
+        title: tr('text.storeAndForward'),
         rows: [
           {
-            path: 'dmr.messages.hold-days', label: 'Hold messages for (days)', kind: 'number',
-            help: 'How long DMRHub keeps a text for a radio that is off the air, 1 to 365.',
+            path: 'dmr.messages.hold-days', label: tr("text.holdMessagesForDays"), kind: 'number',
+            help: tr("text.howLongDmrhubKeepsATextForARadioThatIsOffTheAir1To365"),
           },
           {
-            path: 'dmr.messages.hold-max', label: 'Most messages held for one user', kind: 'number',
-            help: 'DMRHub holds no more texts for a user who has this many waiting, 1 to 1000.',
+            path: 'dmr.messages.hold-max', label: tr("text.mostMessagesHeldForOneUser"), kind: 'number',
+            help: tr("text.dmrhubHoldsNoMoreTextsForAUserWhoHasThisManyWaiting1To1000"),
           },
         ],
       },
@@ -884,33 +885,33 @@ export const TABS: TabDef[] = [
   {
     id: 'plugins',
     group: 'Features',
-    name: 'Plugins',
+    name: tr('text.plugins'),
     intro: [
-      'Plugins answer the calls to the IDs that an admin gives them. Add and assign them on the ',
-      { text: 'Plugins', to: '/admin/plugins' },
-      ' page.',
+      tr("text.pluginsAnswerTheCallsToTheIdsThatAnAdminGivesThemAddAndAssignThemOnThe"),
+      { text: tr('text.plugins'), to: '/admin/plugins' },
+      tr("text.page"),
     ],
     cards: [
       {
-        title: 'Where plugins run',
+        title: tr("text.wherePluginsRun"),
         rows: [
           {
-            path: 'dmr.plugins.in-process', label: 'Run plugins inside DMRHub', kind: 'bool',
-            help: 'The parrot, the location server and the uploaded plugins. Turn it off only when every plugin runs as its own program.',
+            path: 'dmr.plugins.in-process', label: tr("text.runPluginsInsideDmrhub"), kind: 'bool',
+            help: tr("text.theParrotTheLocationServerAndTheUploadedPluginsTurnItOffOnlyWhenEveryPluginRunsAsItsOwnProgram"),
           },
         ],
       },
       {
-        title: 'Plugin listener',
+        title: tr("text.pluginListener"),
         rows: [
-          { path: 'dmr.plugins.enabled', label: 'Accept plugins that run as their own programs', kind: 'bool' },
-          { path: 'dmr.plugins.bind', label: 'Bind address', kind: 'text' },
-          { path: 'dmr.plugins.port', label: 'Port', kind: 'number', help: 'The TCP port that plugins connect to.' },
+          { path: 'dmr.plugins.enabled', label: tr("text.acceptPluginsThatRunAsTheirOwnPrograms"), kind: 'bool' },
+          { path: 'dmr.plugins.bind', label: tr("text.bindAddress"), kind: 'text' },
+          { path: 'dmr.plugins.port', label: tr('text.port'), kind: 'number', help: tr("text.theTcpPortThatPluginsConnectTo") },
           {
-            path: 'dmr.plugins.cert-file', label: 'Certificate file', kind: 'text',
-            help: 'Empty uses a certificate that DMRHub makes; plugins check it by its fingerprint.',
+            path: 'dmr.plugins.cert-file', label: tr("text.certificateFile"), kind: 'text',
+            help: tr("text.emptyUsesACertificateThatDmrhubMakesPluginsCheckItByItsFingerprint"),
           },
-          { path: 'dmr.plugins.key-file', label: 'Key file', kind: 'text' },
+          { path: 'dmr.plugins.key-file', label: tr("text.keyFile"), kind: 'text' },
         ],
       },
     ],
@@ -918,29 +919,29 @@ export const TABS: TabDef[] = [
   {
     id: 'pcroute',
     group: 'Features',
-    name: 'Private call routing',
+    name: tr("text.privateCallRouting"),
     optional: true,
-    intro: ['Where DMRHub sends a call or message to one radio. It goes to the repeater or hotspot where DMRHub last heard that radio.'],
+    intro: [tr("text.whereDmrhubSendsACallOrMessageToOneRadioItGoesToTheRepeaterOrHotspotWhereDmrhubLastHeardThatRadio")],
     cards: [
       {
-        title: 'Voice calls',
+        title: tr("text.voiceCalls"),
         rows: [
-          { path: 'dmr.private-calls.voice.reach', label: 'Who a private call can reach', kind: 'choice', options: reach },
-          { path: 'dmr.private-calls.voice.unknown', label: 'When DMRHub does not know where the radio is', kind: 'choice', options: unknown },
+          { path: 'dmr.private-calls.voice.reach', label: tr("text.whoAPrivateCallCanReach"), kind: 'choice', options: reach },
+          { path: 'dmr.private-calls.voice.unknown', label: tr("text.whenDmrhubDoesNotKnowWhereTheRadioIs"), kind: 'choice', options: unknown },
           {
-            path: 'dmr.private-calls.voice.max-age', label: 'Last heard age limit (minutes)', kind: 'minutes',
-            help: 'Calls go to where DMRHub last heard the radio. With a limit, a radio not heard for longer counts as unknown. 0 is no limit.',
+            path: 'dmr.private-calls.voice.max-age', label: tr("text.lastHeardAgeLimitMinutes"), kind: 'minutes',
+            help: tr("text.callsGoToWhereDmrhubLastHeardTheRadioWithALimitARadioNotHeardForLongerCountsAsUnknown0IsNoLimit"),
           },
         ],
       },
       {
-        title: 'Text messages and data',
+        title: tr("text.textMessagesAndData"),
         rows: [
-          { path: 'dmr.private-calls.data.reach', label: 'Who a text message can reach', kind: 'choice', options: [sameAsVoice, ...reach] },
-          { path: 'dmr.private-calls.data.unknown', label: 'When DMRHub does not know where the radio is', kind: 'choice', options: [sameAsVoice, ...unknown] },
+          { path: 'dmr.private-calls.data.reach', label: tr("text.whoATextMessageCanReach"), kind: 'choice', options: [sameAsVoice, ...reach] },
+          { path: 'dmr.private-calls.data.unknown', label: tr("text.whenDmrhubDoesNotKnowWhereTheRadioIs"), kind: 'choice', options: [sameAsVoice, ...unknown] },
           {
-            path: 'dmr.private-calls.data.max-age', label: 'Last heard age limit (minutes)', kind: 'minutes',
-            help: '0 uses the limit of voice calls. A negative number is no limit.',
+            path: 'dmr.private-calls.data.max-age', label: tr("text.lastHeardAgeLimitMinutes"), kind: 'minutes',
+            help: tr("text.0UsesTheLimitOfVoiceCallsANegativeNumberIsNoLimit"),
           },
         ],
       },
@@ -1159,34 +1160,34 @@ export const sourceChips = (s: Setting | undefined): Chip[] => {
   const out: Chip[] = [];
   switch (s.source) {
     case 'env':
-      out.push({ kind: 'lock', text: 'Environment', code: s.origin });
+      out.push({ kind: 'lock', text: tr("text.environment"), code: s.origin });
       break;
     case 'flag':
-      out.push({ kind: 'lock', text: 'Command line', code: s.origin });
+      out.push({ kind: 'lock', text: tr("text.commandLine"), code: s.origin });
       break;
     case 'file':
-      out.push({ kind: 'lock', text: 'Config file' });
+      out.push({ kind: 'lock', text: tr("text.configFile") });
       break;
     case 'setup':
-      out.push({ kind: 'setup', text: 'Saved in Setup' });
+      out.push({ kind: 'setup', text: tr('text.savedInSetup') });
       break;
     case 'generated':
-      out.push({ kind: 'generated', text: 'Made by DMRHub' });
+      out.push({ kind: 'generated', text: tr("text.madeByDmrhub") });
       break;
     case 'wizard':
-      out.push({ kind: 'wizard', text: 'Set by the setup wizard' });
+      out.push({ kind: 'wizard', text: tr("text.setByTheSetupWizard") });
       break;
     default:
-      out.push({ kind: 'default', text: 'Default' });
+      out.push({ kind: 'default', text: tr('text.default') });
   }
   if (s.start_only && !s.editable && !s.locked && s.source !== 'generated' && s.source !== 'wizard') {
-    out.push({ kind: 'boot', text: 'Read at start' });
+    out.push({ kind: 'boot', text: tr('text.readAtStart') });
   }
   if (s.disagree) {
-    out.push({ kind: 'differ', text: 'Replicas differ' });
+    out.push({ kind: 'differ', text: tr("text.replicasDiffer") });
   }
   if (s.not_in_effect) {
-    out.push({ kind: 'not-in-effect', text: 'Not in effect' });
+    out.push({ kind: 'not-in-effect', text: tr('text.notInEffect') });
   }
   return out;
 };
@@ -1211,20 +1212,20 @@ export const shownValue = (f: FieldDef, v: unknown): string => {
   const n = normalize(f, v);
   switch (f.kind) {
     case 'seconds':
-      return `${(n as number) / 1e9} seconds`;
+      return tr('text.nSeconds', { p1: (n as number) / 1e9 });
     case 'minutes':
-      return `${(n as number) / 6e10} minutes`;
+      return tr('text.nMinutes', { p1: (n as number) / 6e10 });
     case 'hours':
-      return `${(n as number) / 3.6e12} hours`;
+      return tr('text.nHours', { p1: (n as number) / 3.6e12 });
     case 'mhz':
       return `${((n as number) / 1e6).toFixed(4)} MHz`;
     case 'duration': {
       const unit = durationUnit(n as number);
       const count = (n as number) / unit;
-      return `${count} ${unit === DAY ? 'days' : 'hours'}`;
+      return tr(unit === DAY ? 'text.nDays' : 'text.nHours', { p1: count });
     }
     case 'mode':
-      return n ? 'Repeater (duplex)' : 'Hotspot (simplex)';
+      return n ? tr('text.repeaterDuplex') : tr('text.hotspotSimplex');
     case 'select':
     case 'choice':
       return f.options?.find((o) => o.value === n)?.label ?? formatValue(n);

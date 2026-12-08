@@ -84,7 +84,7 @@
             @change="set(String(o.value))"
           />
           <span>
-            <b class="block">{{ o.label }}<span v-if="isDefault(o.value)" class="ml-1.5 text-[11px] font-bold text-primary">DEFAULT</span></b>
+            <b class="block">{{ o.label }}<span v-if="isDefault(o.value)" class="ml-1.5 text-[11px] font-bold text-primary">{{ t('text.defaultBadge') }}</span></b>
             <span v-if="o.description" class="text-sm text-muted-foreground">{{ o.description }}</span>
           </span>
         </label>

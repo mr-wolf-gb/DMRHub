@@ -28,7 +28,7 @@
     >
       <template v-for="g in groups" :key="g.name">
         <h4 class="mx-2.5 mt-2.5 mb-1 hidden text-[11px] font-bold tracking-[0.06em] text-muted-foreground uppercase first:mt-0.5 md:block">
-          {{ g.name }}
+          {{ g.label }}
         </h4>
         <RouterLink
           v-for="tabItem in g.tabs"
@@ -140,13 +140,20 @@ const emit = defineEmits<{ (e: 'set', path: string, value: unknown): void }>();
 
 const groupNames: TabGroup[] = ['Server', 'Users', 'DMR', 'Features'];
 
+const groupLabel = (name: TabGroup): string => {
+  if (name === 'Server') return t('text.setupGroupServer');
+  if (name === 'Users') return t('text.users');
+  if (name === 'DMR') return t('text.dmr');
+  return t('text.setupGroupFeatures');
+};
+
 const groups = computed(() =>
-  groupNames.map((name) => ({ name, tabs: props.tabs.filter((t) => t.group === name) })).filter((g) => g.tabs.length > 0));
+  groupNames.map((name) => ({ name, label: groupLabel(name), tabs: props.tabs.filter((t) => t.group === name) })).filter((g) => g.tabs.length > 0));
 
 const startOnly = (t: TabDef): boolean => tabStartOnly(t, props.state) && tabReadOnly(t, props.state);
 
 const startNote = computed(() => (props.wizard
-  ? 'DMRHub reads these at start, and the setup wizard changes them only while DMRHub cannot reach its database. Change them in the config file or the environment, then restart DMRHub.'
+  ? t('text.setupReadAtStartWizard')
   : tr('text.dmrhubReadsTheseAtStartChangeThemIn')));
 
 const forward = (path: string, value: unknown) => emit('set', path, value);

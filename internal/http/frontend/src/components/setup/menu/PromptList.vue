@@ -37,7 +37,7 @@
                 type="button"
                 variant="outline"
                 size="sm"
-                :aria-label="`Play ${r.text}`"
+                :aria-label="t('text.playP1', { p1: r.text })"
                 data-test="prompt-play"
                 @click="play(r.clip)"
               >

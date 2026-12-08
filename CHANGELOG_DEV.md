@@ -7,6 +7,65 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-08 13:36 UTC — A6 — I18N-003 (setup menus)
+
+**Summary**
+
+Localized the setup menu and its helpers: the 287 strings in
+`src/lib/setupMenu.ts` now use `tr(...)` keys, including dynamic validation and
+help sentences, hang-time help, IP-list warnings, seconds/minutes/hours/days
+formatting, and duplex/simplex mode labels. Also keyed the setup wizard and
+admin setup page toasts/errors, setting notes and source chips, modem port/test
+widgets, prompt-list and transcoding aria labels, and the setting labels,
+source text and value formatting in `setupState.ts` / `modem.ts`.
+
+- Added keys to both catalogs; `en` and `fr` now hold 1272 `text` keys each in
+  step. English values preserve the previous copy, so English-asserting tests
+  still pass.
+- Resolved three key collisions with explicit names: `offMode`,
+  `openbridgePeersTitle`, `peerSingular`.
+- Added the missing `tgListFile` key referenced by the enroll client steps.
+
+**Files**
+
+- `src/lib/setupMenu.ts`, `src/lib/setupState.ts`, `src/lib/modem.ts`
+- `src/components/setup/SettingNote.vue`
+- `src/components/setup/menu/{ModemPortSelect,ModemTest,PromptList,SetupField,SetupMenu,SourceChips,TranscodingTab}.vue`
+- `src/views/SetupWizard.vue`, `src/views/admin/SetupPage.vue`
+- `src/lib/i18n/locales/{en,fr}.json`
+- `PROJECT_STATUS.md`, `IMPLEMENTATION_PLAN.md`
+
+**Tests executed**
+
+- `npx vitest run --no-file-parallelism` — 748/748 pass across 88 files
+- `npm run build:tsc` — clean
+- `npm run lint` — clean
+- `npm run build` — pass
+- `git diff --check` — clean
+- Catalog parity check — 1272 keys per locale, no missing referenced keys
+
+**Known limitations**
+
+- No browser spot review of the French setup pages yet; I18N-003 is `TESTED`,
+  not `VERIFIED`.
+- Backend-facing validation messages remain English (I18N-006).
+- Parallel Vitest jsdom workers and repeated `vue-tsc`/build runs intermittently
+  crash with SIGSEGV on this host; the full suite was run sequentially and the
+  production build re-run to get reliable results.
+- Module-level strings built at import (for example `TABS` labels) do not
+  change on a live language switch; they are correct after a reload.
+
+**Remaining work**
+
+- Browser spot review of the French setup menus and wizard.
+- Translate backend validation messages under I18N-006.
+
+**Commit hash**
+
+`not committed (working tree)`.
+
+---
+
 ## 2026-12-07 23:05 UTC — A6 — I18N-003 (repeater pages)
 
 **Summary**

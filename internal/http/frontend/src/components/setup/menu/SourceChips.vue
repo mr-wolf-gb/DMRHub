@@ -25,7 +25,7 @@
     :key="c.kind"
     class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2 text-xs font-semibold leading-5"
     :class="tone(c.kind)"
-    :title="c.kind === 'lock' ? 'Set by the deployment' : undefined"
+    :title="c.kind === 'lock' ? tr('text.setByTheDeployment') : undefined"
     :data-test="`source-chip-${c.kind}`"
   >
     <Lock v-if="c.kind === 'lock'" class="size-3" aria-hidden="true" />
@@ -36,6 +36,7 @@
 </template>
 
 <script setup lang="ts">
+import { translate as tr } from '@/lib/i18n';
 import { computed } from 'vue';
 import { Lock } from 'lucide-vue-next';
 import { sourceChips, type ChipKind } from '@/lib/setupMenu';
