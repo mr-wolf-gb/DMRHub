@@ -80,6 +80,7 @@
 
 <script lang="ts">
 import API from '@/services/API';
+import { errorText } from '@/services/settings';
 import { useI18n } from 'vue-i18n';
 import { safeNext } from '@/lib/next';
 import { Button as ShadButton } from '@/components/ui/button';
@@ -168,7 +169,7 @@ export default {
             this.$toast.add({
               summary: this.t('auth.login.errorTitle'),
               severity: 'error',
-              detail: err.response.data.error,
+              detail: errorText(err, this.t('auth.login.errorGeneric')),
               life: 3000,
             });
           } else {

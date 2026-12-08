@@ -21,12 +21,14 @@ package auth_test
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"testing/synctest"
 	"time"
 
+	"github.com/USA-RedDragon/DMRHub/internal/config"
 	"github.com/USA-RedDragon/DMRHub/internal/http/api/apimodels"
 	"github.com/USA-RedDragon/DMRHub/internal/http/api/controllers/v1/auth"
 	"github.com/USA-RedDragon/DMRHub/internal/testutils"
@@ -70,6 +72,37 @@ func TestLogout(t *testing.T) {
 	assert.Equal(t, 200, w.Code)
 	assert.Empty(t, resp.Error)
 	assert.Equal(t, "Logged out", resp.Message)
+}
+
+// TestLoginErrorsCarryCodes pins the codes the frontend localizes on the
+// login screen; the English message stays as a diagnostic fallback.
+func TestLoginErrorsCarryCodes(t *testing.T) {
+	t.Parallel()
+
+	router, tdb, err := testutils.CreateTestDBRouterWithConfig(func(c *config.Config) {
+		c.LoginBackoff = false
+	})
+	require.NoError(t, err)
+	defer tdb.CloseDB()
+
+	cases := []struct {
+		body   any
+		status int
+		code   string
+		text   string
+	}{
+		{map[string]string{}, http.StatusBadRequest, apimodels.CodeInvalidJSON, "JSON data is invalid"},
+		{map[string]string{"password": "x"}, http.StatusBadRequest, apimodels.CodeLoginIdentifierRequired, "Username or Callsign must be provided"},
+		{apimodels.AuthLogin{Username: "nobody", Password: "password"}, http.StatusUnauthorized, apimodels.CodeLoginFailed, "Authentication failed"},
+	}
+	for _, tc := range cases {
+		w := testutils.Do(t, router, testutils.CookieJar{}, http.MethodPost, "/api/v1/auth/login", tc.body)
+		require.Equal(t, tc.status, w.Code, "%v", tc.body)
+		var body apimodels.Error
+		require.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))
+		assert.Equal(t, tc.code, body.Code, "%v", tc.body)
+		assert.Equal(t, tc.text, body.Error, "%v", tc.body)
+	}
 }
 
 // TestLoginTimingOracle checks that a login for an account that does not

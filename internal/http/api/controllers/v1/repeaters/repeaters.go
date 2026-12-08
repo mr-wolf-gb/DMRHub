@@ -414,7 +414,7 @@ func POSTRepeater(c *gin.Context) {
 	err = c.ShouldBindJSON(&json)
 	if err != nil {
 		slog.Error(msgInvalidJSON, "function", "POSTRepeater", "error", err)
-		c.JSON(http.StatusBadRequest, gin.H{errorKey: msgInvalidJSON})
+		c.JSON(http.StatusBadRequest, apimodels.NewError(apimodels.CodeInvalidJSON, msgInvalidJSON, nil))
 		return
 	} else {
 		// Default type to MMDVM if not specified
@@ -422,18 +422,18 @@ func POSTRepeater(c *gin.Context) {
 			json.Type = models.RepeaterTypeMMDVM
 		}
 		if json.Type != models.RepeaterTypeMMDVM && json.Type != models.RepeaterTypeIPSC {
-			c.JSON(http.StatusBadRequest, gin.H{errorKey: "Invalid repeater type"})
+			c.JSON(http.StatusBadRequest, apimodels.NewError(apimodels.CodeRepeaterInvalidType, "Invalid repeater type", nil))
 			return
 		}
 		if json.Type == models.RepeaterTypeIPSC && !config.DMR.IPSC.Enabled {
-			c.JSON(http.StatusBadRequest, gin.H{errorKey: "IPSC is not enabled on this server"})
+			c.JSON(http.StatusBadRequest, apimodels.NewError(apimodels.CodeRepeaterIPSCDisabled, "IPSC is not enabled on this server", nil))
 			return
 		}
 
 		owner := user
 		if json.Owner != 0 && json.Owner != user.ID {
 			if !requesterIsAdmin(c, db) {
-				c.JSON(http.StatusForbidden, gin.H{errorKey: "Only an admin can enroll a repeater for another user"})
+				c.JSON(http.StatusForbidden, apimodels.NewError(apimodels.CodeRepeaterEnrollOtherUser, "Only an admin can enroll a repeater for another user", nil))
 				return
 			}
 			owner, ok = findAssignableOwner(c, db, json.Owner)
@@ -447,7 +447,9 @@ func POSTRepeater(c *gin.Context) {
 			c.JSON(http.StatusInternalServerError, gin.H{errorKey: msgTryAgainLater})
 			return
 		} else if over {
-			c.JSON(http.StatusForbidden, gin.H{errorKey: fmt.Sprintf("You have %d repeaters and hotspots, the most that a user can add", config.DMR.RepeaterQuota)})
+			c.JSON(http.StatusForbidden, apimodels.NewError(apimodels.CodeRepeaterEnrollQuota,
+				fmt.Sprintf("You have %d repeaters and hotspots, the most that a user can add", config.DMR.RepeaterQuota),
+				map[string]string{"quota": strconv.Itoa(config.DMR.RepeaterQuota)}))
 			return
 		}
 
@@ -467,14 +469,14 @@ func POSTRepeater(c *gin.Context) {
 
 		kind, ok := enrollmentKind(json.Kind, json.RadioID, owner.ID)
 		if !ok {
-			c.JSON(http.StatusBadRequest, gin.H{errorKey: "Radio ID is invalid for a repeater or hotspot"})
+			c.JSON(http.StatusBadRequest, apimodels.NewError(apimodels.CodeRepeaterEnrollInvalidID, "Radio ID is invalid for a repeater or hotspot", nil))
 			return
 		}
 		repeater.Callsign = owner.Callsign
 		switch kind {
 		case apimodels.RepeaterKindHotspot:
 			if config.DMR.Checks().HotspotIDs && !dmrid.HasOwnerPrefix(json.RadioID, owner.ID) {
-				c.JSON(http.StatusBadRequest, gin.H{errorKey: "Hotspot ID must start with user ID"})
+				c.JSON(http.StatusBadRequest, apimodels.NewError(apimodels.CodeRepeaterEnrollHotspotID, "Hotspot ID must start with user ID", nil))
 				return
 			}
 		case apimodels.RepeaterKindRepeater:
@@ -483,7 +485,7 @@ func POSTRepeater(c *gin.Context) {
 			// directory entry to check or to fill the details from.
 			if config.DMR.Checks().RepeaterIDs && repeaterdb.IsValidRepeaterID(json.RadioID) {
 				if !repeaterdb.ValidRepeaterCallsign(json.RadioID, owner.Callsign) {
-					c.JSON(http.StatusBadRequest, gin.H{errorKey: "Repeater ID does not match assigned callsign"})
+					c.JSON(http.StatusBadRequest, apimodels.NewError(apimodels.CodeRepeaterEnrollCallsign, "Repeater ID does not match assigned callsign", nil))
 					return
 				}
 
@@ -496,7 +498,7 @@ func POSTRepeater(c *gin.Context) {
 				repeater.Callsign = r.Callsign
 				if r.ColorCode > 255 {
 					slog.Error("Color code out of range for uint8", "colorCode", r.ColorCode)
-					c.JSON(http.StatusBadRequest, gin.H{errorKey: "Color code out of range"})
+					c.JSON(http.StatusBadRequest, apimodels.NewError(apimodels.CodeRepeaterEnrollColorCode, "Color code out of range", nil))
 					return
 				}
 				repeater.ColorCode = uint8(r.ColorCode)
@@ -599,7 +601,7 @@ func newSecret(kind string) (string, error) {
 // signed-in owner or admin may rotate it, not an app with a token.
 func POSTRepeaterRotatePassword(c *gin.Context) {
 	if utils.ViaToken(c) {
-		c.JSON(http.StatusForbidden, gin.H{errorKey: "Sign in to rotate the password of a repeater"})
+		c.JSON(http.StatusForbidden, apimodels.NewError(apimodels.CodeRepeaterRotateSignIn, "Sign in to rotate the password of a repeater", nil))
 		return
 	}
 	db, ok := utils.GetDB(c)
@@ -608,13 +610,13 @@ func POSTRepeaterRotatePassword(c *gin.Context) {
 	}
 	repeaterID, err := validateRepeaterID(c.Param("id"))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{errorKey: err.Error()})
+		c.JSON(http.StatusBadRequest, apimodels.NewError(apimodels.CodeRepeaterInvalidID, err.Error(), nil))
 		return
 	}
 	var repeater models.Repeater
 	if err := db.Select("id", "type").First(&repeater, repeaterID).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			c.JSON(http.StatusNotFound, gin.H{errorKey: msgNoRepeater})
+			c.JSON(http.StatusNotFound, apimodels.NewError(apimodels.CodeRepeaterNotFound, msgNoRepeater, nil))
 			return
 		}
 		slog.Error(msgErrGettingRepeater, "function", "POSTRepeaterRotatePassword", "error", err)
@@ -623,7 +625,7 @@ func POSTRepeaterRotatePassword(c *gin.Context) {
 	}
 	secret, err := newSecret(repeater.Type)
 	if errors.Is(err, errNoSecret) {
-		c.JSON(http.StatusBadRequest, gin.H{errorKey: "This repeater has no password"})
+		c.JSON(http.StatusBadRequest, apimodels.NewError(apimodels.CodeRepeaterRotateNoPassword, "This repeater has no password", nil))
 		return
 	}
 	if err != nil {
@@ -633,7 +635,7 @@ func POSTRepeaterRotatePassword(c *gin.Context) {
 	}
 	switch err := models.SetRepeaterPassword(db, repeaterID, secret); {
 	case errors.Is(err, gorm.ErrRecordNotFound):
-		c.JSON(http.StatusNotFound, gin.H{errorKey: msgNoRepeater})
+		c.JSON(http.StatusNotFound, apimodels.NewError(apimodels.CodeRepeaterNotFound, msgNoRepeater, nil))
 		return
 	case err != nil:
 		slog.Error(msgErrSavingRepeater, "function", "POSTRepeaterRotatePassword", "error", err)

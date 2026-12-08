@@ -17,6 +17,7 @@
 //
 // The source code is available at <https://github.com/USA-RedDragon/DMRHub>
 
+import { apiErrorMessage } from '@/lib/i18n/apiErrors';
 import API from '@/services/API';
 
 export type UserSettings = {
@@ -82,10 +83,20 @@ export async function removeRadioID(id: number): Promise<void> {
   await API.delete(`/users/me/radio-ids/${id}`);
 }
 
+/**
+ * errorText turns a failed request into a message for the user. A backend
+ * error code is localized first; a response without a known code keeps its
+ * own message, and anything else uses the caller's fallback.
+ */
 export function errorText(err: unknown, fallback: string): string {
-  const data = (err as { response?: { data?: { error?: unknown } } })?.response?.data;
-  if (data && typeof data.error === 'string' && data.error !== '') {
-    return data.error;
+  const data = (err as { response?: { data?: unknown } })?.response?.data;
+  const localized = apiErrorMessage(data);
+  if (localized) {
+    return localized;
+  }
+  const message = (data as { error?: unknown } | undefined)?.error;
+  if (typeof message === 'string' && message !== '') {
+    return message;
   }
   return fallback;
 }

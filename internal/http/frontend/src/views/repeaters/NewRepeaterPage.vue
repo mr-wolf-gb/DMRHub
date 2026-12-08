@@ -258,7 +258,7 @@ export default {
             this.$toast.add({
               summary: tr('text.error'),
               severity: 'error',
-              detail: err.response.data.error,
+              detail: errorText(err, tr('text.errorCreatingRepeater')),
               life: 3000,
             });
           } else {

@@ -16,9 +16,9 @@
 | `BLOCKED` | 0 |
 | `NOT_STARTED` | 34 |
 | Last successful full build | None. Frontend production build (`npm run build`) succeeds; full `make build` not run because TinyGo is absent and the built-in plugin embed cannot be generated. |
-| Last successful test run | 2026-12-08: frontend Vitest 748/748 (88 files, run sequentially to avoid intermittent jsdom worker SIGSEGV), lint, typecheck and production build. Backend: 2026-12-07 `go test` on dmrid, monitoring, userdb, repeaters, IPSC server (incl. new 7/8-digit auth tests), db models (auth-key restart/migration), and users (skipping the pre-existing `TestRegistrationModes` failure). |
+| Last successful test run | 2026-12-08: frontend Vitest 754/754 (89 files, run sequentially to avoid intermittent jsdom worker SIGSEGV), lint, typecheck and production build. Backend 2026-12-08: `go test` on apimodels and the repeaters controller (auth-key and enrollment code tests), users (skipping the pre-existing `TestRegistrationModes` and `TestRadioIDChecksTurnOnAndOffOneByOne` failures) and auth (`-parallel 1`, skipping the pre-existing `TestLoginBackoffRefusesAnAccountAfterTenFailures` and `TestExpiredLinkDoesNotVerify` failures), plus `go vet` on the four packages. |
 | Upstream baseline commit | `5e4578724dc797eec1f3a6cea9c991e46173b9fd` |
-| Current phase | Phase 3: Parts A/B tested; Tunisia default and monitoring model added; the shell, auth, settings, dashboards/admin, tables, enroll prose, repeater pages and setup menus are translated to French. Remaining localization work is backend-facing validation messages (I18N-006). |
+| Current phase | Phase 3: Parts A/B tested; Tunisia default and monitoring model added; the shell, auth, settings, dashboards/admin, tables, enroll prose, repeater pages and setup menus are translated to French. I18N-006 has started: API error responses carry stable codes that the frontend localizes, covering login, repeater auth-key/rotation/enrollment and radio IDs; the other controllers still return English-only messages. |
 
 ## Project information
 
@@ -33,7 +33,7 @@
 | Current fork branch | `main` |
 | Current development version | 0.2.0-onpc.0 (Radio IDs, manual auth key, map default, monitoring model) |
 | Go / Node at baseline | Go 1.27.4 / Node 26.14.0 |
-| Last updated | 2026-12-07 21:56 UTC |
+| Last updated | 2026-12-08 14:24 UTC |
 
 ## Feature tracking
 
@@ -54,7 +54,7 @@ Statuses: `NOT_STARTED`, `IN_PROGRESS`, `PARTIALLY_IMPLEMENTED`, `IMPLEMENTED`, 
 | 10 | Dashboard redesign | `NOT_STARTED` | A5 | — | — | New operational dashboard from real data only | — | Depends on MON contracts for live metrics | 2026-12-07 |
 | 11 | Repeater management redesign | `PARTIALLY_IMPLEMENTED` | A5/A2 | `RepeaterDetailsPage.vue`, `NewRepeaterPage.vue` | Auth-key management card and device-kind selector added | Full list/details/form redesign, responsive work | Vitest (20 page tests, 6 enroll tests) | Depends on UI-002 | 2026-12-07 |
 | 12 | User and radio management redesign | `PARTIALLY_IMPLEMENTED` | A5 | `SettingsPage.vue` | Add-radio form accepts 8-digit IDs with 24-bit validation | Full user/radio redesign, filters, responsive tables | Vitest | Depends on UI-002 | 2026-12-07 |
-| 13 | French localization | `TESTED` | A6 | `src/lib/i18n/*`, shared shell, auth flow, `SettingsPage`, admin/dashboards, tables, cards, enroll helpers, repeater pages, setup menu/state/modem helpers, setup wizard/admin pages | Framework, catalogs, French for the shell, auth pages, settings, and locale-aware date/number helpers; page headings, tables, cards, admin views, enroll prose/step tables, repeater pages and setup menus now use keys | Browser spot review of the French setup pages; backend validation messages (I18N-006) | Catalog completeness (1389 keys per locale) + formatting tests; Vitest 748/748; lint, typecheck and build pass | No browser spot review | 2026-12-08 |
+| 13 | French localization | `TESTED` | A6 | `src/lib/i18n/*`, shared shell, auth flow, `SettingsPage`, admin/dashboards, tables, cards, enroll helpers, repeater pages, setup menu/state/modem helpers, setup wizard/admin pages, `apimodels/errors.go`, `auth/login`, repeater auth-key/rotate/enroll, radio-ID endpoints | Framework, catalogs, French for the shell, auth pages, settings, and locale-aware date/number helpers; page headings, tables, cards, admin views, enroll prose/step tables, repeater pages and setup menus now use keys; `apiErrors.*` catalogs render stable backend error codes (login, auth key, rotation, enrollment, radio IDs) | Browser spot review of the French setup pages; I18N-006 codes for the remaining controllers (users, auth registration, peers, nets, talkgroups, plugins, settings, TOTP, positions) | Catalog completeness (1547 keys per locale) + formatting + API-error mapping and Go code tests; Vitest 754/754; lint, typecheck and build pass | No browser spot review | 2026-12-08 |
 | 14 | Language preference persistence | `TESTED` | A6 | `src/lib/i18n/*`, `LanguageSelect.vue`, `main.ts` | Selector in desktop/mobile header; saved under `locale`; reload/browser fallback; `<html lang>` updated | E2E reload check | Vitest persistence + selector tests | No upstream languages existed to retain | 2026-12-07 |
 | 15 | Light and dark themes | `IMPLEMENTED` | A5 | none (upstream code) | Theme toggle, `dark` class, persisted `color-mode`, light/dark map styles | UI audit across all pages; contrast/responsive verification | None recorded | None | 2026-12-07 |
 | 16 | Tunisia default map viewport | `TESTED` | A7 | `lib/map/defaults.ts`, `BaseMap.vue` | Default `[9.5375, 33.8869]` / zoom 6 in MapLibre order | Visual check in a browser | Vitest defaults test; frontend build | Not visually inspected | 2026-12-07 |
@@ -104,3 +104,5 @@ No implementation task is active. Claim files here before starting.
 | 2026-12-07 | Pre-existing test failure | `TestRegistrationModes` (expired invite) fails identically on the untouched baseline; recorded, not fixed in this change |
 | 2026-12-07 | Full binary build | Blocked by missing TinyGo, which generates `builtin.wasm.zst`; frontend build and package tests pass |
 | 2026-12-08 | Localization scope | `vue-i18n` framework; shell, auth, settings, dashboards/admin, tables, enroll, repeaters and setup menus translated. Backend-facing validation messages remain I18N-006 |
+| 2026-12-08 | Backend error contract | API errors may carry `code` (stable, namespaced) and `params` (string map) beside `error`; the frontend resolves `apiErrors.<code>` in the active locale and falls back to `error` only when the code is unknown. Codes never change when English copy is reworded |
+| 2026-12-08 | Login error body | A malformed login body used to write a 400 error and then a second 401 body; the handler now returns after the 400 |

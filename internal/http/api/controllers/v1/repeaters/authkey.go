@@ -65,7 +65,7 @@ func normalizeAuthKey(raw string) (string, error) {
 // rotation does.
 func PUTRepeaterAuthKey(c *gin.Context) {
 	if utils.ViaToken(c) {
-		c.JSON(http.StatusForbidden, gin.H{errorKey: "Sign in to change the auth key of a repeater"})
+		c.JSON(http.StatusForbidden, apimodels.NewError(apimodels.CodeRepeaterAuthKeySignIn, "Sign in to change the auth key of a repeater", nil))
 		return
 	}
 	db, ok := utils.GetDB(c)
@@ -74,14 +74,14 @@ func PUTRepeaterAuthKey(c *gin.Context) {
 	}
 	repeaterID, err := validateRepeaterID(c.Param("id"))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{errorKey: err.Error()})
+		c.JSON(http.StatusBadRequest, apimodels.NewError(apimodels.CodeRepeaterInvalidID, err.Error(), nil))
 		return
 	}
 
 	var repeater models.Repeater
 	if err := db.Select("id", "type").First(&repeater, repeaterID).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			c.JSON(http.StatusNotFound, gin.H{errorKey: msgNoRepeater})
+			c.JSON(http.StatusNotFound, apimodels.NewError(apimodels.CodeRepeaterNotFound, msgNoRepeater, nil))
 			return
 		}
 		slog.Error(msgErrGettingRepeater, "function", "PUTRepeaterAuthKey", "error", err)
@@ -89,13 +89,13 @@ func PUTRepeaterAuthKey(c *gin.Context) {
 		return
 	}
 	if repeater.Type != models.RepeaterTypeIPSC {
-		c.JSON(http.StatusBadRequest, gin.H{errorKey: "Only an IPSC repeater has an auth key"})
+		c.JSON(http.StatusBadRequest, apimodels.NewError(apimodels.CodeRepeaterAuthKeyNotIPSC, "Only an IPSC repeater has an auth key", nil))
 		return
 	}
 
 	var req apimodels.RepeaterAuthKeyPost
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{errorKey: msgInvalidJSON})
+		c.JSON(http.StatusBadRequest, apimodels.NewError(apimodels.CodeInvalidJSON, msgInvalidJSON, nil))
 		return
 	}
 
@@ -107,7 +107,7 @@ func PUTRepeaterAuthKey(c *gin.Context) {
 	case apimodels.AuthKeyModeManual:
 		secret, err = normalizeAuthKey(req.Key)
 		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{errorKey: err.Error()})
+			c.JSON(http.StatusBadRequest, apimodels.NewError(apimodels.CodeRepeaterAuthKeyInvalid, err.Error(), nil))
 			return
 		}
 	case apimodels.AuthKeyModeGenerate:
@@ -118,13 +118,13 @@ func PUTRepeaterAuthKey(c *gin.Context) {
 			return
 		}
 	default:
-		c.JSON(http.StatusBadRequest, gin.H{errorKey: "Mode must be keep, manual or generate"})
+		c.JSON(http.StatusBadRequest, apimodels.NewError(apimodels.CodeRepeaterAuthKeyBadMode, "Mode must be keep, manual or generate", nil))
 		return
 	}
 
 	if err := models.SetRepeaterPassword(db, repeaterID, secret); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			c.JSON(http.StatusNotFound, gin.H{errorKey: msgNoRepeater})
+			c.JSON(http.StatusNotFound, apimodels.NewError(apimodels.CodeRepeaterNotFound, msgNoRepeater, nil))
 			return
 		}
 		slog.Error(msgErrSavingRepeater, "function", "PUTRepeaterAuthKey", "error", err)

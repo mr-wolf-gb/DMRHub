@@ -51,6 +51,53 @@
     "remove": "Retirer",
     "add": "Ajouter"
   },
+  "apiErrors": {
+    "common": {
+      "invalidJson": "Les données JSON sont invalides."
+    },
+    "repeaters": {
+      "notFound": "Ce répéteur n'existe pas.",
+      "invalidID": "Identifiant de répéteur invalide.",
+      "invalidType": "Type de répéteur invalide.",
+      "ipscDisabled": "IPSC n'est pas activé sur ce serveur.",
+      "authKey": {
+        "signIn": "Connectez-vous pour modifier la clé d'authentification d'un répéteur.",
+        "notIPSC": "Seul un répéteur IPSC possède une clé d'authentification.",
+        "badMode": "Le mode doit être keep, manual ou generate.",
+        "invalid": "La clé d'authentification doit comporter exactement 40 caractères hexadécimaux."
+      },
+      "rotate": {
+        "signIn": "Connectez-vous pour renouveler le mot de passe d'un répéteur.",
+        "noPassword": "Ce répéteur n'a pas de mot de passe."
+      },
+      "enroll": {
+        "otherUser": "Seul un administrateur peut inscrire un répéteur pour un autre utilisateur.",
+        "quota": "Vous avez {quota} répéteurs et hotspots, le maximum qu'un utilisateur peut ajouter.",
+        "invalidID": "L'identifiant radio n'est pas valide pour un répéteur ou un hotspot.",
+        "hotspotID": "L'identifiant du hotspot doit commencer par l'identifiant de l'utilisateur.",
+        "callsign": "L'identifiant du répéteur ne correspond pas à l'indicatif attribué.",
+        "colorCode": "Le color code est hors limites."
+      }
+    },
+    "radioIDs": {
+      "invalid": "Saisissez un identifiant DMR de 7 ou 8 chiffres.",
+      "alreadyListed": "{id} figure déjà dans votre liste.",
+      "otherUser": "{id} appartient à un autre utilisateur DMRHub.",
+      "notUnderCallsign": "RadioID.net ne répertorie pas {id} sous votre indicatif.",
+      "accountID": "Vous ne pouvez pas retirer l'identifiant de votre compte.",
+      "notFound": "Identifiant radio introuvable."
+    },
+    "auth": {
+      "login": {
+        "identifierRequired": "Indiquez un nom d'utilisateur ou un indicatif.",
+        "blankPassword": "Le mot de passe ne peut pas être vide.",
+        "blocked": "Trop de tentatives échouées. Réessayez dans 15 minutes.",
+        "suspended": "Ce compte est suspendu.",
+        "notApproved": "Ce compte n'est pas encore approuvé.",
+        "failed": "Échec de l'authentification."
+      }
+    }
+  },
   "auth": {
     "login": {
       "title": "Connexion",

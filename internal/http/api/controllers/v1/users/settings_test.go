@@ -202,9 +202,9 @@ func TestAddRadioIDErrors(t *testing.T) {
 	for _, tc := range cases {
 		w := testutils.Do(t, router, jar, http.MethodPost, "/api/v1/users/me/radio-ids", tc.body)
 		assert.Equal(t, tc.code, w.Code, "%v", tc.body)
-		var e map[string]string
+		var e apimodels.Error
 		require.NoError(t, json.Unmarshal(w.Body.Bytes(), &e))
-		assert.Equal(t, tc.text, e["error"], "%v", tc.body)
+		assert.Equal(t, tc.text, e.Error, "%v", tc.body)
 	}
 
 	w := testutils.Do(t, router, jar, http.MethodPost, "/api/v1/users/me/radio-ids", apimodels.RadioIDPost{ID: ownerSecondID})
@@ -219,6 +219,48 @@ func TestAddRadioIDErrors(t *testing.T) {
 	var n int64
 	require.NoError(t, db.Model(&models.UserRadioID{}).Where("radio_id = ?", 3002070).Count(&n).Error)
 	assert.Equal(t, int64(1), n)
+}
+
+// TestRadioIDErrorsCarryCodes keeps the client contract stable: every
+// validation answer names a code that the frontend localizes, and the
+// message stays as an English diagnostic for clients that ignore the code.
+func TestRadioIDErrorsCarryCodes(t *testing.T) {
+	t.Parallel()
+	router, db := settingsRouter(t, true)
+	testutils.SeedAccount(t, db, ownerAccountID, ownerCallsign, "owner")
+	testutils.SeedAccount(t, db, otherCallsignID, "N9TEST", "other")
+	jar := testutils.Login(t, router, "owner")
+
+	cases := []struct {
+		body   any
+		code   string
+		params map[string]string
+	}{
+		{apimodels.RadioIDPost{ID: 300206801}, apimodels.CodeRadioIDInvalid, nil},
+		{apimodels.RadioIDPost{ID: ownerAccountID}, apimodels.CodeRadioIDAlreadyListed, map[string]string{"id": "1000001"}},
+		{apimodels.RadioIDPost{ID: otherCallsignID}, apimodels.CodeRadioIDOtherUser, map[string]string{"id": "3002069"}},
+		{apimodels.RadioIDPost{ID: 3002068}, apimodels.CodeRadioIDNotUnderUser, map[string]string{"id": "3002068"}},
+	}
+	for _, tc := range cases {
+		w := testutils.Do(t, router, jar, http.MethodPost, "/api/v1/users/me/radio-ids", tc.body)
+		require.Equal(t, http.StatusBadRequest, w.Code, "%v", tc.body)
+		var e apimodels.Error
+		require.NoError(t, json.Unmarshal(w.Body.Bytes(), &e))
+		assert.Equal(t, tc.code, e.Code, "%v", tc.body)
+		assert.NotEmpty(t, e.Error, "the English diagnostic stays for clients without the code")
+		assert.Equal(t, tc.params, e.Params, "%v", tc.body)
+	}
+
+	w := testutils.Do(t, router, jar, http.MethodDelete, "/api/v1/users/me/radio-ids/1000001", nil)
+	require.Equal(t, http.StatusBadRequest, w.Code)
+	var e apimodels.Error
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &e))
+	assert.Equal(t, apimodels.CodeRadioIDAccountID, e.Code)
+
+	w = testutils.Do(t, router, jar, http.MethodDelete, "/api/v1/users/me/radio-ids/3002070", nil)
+	require.Equal(t, http.StatusNotFound, w.Code)
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &e))
+	assert.Equal(t, apimodels.CodeRadioIDNotFound, e.Code)
 }
 
 func TestAddRadioIDAcceptsEightDigits(t *testing.T) {

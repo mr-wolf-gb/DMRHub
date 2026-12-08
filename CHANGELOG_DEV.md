@@ -7,6 +7,76 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-08 14:24 UTC — A6 — I18N-006 (backend error codes, first slice)
+
+**Summary**
+
+Started I18N-006. API error responses can now carry a stable `code` and
+optional `params` beside the English `error` message, and the frontend shows
+the message from the `apiErrors.<code>` catalog entry in the active language.
+A code is a contract: rewording the English copy never changes it. Errors
+without a code keep their server message, so older endpoints behave exactly
+as before.
+
+- Added `apimodels.Error` / `apimodels.NewError` and the code constants.
+- Coded the login handler (invalid body, missing identifier, backoff, suspended,
+  not approved, wrong password), the repeater auth-key endpoint, repeater
+  password rotation, repeater enrollment validation, and the radio-ID
+  add/remove paths. Parameterized messages carry `params` (`id`, `quota`).
+- Added `src/lib/i18n/apiErrors.ts` and taught `errorText` in
+  `services/settings.ts` to prefer the localized code, then the server text,
+  then the caller's fallback.
+- Added 29 `apiErrors.*` keys to both catalogs (1547 keys per locale).
+- Fixed a double response in `POSTLogin`: a malformed body wrote a 400 error
+  and then fell through to the final 401, producing two JSON bodies. It now
+  returns after the 400.
+
+**Files**
+
+- Added `internal/http/api/apimodels/errors.go`
+- Modified `controllers/v1/auth/auth.go`, `controllers/v1/repeaters/authkey.go`,
+  `controllers/v1/repeaters/repeaters.go`, `controllers/v1/users/settings.go`
+- Added `internal/http/frontend/src/lib/i18n/apiErrors.ts` and its test
+- Modified `src/services/settings.ts`, `src/lib/i18n/locales/{en,fr}.json`
+- Added code tests to `auth_test.go`, `authkey_test.go`, `settings_test.go`
+- Updated `PROJECT_STATUS.md`, `IMPLEMENTATION_PLAN.md`
+
+**Tests executed**
+
+- `CGO_ENABLED=0 go test ./internal/http/api/apimodels/ ./internal/http/api/controllers/v1/repeaters/` — pass
+- `CGO_ENABLED=0 go test ./internal/http/api/controllers/v1/users/ -skip 'TestRadioIDChecksTurnOnAndOffOneByOne|TestRegistrationModes'` — pass
+- `CGO_ENABLED=0 go test ./internal/http/api/controllers/v1/auth/ -parallel 1` — pass except the two pre-existing failures `TestLoginBackoffRefusesAnAccountAfterTenFailures` and `TestExpiredLinkDoesNotVerify`
+- `go vet` on apimodels, auth, repeaters, users — clean
+- `npx vitest run --no-file-parallelism` — 754/754 pass across 89 files
+- `npm run build:tsc` — clean (one retry after a host SIGSEGV)
+- `npm run lint` — clean
+- `npm run build` — pass
+- `git diff --check` — clean
+- Catalog parity — 1547 keys per locale, no missing referenced keys
+
+**Known limitations**
+
+- Only the login, repeater auth-key/rotation/enrollment and radio-ID paths are
+  coded. The users, registration, peers, nets, talkgroups, plugins, settings,
+  TOTP and positions controllers still answer with English-only messages and
+  are the remaining I18N-006 work.
+- The auth package is flaky under its default parallelism (synctest + argon2
+  timing floor); the two failures above reproduce on the untouched baseline.
+  `TestRadioIDChecksTurnOnAndOffOneByOne` and `TestRegistrationModes` also fail
+  on the baseline in this environment.
+- No browser spot review of the French error messages.
+
+**Remaining work**
+
+- Extend the codes to the remaining controllers, then move I18N-006 to
+  `TESTED` after a browser spot review.
+
+**Commit hash**
+
+Pending (this entry is committed with the change and tracking updates).
+
+---
+
 ## 2026-12-08 13:36 UTC — A6 — I18N-003 (setup menus)
 
 **Summary**

@@ -120,6 +120,43 @@ func TestPUTRepeaterAuthKeyRejectsMalformed(t *testing.T) {
 	assert.Equal(t, before.Password, after.Password, "a rejected key must not change the stored key")
 }
 
+// TestPUTRepeaterAuthKeyErrorsCarryCodes pins the stable codes the frontend
+// localizes; the English message stays as a diagnostic fallback.
+func TestPUTRepeaterAuthKeyErrorsCarryCodes(t *testing.T) {
+	t.Parallel()
+
+	router, tdb, err := testutils.CreateTestDBRouterWithHub()
+	require.NoError(t, err)
+	defer tdb.CloseDB()
+
+	user := apimodels.UserRegistration{DMRId: 3002068, Callsign: "N6CALL", Username: "testuser", Password: "password"}
+	_, _, jar := testutils.CreateAndLoginUser(t, router, user)
+
+	ipsc := apimodels.RepeaterPost{RadioID: 13000201, Type: "ipsc"}
+	_, w := testutils.CreateRepeater(t, router, jar, ipsc)
+	require.Equal(t, http.StatusOK, w.Code)
+
+	_, w = putAuthKey(t, router, ipsc.RadioID, jar, apimodels.RepeaterAuthKeyPost{Mode: "manual", Key: "abc"})
+	require.Equal(t, http.StatusBadRequest, w.Code)
+	var body apimodels.Error
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))
+	assert.Equal(t, apimodels.CodeRepeaterAuthKeyInvalid, body.Code)
+	assert.Equal(t, "the auth key must be exactly 40 hexadecimal characters", body.Error)
+
+	_, w = putAuthKey(t, router, ipsc.RadioID, jar, apimodels.RepeaterAuthKeyPost{Mode: "replace"})
+	require.Equal(t, http.StatusBadRequest, w.Code)
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))
+	assert.Equal(t, apimodels.CodeRepeaterAuthKeyBadMode, body.Code)
+
+	mmdvm := apimodels.RepeaterPost{RadioID: 300206801, Type: "mmdvm"}
+	_, w = testutils.CreateRepeater(t, router, jar, mmdvm)
+	require.Equal(t, http.StatusOK, w.Code)
+	_, w = putAuthKey(t, router, mmdvm.RadioID, jar, apimodels.RepeaterAuthKeyPost{Mode: "generate"})
+	require.Equal(t, http.StatusBadRequest, w.Code)
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))
+	assert.Equal(t, apimodels.CodeRepeaterAuthKeyNotIPSC, body.Code)
+}
+
 func TestPUTRepeaterAuthKeyKeepPreserves(t *testing.T) {
 	t.Parallel()
 

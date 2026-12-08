@@ -290,7 +290,7 @@ func listRadioIDs(c *gin.Context, db *gorm.DB, user *models.User) {
 func addRadioID(c *gin.Context, db *gorm.DB, user *models.User, verify bool) {
 	var req apimodels.RadioIDPost
 	if err := c.ShouldBindJSON(&req); err != nil || !userdb.IsValidUserID(req.ID) {
-		c.JSON(http.StatusBadRequest, gin.H{errorKey: "Enter a 7- or 8-digit DMR ID"})
+		c.JSON(http.StatusBadRequest, apimodels.NewError(apimodels.CodeRadioIDInvalid, "Enter a 7- or 8-digit DMR ID", nil))
 		return
 	}
 	owner, owned, err := models.RadioIDOwner(db, req.ID)
@@ -301,23 +301,28 @@ func addRadioID(c *gin.Context, db *gorm.DB, user *models.User, verify bool) {
 	}
 	switch {
 	case owned && owner == user.ID:
-		c.JSON(http.StatusBadRequest, gin.H{errorKey: fmt.Sprintf("%d is already on your list", req.ID)})
+		c.JSON(http.StatusBadRequest, apimodels.NewError(apimodels.CodeRadioIDAlreadyListed,
+			fmt.Sprintf("%d is already on your list", req.ID), map[string]string{"id": strconv.FormatUint(uint64(req.ID), 10)}))
 		return
 	case owned:
-		c.JSON(http.StatusBadRequest, gin.H{errorKey: fmt.Sprintf("%d belongs to another DMRHub user", req.ID)})
+		c.JSON(http.StatusBadRequest, apimodels.NewError(apimodels.CodeRadioIDOtherUser,
+			fmt.Sprintf("%d belongs to another DMRHub user", req.ID), map[string]string{"id": strconv.FormatUint(uint64(req.ID), 10)}))
 		return
 	case verify && !userdb.ValidUserCallsign(req.ID, user.Callsign):
-		c.JSON(http.StatusBadRequest, gin.H{errorKey: fmt.Sprintf("RadioID.net does not list %d under your callsign", req.ID)})
+		c.JSON(http.StatusBadRequest, apimodels.NewError(apimodels.CodeRadioIDNotUnderUser,
+			fmt.Sprintf("RadioID.net does not list %d under your callsign", req.ID), map[string]string{"id": strconv.FormatUint(uint64(req.ID), 10)}))
 		return
 	}
 	row := models.UserRadioID{UserID: user.ID, RadioID: req.ID, VerifiedAt: time.Now().UTC()}
 	if err := db.Create(&row).Error; err != nil {
 		if errors.Is(err, gorm.ErrDuplicatedKey) {
-			c.JSON(http.StatusBadRequest, gin.H{errorKey: fmt.Sprintf("%d belongs to another DMRHub user", req.ID)})
+			c.JSON(http.StatusBadRequest, apimodels.NewError(apimodels.CodeRadioIDOtherUser,
+				fmt.Sprintf("%d belongs to another DMRHub user", req.ID), map[string]string{"id": strconv.FormatUint(uint64(req.ID), 10)}))
 			return
 		}
 		if again, ok2, err2 := models.RadioIDOwner(db, req.ID); err2 == nil && ok2 && again != user.ID {
-			c.JSON(http.StatusBadRequest, gin.H{errorKey: fmt.Sprintf("%d belongs to another DMRHub user", req.ID)})
+			c.JSON(http.StatusBadRequest, apimodels.NewError(apimodels.CodeRadioIDOtherUser,
+				fmt.Sprintf("%d belongs to another DMRHub user", req.ID), map[string]string{"id": strconv.FormatUint(uint64(req.ID), 10)}))
 			return
 		}
 		slog.Error("Error adding a radio ID", "error", err)
@@ -332,11 +337,11 @@ func addRadioID(c *gin.Context, db *gorm.DB, user *models.User, verify bool) {
 func deleteRadioID(c *gin.Context, db *gorm.DB, user *models.User) {
 	id, err := strconv.ParseUint(c.Param("radio_id"), 10, 32)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{errorKey: "Radio ID not found"})
+		c.JSON(http.StatusNotFound, apimodels.NewError(apimodels.CodeRadioIDNotFound, "Radio ID not found", nil))
 		return
 	}
 	if uint(id) == user.ID {
-		c.JSON(http.StatusBadRequest, gin.H{errorKey: "You cannot remove your account ID"})
+		c.JSON(http.StatusBadRequest, apimodels.NewError(apimodels.CodeRadioIDAccountID, "You cannot remove your account ID", nil))
 		return
 	}
 	var removed int64
@@ -360,7 +365,7 @@ func deleteRadioID(c *gin.Context, db *gorm.DB, user *models.User) {
 		return
 	}
 	if removed == 0 {
-		c.JSON(http.StatusNotFound, gin.H{errorKey: "Radio ID not found"})
+		c.JSON(http.StatusNotFound, apimodels.NewError(apimodels.CodeRadioIDNotFound, "Radio ID not found", nil))
 		return
 	}
 	hubRadioChanged(c, uint(id))

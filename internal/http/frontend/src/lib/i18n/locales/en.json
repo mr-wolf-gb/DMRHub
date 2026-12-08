@@ -51,6 +51,53 @@
     "remove": "Remove",
     "add": "Add"
   },
+  "apiErrors": {
+    "common": {
+      "invalidJson": "JSON data is invalid"
+    },
+    "repeaters": {
+      "notFound": "Repeater does not exist",
+      "invalidID": "Invalid repeater ID",
+      "invalidType": "Invalid repeater type",
+      "ipscDisabled": "IPSC is not enabled on this server",
+      "authKey": {
+        "signIn": "Sign in to change the auth key of a repeater",
+        "notIPSC": "Only an IPSC repeater has an auth key",
+        "badMode": "Mode must be keep, manual or generate",
+        "invalid": "The auth key must be exactly 40 hexadecimal characters"
+      },
+      "rotate": {
+        "signIn": "Sign in to rotate the password of a repeater",
+        "noPassword": "This repeater has no password"
+      },
+      "enroll": {
+        "otherUser": "Only an admin can enroll a repeater for another user",
+        "quota": "You have {quota} repeaters and hotspots, the most that a user can add",
+        "invalidID": "Radio ID is invalid for a repeater or hotspot",
+        "hotspotID": "Hotspot ID must start with user ID",
+        "callsign": "Repeater ID does not match assigned callsign",
+        "colorCode": "Color code out of range"
+      }
+    },
+    "radioIDs": {
+      "invalid": "Enter a 7- or 8-digit DMR ID",
+      "alreadyListed": "{id} is already on your list",
+      "otherUser": "{id} belongs to another DMRHub user",
+      "notUnderCallsign": "RadioID.net does not list {id} under your callsign",
+      "accountID": "You cannot remove your account ID",
+      "notFound": "Radio ID not found"
+    },
+    "auth": {
+      "login": {
+        "identifierRequired": "Username or callsign must be provided",
+        "blankPassword": "Password cannot be blank",
+        "blocked": "Too many failed logins. Try again in 15 minutes.",
+        "suspended": "This account is suspended",
+        "notApproved": "This account is not approved yet",
+        "failed": "Authentication failed"
+      }
+    }
+  },
   "auth": {
     "login": {
       "title": "Log in",
