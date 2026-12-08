@@ -161,6 +161,8 @@ const (
 	ReasonAuthResponseMismatch = "auth_response_mismatch"
 	ReasonInvalidAuthKey       = "invalid_auth_key"
 	ReasonAuthTimeout          = "auth_timeout"
+	ReasonPeerClosed           = "peer_closed"
+	ReasonPeerTimeout          = "peer_timeout"
 	ReasonUnknownPeer          = "unknown_peer"
 	ReasonUnknownRepeater      = "unknown_repeater"
 	ReasonUnknownHotspot       = "unknown_hotspot"

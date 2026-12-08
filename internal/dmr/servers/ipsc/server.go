@@ -41,6 +41,7 @@ import (
 	"github.com/USA-RedDragon/DMRHub/internal/dmr/undeliverable"
 	"github.com/USA-RedDragon/DMRHub/internal/ipfilter"
 	"github.com/USA-RedDragon/DMRHub/internal/metrics"
+	"github.com/USA-RedDragon/DMRHub/internal/monitoring"
 	ipscwire "github.com/USA-RedDragon/dmrgo/v2/transport/ipsc"
 	ipscauth "github.com/USA-RedDragon/dmrgo/v2/transport/ipsc/ipscauth"
 	ipscsession "github.com/USA-RedDragon/dmrgo/v2/transport/ipsc/ipscsession"
@@ -60,6 +61,11 @@ type IPSCServer struct {
 
 	// writer writes the packets of the server, or udp when it is nil.
 	writer packetWriter
+
+	// monitor records the structured connection and authentication events
+	// of the server. It is never nil; the default emitter records them in
+	// the process-wide history.
+	monitor *monitoring.Emitter
 
 	localID uint32
 	mu      sync.Mutex
@@ -179,6 +185,7 @@ func NewIPSCServer(cfg *config.Config, hub *hub.Hub, db *gorm.DB) *IPSCServer {
 		done:       make(chan struct{}),
 		translator: newTranslator(c, cfg.DMR.IPSC.NetworkID),
 		egress:     map[uint32]*peerTranslator{},
+		monitor:    monitoring.DefaultEmitter(),
 	}
 	s.pacer = newPacer(c, func(k slotKey, frame []byte) { s.sendPacketToPeers(frame, k.peer) }, func(pkt models.Packet) {
 		if s.hub != nil {
@@ -217,6 +224,65 @@ type peerAuthKey struct {
 	err     error
 }
 
+// Monitor returns the emitter of the server. Tests replace its sink to read
+// the events that the server records.
+func (s *IPSCServer) Monitor() *monitoring.Emitter {
+	return s.monitor
+}
+
+// emitEvent records ev. It is a no-op when the server has no emitter.
+func (s *IPSCServer) emitEvent(ev monitoring.Event) {
+	if s == nil || s.monitor == nil {
+		return
+	}
+	s.monitor.Emit(ev)
+}
+
+// eventSource fills the source of ev from the peer address of o.
+func eventSource(ev *monitoring.Event, addr *net.UDPAddr) {
+	if addr == nil || addr.IP == nil {
+		return
+	}
+	ev.SourceIP = addr.IP.String()
+	if addr.Port >= 0 && addr.Port <= 65535 {
+		ev.SourcePort = uint16(addr.Port)
+	}
+}
+
+// authFailureReason names why a key could not be used. An error that is
+// neither known stays without a reason code rather than guessing one.
+func authFailureReason(err error) string {
+	switch {
+	case errors.Is(err, ErrUnknownPeer):
+		return monitoring.ReasonUnknownPeer
+	case errors.Is(err, ErrInvalidAuthKey):
+		return monitoring.ReasonInvalidAuthKey
+	}
+	return ""
+}
+
+// registered reports whether out carries the registration of id.
+func registered(out []ipscsession.Output, id uint32) bool {
+	for i := range out {
+		if out[i].Kind == ipscsession.OutputUp && out[i].ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+// downEvent words the end of a peer session. A reason that has no code is
+// left without one, and the log keeps the raw reason.
+func downEvent(o ipscsession.Output) (string, string, monitoring.Severity) {
+	switch o.Reason {
+	case ipscsession.ReasonTimeout:
+		return "ipsc.connection.timeout", monitoring.ReasonPeerTimeout, monitoring.SeverityWarning
+	case ipscsession.ReasonClosed:
+		return "ipsc.connection.closed", monitoring.ReasonPeerClosed, monitoring.SeverityInfo
+	}
+	return "ipsc.connection.closed", "", monitoring.SeverityInfo
+}
+
 func (s *IPSCServer) lookupPeerAuthKey(peerID uint32) ([20]byte, bool, error) {
 	k, err := s.keys.Get(peerID)
 	if err != nil {
@@ -232,7 +298,7 @@ func (s *IPSCServer) loadPeerAuthKey(peerID uint32) (peerAuthKey, error) {
 	var repeater models.Repeater
 	err := s.db.Where("id = ? AND type = ?", peerID, models.RepeaterTypeIPSC).First(&repeater).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return peerAuthKey{err: fmt.Errorf("repeater %d not found: %w", peerID, err)}, nil
+		return peerAuthKey{err: fmt.Errorf("repeater %d not found: %w: %w", peerID, ErrUnknownPeer, err)}, nil
 	}
 	if err != nil {
 		return peerAuthKey{}, fmt.Errorf("repeater %d not found: %w", peerID, err)
@@ -500,6 +566,18 @@ func (s *IPSCServer) handlePacketAt(ctx context.Context, data []byte, addr *net.
 	}
 	key, useAuth, err := s.lockWithKey(raw.ID)
 	if err != nil {
+		ev := monitoring.Event{
+			Severity:    monitoring.SeverityWarning,
+			Category:    monitoring.CategoryConnection,
+			Protocol:    monitoring.ProtocolIPSC,
+			Type:        "ipsc.connection.rejected",
+			Result:      monitoring.ResultRejected,
+			ReasonCode:  authFailureReason(err),
+			Explanation: "the peer could not be looked up",
+			RepeaterID:  uint(raw.ID),
+		}
+		eventSource(&ev, addr)
+		s.emitEvent(ev)
 		return fmt.Errorf("peer %d: %w", raw.ID, err)
 	}
 	var kp *[20]byte
@@ -518,6 +596,30 @@ func (s *IPSCServer) handlePacketAt(ctx context.Context, data []byte, addr *net.
 	ignored := len(out) == 0 || out[0].Kind == ipscsession.OutputDropped
 	if ignored && len(out) > 0 && out[0].Reason == ipscsession.ReasonAuth {
 		s.note(raw.ID, connlog.WrongPassword, from, "")
+		ev := monitoring.Event{
+			Severity:    monitoring.SeverityWarning,
+			Category:    monitoring.CategoryAuthentication,
+			Protocol:    monitoring.ProtocolIPSC,
+			Type:        "ipsc.auth.failed",
+			Result:      monitoring.ResultRejected,
+			ReasonCode:  monitoring.ReasonAuthResponseMismatch,
+			Explanation: "the signature of the packet does not match the key of the peer",
+			RepeaterID:  uint(raw.ID),
+		}
+		eventSource(&ev, addr)
+		s.emitEvent(ev)
+	}
+	if useAuth && registered(out, raw.ID) {
+		ev := monitoring.Event{
+			Severity:   monitoring.SeverityInfo,
+			Category:   monitoring.CategoryAuthentication,
+			Protocol:   monitoring.ProtocolIPSC,
+			Type:       "ipsc.auth.succeeded",
+			Result:     monitoring.ResultAccepted,
+			RepeaterID: uint(raw.ID),
+		}
+		eventSource(&ev, addr)
+		s.emitEvent(ev)
 	}
 	s.apply(ctx, out)
 	if p, ok := s.peers[raw.ID]; ok {
@@ -581,6 +683,18 @@ func (s *IPSCServer) apply(ctx context.Context, out []ipscsession.Output) {
 			s.up(ctx, o, nil)
 		case ipscsession.OutputDown:
 			slog.Info("IPSC peer down", "peerID", o.ID, "reason", o.Reason)
+			kind, reason, severity := downEvent(o)
+			ev := monitoring.Event{
+				Severity:   severity,
+				Category:   monitoring.CategoryConnection,
+				Protocol:   monitoring.ProtocolIPSC,
+				Type:       kind,
+				Result:     monitoring.ResultInfo,
+				ReasonCode: reason,
+				RepeaterID: uint(o.ID),
+			}
+			eventSource(&ev, toUDPAddr(o.Addr))
+			s.emitEvent(ev)
 			if _, here := s.peers[o.ID]; here {
 				s.noteDown(o)
 			}
@@ -645,6 +759,16 @@ type joiningPeer struct {
 // a reply, and the peer registers again. The caller holds s.mu.
 func (s *IPSCServer) up(ctx context.Context, o ipscsession.Output, reply []byte) {
 	slog.Info("IPSC peer registered", "peerID", o.ID)
+	ev := monitoring.Event{
+		Severity:   monitoring.SeverityInfo,
+		Category:   monitoring.CategoryConnection,
+		Protocol:   monitoring.ProtocolIPSC,
+		Type:       "ipsc.connection.accepted",
+		Result:     monitoring.ResultAccepted,
+		RepeaterID: uint(o.ID),
+	}
+	eventSource(&ev, toUDPAddr(o.Addr))
+	s.emitEvent(ev)
 	p := &peerState{lastClaim: s.clock.Now()}
 	s.peers[o.ID] = p
 	s.updateRepeaterDBTimes(p, uint(o.ID), true)

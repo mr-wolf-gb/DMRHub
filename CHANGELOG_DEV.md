@@ -7,6 +7,63 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-08 19:20 UTC — A3 — monitoring emitter and IPSC connection/auth events
+
+**Summary**
+
+The monitoring model had no way to be emitted: every protocol path still wrote
+text logs and per-repeater connection rows. The pipeline now starts with:
+
+- `monitoring.Emitter`: gives an event its ID and timestamp, validates it and
+  hands it to a `Sink`. Invalid events are dropped rather than stored with
+  invented facts, and a nil emitter is safe to call.
+- `monitoring.Recorder`: a bounded ring of the newest 1024 events with
+  `Recent`, an eviction counter, and `Subscribe` channels that never block the
+  protocol path (a slow reader misses events instead of stalling the server).
+- `DefaultEmitter()` / `DefaultRecorder()`: one process-wide pipeline for the
+  protocol servers, ready for the admin API and Live Events page.
+- IPSC now records, with repeater ID and source address:
+  - `ipsc.connection.accepted` on registration;
+  - `ipsc.connection.rejected` with `unknown_peer` or `invalid_auth_key` when
+    the key lookup fails (the not-found error now wraps `ErrUnknownPeer` so
+    the reason is a fact, not a guess);
+  - `ipsc.connection.timeout` (`peer_timeout`, WARNING) and
+    `ipsc.connection.closed` (`peer_closed`);
+  - `ipsc.auth.succeeded` for a keyed registration and `ipsc.auth.failed`
+    with `auth_response_mismatch` for a packet whose signature does not match
+    the key.
+
+**Files**
+
+- `internal/monitoring/emitter.go` (new)
+- `internal/monitoring/emitter_test.go` (new)
+- `internal/monitoring/event.go` (peer-closed/peer-timeout reason codes)
+- `internal/dmr/servers/ipsc/server.go`
+- `internal/dmr/servers/ipsc/monitoring_internal_test.go` (new)
+
+**Tests executed**
+
+- `go test ./internal/monitoring -count=1` and `-race`: pass.
+- `go test ./internal/dmr/servers/ipsc -count=1` (full package): pass, including
+  the four new tests (accepted registration plus auth success, wrong-key auth
+  failure, timeout, unknown-peer rejection with source address).
+- `TestAuthKeyFromEndpointLogsInIPSCSession` (HTTP key write to a real IPSC UDP
+  login): pass.
+- `go vet ./internal/monitoring ./internal/dmr/servers/ipsc`: clean.
+- `CGO_ENABLED=0 go build`: pass.
+
+**Known limitations**
+
+- Only IPSC is instrumented; MMDVM, Radio ID, call, packet and routing events
+  (MON-004..007) are still text logs.
+- No incoming/reconnect events, no correlation IDs, and the existing
+  `connlog`/slog lines remain, so a connection is described twice until
+  MON-008/010 consume the events.
+- The recorder is in memory only: nothing persists it, nothing exposes it over
+  the API, and a restart loses it.
+
+---
+
 ## 2026-12-08 18:55 UTC — A6 — relative times follow the interface language
 
 **Summary**
