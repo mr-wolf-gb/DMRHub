@@ -7,6 +7,33 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-09 15:25 UTC — Diagnosis — PAGE: privacy bit confirmed set on 13000203 (no code change)
+
+The questions from the previous entry are answered. A 15-minute capture of UDP
+62050 (`/tmp/ipsc-privacy.pcap`, 1170 packets) caught five voice calls from
+172.21.11.155. Every inbound user packet had IPSC call-info octet 17 bit 7
+(private) clear, but the Full LC of every Voice LC Header was
+`00 10 48 ff ff ff c6 5d 43 0d 93 db`: FLCO 0 group voice, FID 0x10 Motorola,
+**Service Options 0x48**, destination 16777215, source 13000003. Decoding 0x48
+with `layer3.DecodeServiceOptions` gives `privacy=true` (and `broadcast=true`),
+so the radios really are transmitting with privacy/encryption enabled. The
+SLR also sends one PI Header (burst type 0) per call, but its proprietary
+values are not the deciding field.
+
+A tentative change that dropped PI headers whose IPSC call-info bit was clear
+was reverted: it broke `TestTranslateToMMDVMKeepsCapturedLC` and
+`TestTranslateToIPSCDataCarriesPayload`, and the voice LC header would still
+mark the transcoder encrypted. The working tree is clean and no code changed
+in this entry.
+
+**Remaining work**
+
+- Disable Privacy/Encryption (including Enhanced Privacy) in CPS on the
+  channel the handhelds use; DMRHub does not decrypt.
+- If privacy must stay, the web radio cannot play that traffic by design.
+
+---
+
 ## 2026-12-09 14:10 UTC — IPSC-006 — Edit a repeater's color code and timeslots
 
 **Summary**
