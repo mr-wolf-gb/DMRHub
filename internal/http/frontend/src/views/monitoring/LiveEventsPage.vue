@@ -93,6 +93,36 @@
                 <option v-for="r in RESULTS" :key="r" :value="r">{{ r }}</option>
               </select>
             </label>
+            <label class="flex flex-col gap-1.5 text-sm">
+              <span class="font-medium">{{ t('text.repeaterId') }}</span>
+              <input
+                v-model="filters.repeater_id"
+                type="text"
+                inputmode="numeric"
+                class="h-10 rounded-md border bg-background px-3 text-sm"
+                data-test="filter-repeater"
+              />
+            </label>
+            <label class="flex flex-col gap-1.5 text-sm">
+              <span class="font-medium">{{ t('text.radioId') }}</span>
+              <input
+                v-model="filters.radio_id"
+                type="text"
+                inputmode="numeric"
+                class="h-10 rounded-md border bg-background px-3 text-sm"
+                data-test="filter-radio"
+              />
+            </label>
+            <label class="flex flex-col gap-1.5 text-sm">
+              <span class="font-medium">{{ t('text.talkgroupId') }}</span>
+              <input
+                v-model="filters.talkgroup_id"
+                type="text"
+                inputmode="numeric"
+                class="h-10 rounded-md border bg-background px-3 text-sm"
+                data-test="filter-talkgroup"
+              />
+            </label>
           </div>
           <div class="flex flex-wrap items-end gap-3">
             <label class="flex min-w-56 grow flex-col gap-1.5 text-sm">
@@ -131,6 +161,24 @@
             </span>
             <span class="text-muted-foreground">{{ t('text.showingEvents', { p1: events.length, p2: matched }) }}</span>
             <span v-if="evicted > 0" class="text-muted-foreground">{{ t('text.olderEventsLeftTheBuffer', { p1: evicted }) }}</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-sm" data-test="pagination">
+            <label class="flex items-center gap-2">
+              <span class="text-muted-foreground">{{ t('text.perPage') }}</span>
+              <select v-model.number="pageSize" class="h-9 rounded-md border bg-background px-2 text-sm" data-test="page-size">
+                <option v-for="n in PAGE_SIZES" :key="n" :value="n">{{ n }}</option>
+              </select>
+            </label>
+            <ShadButton variant="secondary" size="sm" data-test="previous-page" :disabled="!hasPrevious" @click="goToPage(-1)">
+              {{ t('text.previous') }}
+            </ShadButton>
+            <ShadButton variant="secondary" size="sm" data-test="next-page" :disabled="!hasNext" @click="goToPage(1)">
+              {{ t('text.next') }}
+            </ShadButton>
+            <span class="text-muted-foreground" data-test="page-indicator">
+              {{ t('text.pageOfEvents', { p1: page, p2: pages }) }}
+            </span>
           </div>
 
           <p v-if="paused" class="text-sm text-muted-foreground" data-test="paused-hint">{{ t('text.pausedHint') }}</p>
@@ -220,6 +268,8 @@ useHead({
 
 const POLL_MS = 2000;
 const FILTER_DEBOUNCE_MS = 250;
+// PAGE_SIZES are the page sizes the server accepts, up to its cap.
+const PAGE_SIZES = [50, 100, 200, 500];
 
 const state = ref<'loading' | 'ready' | 'denied' | 'error'>('loading');
 const filters = reactive<EventFilters>(emptyFilters());
@@ -233,6 +283,10 @@ const error = ref('');
 // since hides the events by which a cleared stream was cleared, so polling
 // shows only what happens after. Filters reset it to see their older matches.
 const since = ref('');
+const pageSize = ref(200);
+// offset is how many matches the page skips. Only the first page streams:
+// older pages are a fixed look back at what the recorder still keeps.
+const offset = ref(0);
 
 let alive = true;
 let request = 0;
@@ -240,6 +294,12 @@ let timer: ReturnType<typeof setTimeout> | null = null;
 let debounce: ReturnType<typeof setTimeout> | null = null;
 
 const hasFilters = computed(() => Object.values(filters).some((v) => v !== ''));
+
+const page = computed(() => Math.floor(offset.value / pageSize.value) + 1);
+const pages = computed(() => Math.max(1, Math.ceil(matched.value / pageSize.value)));
+const hasPrevious = computed(() => offset.value > 0);
+const hasNext = computed(() => offset.value + pageSize.value < matched.value);
+const streaming = computed(() => offset.value === 0);
 
 const emptyText = computed(() => {
   if (cleared.value) {
@@ -267,11 +327,13 @@ const severityClass = (severity: string) => {
 async function fetchEvents(replace = false) {
   const mine = ++request;
   try {
-    const list = await getMonitoringEvents({ ...filters }, 200, since.value);
-    if (!alive || mine !== request || paused.value) {
+    // A page other than the first is a snapshot: it asks for no since and
+    // never merges with the page before it.
+    const list = await getMonitoringEvents({ ...filters }, pageSize.value, streaming.value ? since.value : '', offset.value);
+    if (!alive || mine !== request) {
       return;
     }
-    events.value = replace ? mergeEvents([], list.events) : mergeEvents(events.value, list.events);
+    events.value = replace || !streaming.value ? mergeEvents([], list.events) : mergeEvents(events.value, list.events);
     counts.value = list.counts;
     matched.value = list.matched;
     evicted.value = list.evicted;
@@ -305,7 +367,7 @@ function stopTimer() {
 
 function schedule() {
   stopTimer();
-  if (!alive || paused.value) {
+  if (!alive || paused.value || !streaming.value) {
     return;
   }
   timer = setTimeout(async () => {
@@ -326,6 +388,17 @@ function togglePause() {
     return;
   }
   void pollNow();
+}
+
+async function goToPage(delta: number) {
+  const next = offset.value + delta * pageSize.value;
+  offset.value = Math.max(0, next);
+  await pollNow(true);
+}
+
+function changePageSize() {
+  offset.value = 0;
+  void pollNow(true);
 }
 
 function clearStream() {
@@ -361,8 +434,13 @@ watch(filters, () => {
   }
   debounce = setTimeout(() => {
     since.value = '';
+    offset.value = 0;
     void pollNow(true);
   }, FILTER_DEBOUNCE_MS);
+});
+
+watch(pageSize, () => {
+  changePageSize();
 });
 
 onMounted(() => {

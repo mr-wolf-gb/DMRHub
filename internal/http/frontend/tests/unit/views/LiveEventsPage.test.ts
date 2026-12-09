@@ -106,6 +106,51 @@ describe('LiveEventsPage', () => {
     expect(rows[0].text()).toContain('WARNING');
   });
 
+  it('sends the device filters and pages through the matches', async () => {
+    mockAPI.get.mockResolvedValueOnce(answer([event('1')]));
+    const wrapper = mountPage();
+    await flushPromises();
+
+    mockAPI.get.mockResolvedValueOnce(answer([event('2')], { matched: 500 }));
+    await wrapper.get('[data-test="filter-repeater"]').setValue('13000201');
+    await wrapper.get('[data-test="filter-radio"]').setValue('3002068');
+    await wrapper.get('[data-test="filter-talkgroup"]').setValue('9');
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await flushPromises();
+
+    expect(mockAPI.get.mock.calls.at(-1)![1].params).toMatchObject({
+      limit: 200,
+      repeater_id: '13000201',
+      radio_id: '3002068',
+      talkgroup_id: '9',
+    });
+
+    mockAPI.get.mockResolvedValueOnce(answer([event('3')], { matched: 500 }));
+    await wrapper.get('[data-test="next-page"]').trigger('click');
+    await flushPromises();
+    expect(mockAPI.get.mock.calls.at(-1)![1].params).toMatchObject({ limit: 200, offset: 200, repeater_id: '13000201' });
+    expect(wrapper.get('[data-test="page-indicator"]').text()).toContain('Page 2 of 3');
+
+    mockAPI.get.mockResolvedValueOnce(answer([event('4')], { matched: 500 }));
+    await wrapper.get('[data-test="previous-page"]').trigger('click');
+    await flushPromises();
+    expect(mockAPI.get.mock.calls.at(-1)![1].params.offset).toBeUndefined();
+    expect(wrapper.get('[data-test="page-indicator"]').text()).toContain('Page 1 of 3');
+  });
+
+  it('changes the page size and starts again from the first page', async () => {
+    mockAPI.get.mockResolvedValueOnce(answer([event('1')], { matched: 60 }));
+    const wrapper = mountPage();
+    await flushPromises();
+
+    mockAPI.get.mockResolvedValueOnce(answer([event('2')], { matched: 60 }));
+    await wrapper.get('[data-test="page-size"]').setValue(50);
+    await flushPromises();
+    expect(mockAPI.get.mock.calls.at(-1)![1].params).toMatchObject({ limit: 50 });
+    expect(mockAPI.get.mock.calls.at(-1)![1].params.offset).toBeUndefined();
+    expect(wrapper.get('[data-test="next-page"]').attributes('disabled')).toBeUndefined();
+  });
+
   it('pauses polling and resumes it, keeping the events it has', async () => {
     mockAPI.get.mockResolvedValue(answer([event('1')]));
     const wrapper = mountPage();

@@ -1695,6 +1695,8 @@
     "couldNotLoadEvents": "Impossible de charger les événements.",
     "youNeedAdminAccessToSeeEvents": "Vous avez besoin d'un accès administrateur pour voir les événements.",
     "showingEvents": "Affichage de {p1} sur {p2} événements",
+    "perPage": "Par page",
+    "pageOfEvents": "Page {p1} sur {p2}",
     "olderEventsLeftTheBuffer": "{p1} événements plus anciens ont quitté le tampon.",
     "source": "Source",
     "eventType": "Type d'événement"

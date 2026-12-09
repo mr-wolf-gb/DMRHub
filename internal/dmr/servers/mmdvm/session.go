@@ -41,6 +41,7 @@ import (
 	"github.com/USA-RedDragon/DMRHub/internal/dmr/dmrconst"
 	"github.com/USA-RedDragon/DMRHub/internal/dmr/hub"
 	"github.com/USA-RedDragon/DMRHub/internal/dmr/servers"
+	"github.com/USA-RedDragon/DMRHub/internal/monitoring"
 	"github.com/USA-RedDragon/dmrgo/v2/transport/dmrd"
 	dmrdsession "github.com/USA-RedDragon/dmrgo/v2/transport/dmrd/dmrdsession"
 	"go.opentelemetry.io/otel"
@@ -492,6 +493,17 @@ func (s *Server) lookup(ctx context.Context, l *link, id uint32) {
 	var buf [dmrdsession.MaxOutputs]dmrdsession.Output
 	if err != nil {
 		slog.Debug("Refusing login", "repeaterID", id, "remoteAddr", l.ep.String(), "error", err)
+		ev := monitoring.Event{
+			Severity:   monitoring.SeverityWarning,
+			Category:   monitoring.CategoryConnection,
+			Protocol:   monitoring.ProtocolMMDVM,
+			Type:       "mmdvm.connection.rejected",
+			Result:     monitoring.ResultRejected,
+			ReasonCode: loginFailureReason(err),
+			RepeaterID: uint(id),
+		}
+		eventSource(&ev, l.ep)
+		s.emitEvent(ev)
 		s.run(ctx, now, l, l.m.Refuse(now, buf[:0]))
 		s.forget(l)
 		return
@@ -564,15 +576,16 @@ func (s *Server) refreshKnown() {
 }
 
 var (
-	errNoPassword = errors.New("repeater has no password")
-	errModemID    = errors.New("repeater is the modem of this server")
+	errNoPassword      = errors.New("repeater has no password")
+	errModemID         = errors.New("repeater is the modem of this server")
+	errUnknownRepeater = errors.New("repeater does not exist")
 )
 
 func (s *Server) password(repeaterID uint) (string, error) {
 	var repeater models.Repeater
 	err := s.DB.Select("type", "password").Where("id = ?", repeaterID).Take(&repeater).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return "", fmt.Errorf("repeater %d does not exist", repeaterID)
+		return "", fmt.Errorf("repeater %d does not exist: %w", repeaterID, errUnknownRepeater)
 	}
 	if err != nil {
 		return "", fmt.Errorf("failed to find repeater: %w", err)
@@ -665,6 +678,28 @@ func (s *Server) checkConfig(ctx context.Context, l *link, id uint32, ep endpoin
 		return false
 	}
 	if login {
+		// The config only comes after the token exchange of the login, so
+		// the repeater has proved that it knows its password by then.
+		auth := monitoring.Event{
+			Severity:   monitoring.SeverityInfo,
+			Category:   monitoring.CategoryAuthentication,
+			Protocol:   monitoring.ProtocolMMDVM,
+			Type:       "mmdvm.auth.succeeded",
+			Result:     monitoring.ResultAccepted,
+			RepeaterID: uint(id),
+		}
+		config := monitoring.Event{
+			Severity:   monitoring.SeverityInfo,
+			Category:   monitoring.CategoryConnection,
+			Protocol:   monitoring.ProtocolMMDVM,
+			Type:       "mmdvm.config.accepted",
+			Result:     monitoring.ResultAccepted,
+			RepeaterID: uint(id),
+		}
+		eventSource(&auth, ep)
+		eventSource(&config, ep)
+		s.emitEvent(auth)
+		s.emitEvent(config)
 		s.note(id, connlog.Connected, ep, software(&repeater))
 	}
 	return true
@@ -805,6 +840,18 @@ func (s *Server) takeConfig(id uint32, ep endpoint, d dmrd.Dialect, data []byte)
 	repeater, err := models.FindRepeaterByID(s.DB, repeaterID)
 	if err != nil {
 		slog.Error("Error finding repeater", "repeaterID", repeaterID, "error", err)
+		ev := monitoring.Event{
+			Severity:    monitoring.SeverityWarning,
+			Category:    monitoring.CategoryConnection,
+			Protocol:    monitoring.ProtocolMMDVM,
+			Type:        "mmdvm.config.rejected",
+			Result:      monitoring.ResultRejected,
+			ReasonCode:  monitoring.ReasonUnknownRepeater,
+			Explanation: "the repeater could not be read",
+			RepeaterID:  repeaterID,
+		}
+		eventSource(&ev, ep)
+		s.emitEvent(ev)
 		return models.Repeater{}, false
 	}
 	dbRepeater := repeater
@@ -815,6 +862,18 @@ func (s *Server) takeConfig(id uint32, ep endpoint, d dmrd.Dialect, data []byte)
 	if err := parse(data, s.Version, s.Commit); err != nil {
 		slog.Error("Invalid RPTC packet", "repeaterID", repeaterID, "error", err)
 		s.note(id, connlog.BadConfig, ep, err.Error())
+		ev := monitoring.Event{
+			Severity:    monitoring.SeverityWarning,
+			Category:    monitoring.CategoryConnection,
+			Protocol:    monitoring.ProtocolMMDVM,
+			Type:        "mmdvm.config.rejected",
+			Result:      monitoring.ResultRejected,
+			ReasonCode:  monitoring.ReasonMalformedPacket,
+			Explanation: "the repeater config could not be read",
+			RepeaterID:  repeaterID,
+		}
+		eventSource(&ev, ep)
+		s.emitEvent(ev)
 		return models.Repeater{}, false
 	}
 	now := s.clock.Now()
@@ -847,6 +906,18 @@ func (s *Server) up(ctx context.Context, l *link, id uint32) {
 	}
 	s.byID[id] = l
 	s.connected.Store(uint(id), l.ep)
+	// up follows the token exchange of the login, and a resume that kept a
+	// session across replicas, so it is where a session starts to run.
+	ev := monitoring.Event{
+		Severity:   monitoring.SeverityInfo,
+		Category:   monitoring.CategoryConnection,
+		Protocol:   monitoring.ProtocolMMDVM,
+		Type:       "mmdvm.connection.accepted",
+		Result:     monitoring.ResultAccepted,
+		RepeaterID: uint(id),
+	}
+	eventSource(&ev, l.ep)
+	s.emitEvent(ev)
 	s.stopBeacon(l)
 	ep, d := l.ep, l.dialect
 	l.beacon = s.clock.AfterFunc(beaconDelay, func() { s.sendBeacon(id, ep, d) })
@@ -894,12 +965,37 @@ func (s *Server) stopBeacon(l *link) {
 func (s *Server) down(ctx context.Context, l *link, o dmrdsession.Output) {
 	if o.Reason == dmrdsession.ReasonRefused && o.State == dmrdsession.StateAuth {
 		s.note(o.ID, connlog.WrongPassword, l.ep, "")
+		ev := monitoring.Event{
+			Severity:    monitoring.SeverityWarning,
+			Category:    monitoring.CategoryAuthentication,
+			Protocol:    monitoring.ProtocolMMDVM,
+			Type:        "mmdvm.auth.failed",
+			Result:      monitoring.ResultRejected,
+			ReasonCode:  monitoring.ReasonAuthResponseMismatch,
+			Explanation: "the token of the login does not match the password of the repeater",
+			RepeaterID:  uint(o.ID),
+		}
+		eventSource(&ev, l.ep)
+		s.emitEvent(ev)
 	}
 	if s.byID[o.ID] != l {
 		slog.Debug("Repeater login ended", "repeaterID", o.ID, "reason", o.Reason, "state", o.State)
 		return
 	}
 	slog.Info("Repeater session ended", "repeaterID", o.ID, "reason", o.Reason)
+	if kind, reason, severity, ok := downEvent(o); ok {
+		ev := monitoring.Event{
+			Severity:   severity,
+			Category:   monitoring.CategoryConnection,
+			Protocol:   monitoring.ProtocolMMDVM,
+			Type:       kind,
+			Result:     monitoring.ResultInfo,
+			ReasonCode: reason,
+			RepeaterID: uint(o.ID),
+		}
+		eventSource(&ev, l.ep)
+		s.emitEvent(ev)
+	}
 	s.stopBeacon(l)
 	s.forgetSent(uint(o.ID))
 	delete(s.byID, o.ID)
@@ -967,6 +1063,7 @@ func (s *Server) data(ctx context.Context, o dmrdsession.Output, at time.Time) {
 		d, err := dmrd.DecodeData(o.Packet)
 		if err != nil {
 			slog.Error("Failed to decode DMRD packet", "error", err)
+			s.packetRejected(o.ID, "the DMRD packet could not be decoded")
 			return
 		}
 		packet := models.PacketFromData(&d, d.Size > dmrconst.MMDVMPacketLength)
@@ -981,6 +1078,7 @@ func (s *Server) data(ctx context.Context, o dmrdsession.Output, at time.Time) {
 		alias, err := dmrd.DecodeTalkerAlias(o.Packet)
 		if err != nil {
 			slog.Error("Invalid DMRA packet", "length", len(o.Packet), "error", err)
+			s.packetRejected(o.ID, "the DMRA packet could not be decoded")
 			return
 		}
 		slog.Debug("Talk alias", "repeaterID", alias.Repeater, "type", alias.Type, "data", string(alias.Data[:]))
@@ -992,6 +1090,7 @@ func (s *Server) data(ctx context.Context, o dmrdsession.Output, at time.Time) {
 		pos, err := dmrd.DecodePosition(o.Packet)
 		if err != nil {
 			slog.Error("Invalid DMRG packet", "length", len(o.Packet), "error", err)
+			s.packetRejected(o.ID, "the DMRG packet could not be decoded")
 			return
 		}
 		slog.Debug("GPS position", "repeaterID", pos.Repeater, "source", pos.Source)

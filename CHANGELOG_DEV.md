@@ -7,6 +7,118 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-09 11:25 UTC — MON-004 — MMDVM connection and authentication events
+
+**Summary**
+
+The MMDVM server emitted no structured monitoring events, so the Live Events
+page showed IPSC traffic only. `Server` now has a `monitoring.Emitter`
+(process-wide by default, replaced by tests) and records:
+
+- `mmdvm.connection.accepted` (INFO) when a session starts to run, with the
+  repeater ID and source address; this also covers a resumed session.
+- `mmdvm.connection.rejected` (WARNING) when the password lookup refuses the
+  login, with `unknown_repeater` or `invalid_auth_key`.
+- `mmdvm.auth.succeeded` (INFO) once the config arrives after the token
+  exchange, and `mmdvm.auth.failed` (WARNING, `auth_response_mismatch`) when a
+  wrong token is refused.
+- `mmdvm.config.accepted` and `mmdvm.config.rejected` (`unknown_repeater` when
+  the repeater cannot be read, `malformed_packet` when its config does not
+  parse).
+- `mmdvm.connection.timeout` / `mmdvm.connection.closed` when a running
+  session ends, and `mmdvm.packet.rejected` for DMRD/DMRA/DMRG packets that do
+  not decode.
+
+No event carries the password, the token or any metadata. Sending stays on the
+in-memory emitter like IPSC; nothing runs on the packet path beyond the
+recorder's mutex.
+
+**Files**
+
+- `internal/dmr/servers/mmdvm/monitoring.go` (new)
+- `internal/dmr/servers/mmdvm/monitoring_internal_test.go` (new)
+- `internal/dmr/servers/mmdvm/server.go`
+- `internal/dmr/servers/mmdvm/session.go`
+- `IMPLEMENTATION_PLAN.md`, `PROJECT_STATUS.md`
+
+**Tests executed**
+
+- `CGO_ENABLED=0 go test ./internal/dmr/servers/mmdvm -count=1`: pass, including
+  the new accepted-login, unknown-repeater, wrong-token, undecodable-packet and
+  down-naming tests.
+- `go vet ./internal/dmr/servers/mmdvm`: clean.
+- `gofmt`, `git diff --check`: clean.
+
+**Known limitations**
+
+No event for an accepted reconnect that resumes without a config exchange, and
+none for call start/end or identity checks (MON-005/MON-006). The tests drive
+the server through its session entry points, not a real repeater over UDP.
+
+**Remaining work**
+
+MON-005 (radio identity), MON-006 (calls) and MON-007 (routing) are still
+`NOT_STARTED`.
+
+**Commit**
+
+Not committed in this session.
+
+## 2026-12-09 11:25 UTC — MON-014 — device filters and pagination for Live Events
+
+**Summary**
+
+The Live Events filters covered severity, category, protocol, result and free
+text but not which device an event was about, and the page always showed the
+newest 500 merged events with no way to look further back.
+
+The events API now accepts `repeater_id`, `radio_id` and `talkgroup_id`
+(positive integers, 400 otherwise) and an `offset` for the newest-first match
+list. `radio_id` matches `radio_id`, `source_radio_id` or
+`destination_radio_id`; `matched` still counts every match, not the page. The
+export shares the new filters and ignores `offset`. The page gains three
+numeric inputs plus a per-page selector (50/100/200/500), Previous/Next and a
+`Page x of y` indicator. Only page 1 keeps polling and merging; older pages are
+snapshots, which keeps paging stable while new events arrive.
+
+**Files**
+
+- `internal/http/api/controllers/v1/monitoring/events.go`
+- `internal/http/api/controllers/v1/monitoring/events_test.go`
+- `internal/http/frontend/src/services/monitoring.ts`
+- `internal/http/frontend/src/views/monitoring/LiveEventsPage.vue`
+- `internal/http/frontend/src/lib/i18n/locales/{en,fr}.json`
+- `internal/http/frontend/tests/unit/services/monitoring.test.ts`
+- `internal/http/frontend/tests/unit/views/LiveEventsPage.test.ts`
+- `IMPLEMENTATION_PLAN.md`, `PROJECT_STATUS.md`
+
+**Tests executed**
+
+- `CGO_ENABLED=0 go test ./internal/http/api/controllers/v1/monitoring -count=1`:
+  pass (device filters, paging without overlap, out-of-range offset, export
+  ignoring offset, new bad-filter cases).
+- `npx vitest run tests/unit/services/monitoring.test.ts
+  tests/unit/views/LiveEventsPage.test.ts --pool=forks --maxWorkers=1`: 18/18
+  pass.
+- `npx vue-tsc --noEmit -p tsconfig.app.json`: pass.
+- `npx eslint` on the touched frontend sources and tests: clean.
+- `go vet ./internal/http/api/controllers/v1/monitoring ./internal/http/api`: clean.
+
+**Known limitations**
+
+Older pages are not live and shift when events are evicted. The page-size
+choice and filters are not saved, and filters are not in the URL. No browser
+check of the new controls was run; Vitest exercises them.
+
+**Remaining work**
+
+Saved filters or shareable filter URLs, and virtual scrolling if the recorder
+ever grows past 500 rows per page.
+
+**Commit**
+
+Not committed in this session.
+
 ## 2026-12-09 08:13 UTC — MON-016 — CSV and JSON export for Live Events
 
 **Summary**

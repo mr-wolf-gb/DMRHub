@@ -52,15 +52,19 @@ type EventList struct {
 }
 
 // eventFilters is the parsed set of filters that a monitor list or export
-// applies. Its limit is used by the list only.
+// applies. Its limit and offset are used by the list only.
 type eventFilters struct {
-	severity monitoring.Severity
-	category monitoring.Category
-	protocol monitoring.Protocol
-	result   monitoring.Result
-	since    time.Time
-	query    string
-	limit    int
+	severity    monitoring.Severity
+	category    monitoring.Category
+	protocol    monitoring.Protocol
+	result      monitoring.Result
+	since       time.Time
+	query       string
+	repeaterID  uint
+	radioID     uint
+	talkgroupID uint
+	limit       int
+	offset      int
 }
 
 // parseEventFilters reads and validates the filters of a request. The second
@@ -100,6 +104,33 @@ func parseEventFilters(c *gin.Context) (eventFilters, string) {
 		}
 	}
 	f.query = strings.ToLower(strings.TrimSpace(c.Query("q")))
+
+	for _, id := range []struct {
+		name   string
+		target *uint
+	}{
+		{"repeater_id", &f.repeaterID},
+		{"radio_id", &f.radioID},
+		{"talkgroup_id", &f.talkgroupID},
+	} {
+		raw := c.Query(id.name)
+		if raw == "" {
+			continue
+		}
+		n, err := strconv.ParseUint(raw, 10, 32)
+		if err != nil || n == 0 {
+			return f, id.name + " must be a positive integer"
+		}
+		*id.target = uint(n)
+	}
+
+	if raw := c.Query("offset"); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 0 {
+			return f, "offset must be zero or more"
+		}
+		f.offset = n
+	}
 	return f, ""
 }
 
@@ -115,7 +146,12 @@ func GETEvents(c *gin.Context) {
 
 	matching, counts := matchingEvents(filters)
 	matched := len(matching)
-	if matched > filters.limit {
+	if filters.offset >= matched {
+		matching = nil
+	} else {
+		matching = matching[filters.offset:]
+	}
+	if len(matching) > filters.limit {
 		matching = matching[:filters.limit]
 	}
 	c.JSON(http.StatusOK, EventList{
@@ -216,6 +252,15 @@ func matchingEvents(f eventFilters) ([]monitoring.Event, map[string]int) {
 			continue
 		}
 		if f.result != "" && ev.Result != f.result {
+			continue
+		}
+		if f.repeaterID != 0 && ev.RepeaterID != f.repeaterID {
+			continue
+		}
+		if f.radioID != 0 && ev.RadioID != f.radioID && ev.SourceRadioID != f.radioID && ev.DestinationRadioID != f.radioID {
+			continue
+		}
+		if f.talkgroupID != 0 && ev.TalkgroupID != f.talkgroupID {
 			continue
 		}
 		if !f.since.IsZero() && !ev.Timestamp.After(f.since) {

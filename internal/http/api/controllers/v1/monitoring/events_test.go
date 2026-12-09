@@ -186,6 +186,80 @@ func TestMonitoringEventsFilterByProtocolLimitAndSince(t *testing.T) {
 	assert.Empty(t, empty.Events)
 }
 
+func TestMonitoringEventsFilterByDeviceRadioAndTalkgroup(t *testing.T) {
+	t.Parallel()
+	router, jar := adminRouter(t)
+	token := "events-device"
+	em := monitoring.NewEmitter(monitoring.DefaultRecorder())
+	base := monitoring.Event{
+		Severity: monitoring.SeverityInfo,
+		Category: monitoring.CategoryConnection,
+		Protocol: monitoring.ProtocolMMDVM,
+		Result:   monitoring.ResultInfo,
+	}
+	for _, ev := range []monitoring.Event{
+		{Type: token + ".repeater", RepeaterID: 13000201},
+		{Type: token + ".radio", RadioID: 3002068},
+		{Type: token + ".source", SourceRadioID: 3002068},
+		{Type: token + ".destination", DestinationRadioID: 3002068},
+		{Type: token + ".talkgroup", TalkgroupID: 9},
+	} {
+		ev.Severity, ev.Category, ev.Protocol, ev.Result = base.Severity, base.Category, base.Protocol, base.Result
+		require.True(t, em.Emit(ev))
+	}
+
+	byRepeater := get(t, router, jar, "repeater_id=13000201&q="+url.QueryEscape(token))
+	require.Len(t, byRepeater.Events, 1)
+	assert.Equal(t, token+".repeater", byRepeater.Events[0].Type)
+
+	// A radio filter matches the radio field and either end of a call.
+	byRadio := get(t, router, jar, "radio_id=3002068&q="+url.QueryEscape(token))
+	assert.Equal(t, 3, byRadio.Matched)
+	for _, ev := range byRadio.Events {
+		assert.NotEqual(t, token+".repeater", ev.Type)
+		assert.NotEqual(t, token+".talkgroup", ev.Type)
+	}
+
+	byTalkgroup := get(t, router, jar, "talkgroup_id=9&q="+url.QueryEscape(token))
+	require.Len(t, byTalkgroup.Events, 1)
+	assert.Equal(t, token+".talkgroup", byTalkgroup.Events[0].Type)
+
+	missing := get(t, router, jar, "repeater_id=1&q="+url.QueryEscape(token))
+	assert.Zero(t, missing.Matched)
+}
+
+func TestMonitoringEventsPagination(t *testing.T) {
+	t.Parallel()
+	router, jar := adminRouter(t)
+	token := "events-offset"
+	seed(t, token)
+
+	first := get(t, router, jar, "severity=DEBUG&limit=2&q="+url.QueryEscape(token))
+	require.Len(t, first.Events, 2)
+	assert.Equal(t, 4, first.Matched, "matched counts every match, not the page")
+
+	second := get(t, router, jar, "severity=DEBUG&limit=2&offset=2&q="+url.QueryEscape(token))
+	require.Len(t, second.Events, 2)
+	seen := map[string]bool{}
+	for _, ev := range append(append([]monitoring.Event{}, first.Events...), second.Events...) {
+		assert.False(t, seen[ev.ID], "the pages do not overlap")
+		seen[ev.ID] = true
+	}
+	assert.Len(t, seen, 4, "the two pages cover every match")
+	assert.Equal(t, token+".accepted", second.Events[1].Type, "the oldest event is on the last page")
+
+	past := get(t, router, jar, "severity=DEBUG&offset=8&q="+url.QueryEscape(token))
+	assert.Equal(t, 4, past.Matched)
+	assert.Empty(t, past.Events)
+
+	exported := testutils.Do(t, router, *jar, http.MethodGet,
+		"/api/v1/monitoring/events/export?format=json&severity=DEBUG&offset=2&q="+url.QueryEscape(token), nil)
+	require.Equal(t, http.StatusOK, exported.Code, exported.Body.String())
+	var events []monitoring.Event
+	require.NoError(t, json.Unmarshal(exported.Body.Bytes(), &events))
+	assert.Len(t, events, 4, "the export ignores the pagination of the list")
+}
+
 func TestMonitoringEventsRejectBadFilters(t *testing.T) {
 	t.Parallel()
 	router, jar := adminRouter(t)
@@ -198,6 +272,11 @@ func TestMonitoringEventsRejectBadFilters(t *testing.T) {
 			"limit=0",
 			"limit=501",
 			"limit=ten",
+			"offset=-1",
+			"offset=ten",
+			"repeater_id=0",
+			"radio_id=abc",
+			"talkgroup_id=-9",
 			"since=yesterday",
 		} {
 			w := testutils.Do(t, router, *jar, http.MethodGet, path+query, nil)

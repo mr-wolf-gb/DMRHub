@@ -38,6 +38,7 @@ import (
 	"github.com/USA-RedDragon/DMRHub/internal/ipfilter"
 	"github.com/USA-RedDragon/DMRHub/internal/kv"
 	"github.com/USA-RedDragon/DMRHub/internal/metrics"
+	"github.com/USA-RedDragon/DMRHub/internal/monitoring"
 	"github.com/USA-RedDragon/DMRHub/internal/pubsub"
 	"github.com/USA-RedDragon/DMRHub/internal/wtcert"
 	"github.com/USA-RedDragon/dmrgo/v2/enums"
@@ -68,6 +69,7 @@ type Server struct {
 	kv           kv.KV
 	pubsub       pubsub.PubSub
 	hub          *hub.Hub
+	monitor      *monitoring.Emitter
 	Version      string
 	Commit       string
 	incomingChan chan models.RawDMRPacket
@@ -193,6 +195,7 @@ func MakeServer(config *config.Config, hub *hub.Hub, db *gorm.DB, pubsub pubsub.
 		kvClient:      servers.MakeKVClient(kv),
 		kv:            kv,
 		hub:           hub,
+		monitor:       monitoring.DefaultEmitter(),
 		Version:       version,
 		Commit:        commit,
 		incomingChan:  make(chan models.RawDMRPacket, channelBufferSize),

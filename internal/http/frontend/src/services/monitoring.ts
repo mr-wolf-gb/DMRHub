@@ -57,6 +57,11 @@ export type EventFilters = {
   category: string;
   protocol: string;
   result: string;
+  /** Repeater ID, as digits; empty means every device. */
+  repeater_id: string;
+  /** Radio ID, matching the radio or either end of a call; empty means all. */
+  radio_id: string;
+  talkgroup_id: string;
   q: string;
 };
 
@@ -67,7 +72,16 @@ export type EventList = {
   evicted: number;
 };
 
-export const emptyFilters = (): EventFilters => ({ severity: '', category: '', protocol: '', result: '', q: '' });
+export const emptyFilters = (): EventFilters => ({
+  severity: '',
+  category: '',
+  protocol: '',
+  result: '',
+  repeater_id: '',
+  radio_id: '',
+  talkgroup_id: '',
+  q: '',
+});
 
 export type ExportFormat = 'csv' | 'json';
 
@@ -84,8 +98,17 @@ function filterParams(filters: EventFilters, since: string): Record<string, stri
   return params;
 }
 
-export async function getMonitoringEvents(filters: EventFilters, limit = 200, since = ''): Promise<EventList> {
-  const res = await API.get('/monitoring/events', { params: { limit, ...filterParams(filters, since) } });
+export async function getMonitoringEvents(
+  filters: EventFilters,
+  limit = 200,
+  since = '',
+  offset = 0,
+): Promise<EventList> {
+  const params: Record<string, string | number> = { limit, ...filterParams(filters, since) };
+  if (offset > 0) {
+    params.offset = offset;
+  }
+  const res = await API.get('/monitoring/events', { params });
   return {
     events: Array.isArray(res.data?.events) ? res.data.events : [],
     counts: res.data?.counts ?? {},

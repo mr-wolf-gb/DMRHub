@@ -74,6 +74,19 @@ describe('monitoring service', () => {
     });
   });
 
+  it('sends the device filters and the page offset', async () => {
+    mockAPI.get.mockResolvedValue({ data: { events: [], counts: {}, matched: 0, evicted: 0 } });
+    await getMonitoringEvents(
+      { ...emptyFilters(), repeater_id: '13000201', radio_id: '3002068', talkgroup_id: '9' },
+      100,
+      '',
+      200,
+    );
+    expect(mockAPI.get).toHaveBeenCalledWith('/monitoring/events', {
+      params: { limit: 100, offset: 200, repeater_id: '13000201', radio_id: '3002068', talkgroup_id: '9' },
+    });
+  });
+
   it('survives a malformed answer', async () => {
     mockAPI.get.mockResolvedValue({ data: null });
     await expect(getMonitoringEvents(emptyFilters())).resolves.toEqual({

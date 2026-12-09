@@ -1695,6 +1695,8 @@
     "couldNotLoadEvents": "Could not load the events.",
     "youNeedAdminAccessToSeeEvents": "You need admin access to see the events.",
     "showingEvents": "Showing {p1} of {p2} events",
+    "perPage": "Per page",
+    "pageOfEvents": "Page {p1} of {p2}",
     "olderEventsLeftTheBuffer": "{p1} older events left the buffer.",
     "source": "Source",
     "eventType": "Event type"
