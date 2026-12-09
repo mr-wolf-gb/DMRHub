@@ -54,7 +54,8 @@ var ErrInvalidCallsign = errors.New("invalid callsign")
 
 const (
 	maxTXPower        = 99
-	maxColorCode      = 15
+	MaxColorCode      = 15
+	MaxRepeaterSlots  = 4
 	minLatitude       = -90
 	maxLatitude       = 90
 	minLongitude      = -180
@@ -128,7 +129,7 @@ func (c *RepeaterConfiguration) parse(id uint32, raw []byte, freq int, cfg rptcT
 	c.TXPower = rptcNumber[uint8](id, "Power", f[18:20])
 
 	c.ColorCode = rptcNumber[uint8](id, "ColorCode", f[20:22])
-	if c.ColorCode > maxColorCode {
+	if c.ColorCode > MaxColorCode {
 		slog.Warn("Ignoring an RPTC color code above 15", "repeaterID", id, "value", string(f[20:22]))
 		c.ColorCode = 0
 	}
@@ -204,7 +205,7 @@ func (c *RepeaterConfiguration) Check(version, commit string) error {
 		c.TXPower = maxTXPower
 	}
 
-	if c.ColorCode > maxColorCode {
+	if c.ColorCode > MaxColorCode {
 		c.ColorCode = 0
 	}
 

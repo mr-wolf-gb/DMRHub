@@ -7,6 +7,68 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-09 14:10 UTC — IPSC-006 — Edit a repeater's color code and timeslots
+
+**Summary**
+
+The Radio Configuration card showed empty frequencies, `0W`, color code `0`
+and no timeslots row for IPSC repeaters with an internally allocated 8-digit
+ID. Those fields are filled from RadioID.net at enrollment, and an internal
+ID has no directory entry, so they stay at zero; IPSC itself carries no color
+code or timeslot count, so the repeater never supplies them either. An owner
+or an admin can now enter the color code (0–15) and the timeslots (0–4) from
+the card with `PATCH /repeaters/:id`. The color code is not decoration: the
+hub stamps outbound voice for that repeater (prompts, store-and-forward) with
+the stored value, so an SLR configured for color code 7 was being sent color
+code 0.
+
+**Investigation note (no code change):** every voice call from repeater
+`13000203` is stored with `sub_kind = encrypted`, while calls from the MMDVM
+hotspot are not. `CallTracker` sets `encrypted` only for a `FrameDataSync`
+burst whose data type is `DataTypePIHeader` (0), i.e. a PI Header sent by the
+repeater itself; DMRHub does not derive it from the color code or the
+configuration. A PI Header means the repeater is declaring the call as
+privacy/encrypted, which is why the web radio has no audio to decode. The
+fix is on the repeater/radio side (CPS privacy setting for that channel), not
+in DMRHub; no capture with the service options was available in this session
+to prove the bit, only the call rows.
+
+**Files**
+
+- `internal/http/api/apimodels/repeater.go` (`color_code`, `slots` in `RepeaterPatch`)
+- `internal/http/api/controllers/v1/repeaters/repeaters.go` (validation and apply)
+- `internal/http/api/controllers/v1/repeaters/radio_test.go` (new)
+- `internal/db/models/repeater_configuration.go` (`MaxColorCode`, `MaxRepeaterSlots`)
+- `internal/http/frontend/src/views/repeaters/RepeaterDetailsPage.vue`
+- `internal/http/frontend/src/lib/i18n/locales/{en,fr}.json`
+
+**Tests executed**
+
+- `CGO_ENABLED=0 go test ./internal/http/api/controllers/v1/repeaters -run TestPATCHRepeaterRadioConfiguration -count=1`
+- `go vet ./internal/http/api/controllers/v1/repeaters ./internal/http/api/apimodels ./internal/db/models`
+- `npx vitest run src/lib/i18n/__tests__/catalog.test.ts` (3/3)
+- `npx vue-tsc --noEmit`, `npm run build`, `CGO_ENABLED=0 go build -o bin/DMRHub .`
+
+**Results**
+
+All of the above passed. `gofmt -l` lists only the pre-existing
+`authkey_session_test.go`, untouched here. The frontend was not opened in a
+browser, so the new inputs are type-checked and built but not visually
+inspected.
+
+**Known limitations**
+
+- Frequencies, TX power and location still come only from enrollment; they
+  are informational for IPSC and were not made editable.
+- The encrypted flag was not proven from a packet capture.
+
+**Remaining work**
+
+- Once radios stop sending PI Headers, verify audio playback and transcoding
+  end-to-end for `13000203`.
+- The commit that holds this entry was not pushed: the local clone has no
+  stored GitHub credentials.
+
 ## 2026-12-09 11:25 UTC — MON-004 — MMDVM connection and authentication events
 
 **Summary**

@@ -92,6 +92,11 @@ type RepeaterPatch struct {
 	// "codec2" or "ambe".
 	TS1Codec *string `json:"ts1_codec"`
 	TS2Codec *string `json:"ts2_codec"`
+	// ColorCode and Slots are the on-air settings of the repeater, 0 to 15
+	// and 0 to 4. They start empty for an internally allocated ID, which
+	// RadioID.net does not list, so an owner or an admin enters them.
+	ColorCode *uint8 `json:"color_code"`
+	Slots     *uint8 `json:"slots"`
 }
 
 // RepeaterRotatePasswordResponse is the answer to a rotation of the password

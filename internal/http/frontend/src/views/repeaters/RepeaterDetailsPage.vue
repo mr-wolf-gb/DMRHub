@@ -296,17 +296,51 @@
               </div>
               <div class="detail-row">
                 <dt class="detail-label">{{ t('text.colorCode') }}</dt>
-                <dd class="detail-value">{{ repeater.color_code }}</dd>
+                <dd class="detail-value">
+                  <ShadInput
+                    v-if="canEditCodec"
+                    v-model.number="radioColorCode"
+                    type="number"
+                    min="0"
+                    max="15"
+                    class="h-8 w-24"
+                    data-test="radio-color-code"
+                  />
+                  <template v-else>{{ repeater.color_code }}</template>
+                </dd>
               </div>
-              <div v-if="repeater.slots" class="detail-row">
+              <div v-if="repeater.slots || canEditCodec" class="detail-row">
                 <dt class="detail-label">{{ t('text.timeslots') }}</dt>
-                <dd class="detail-value">{{ repeater.slots }}</dd>
+                <dd class="detail-value">
+                  <ShadInput
+                    v-if="canEditCodec"
+                    v-model.number="radioSlots"
+                    type="number"
+                    min="0"
+                    max="4"
+                    class="h-8 w-24"
+                    data-test="radio-slots"
+                  />
+                  <template v-else>{{ repeater.slots }}</template>
+                </dd>
               </div>
               <div v-if="repeater.height" class="detail-row">
                 <dt class="detail-label">{{ t('text.height') }}</dt>
                 <dd class="detail-value">{{ repeater.height }}m</dd>
               </div>
             </dl>
+            <div v-if="canEditCodec" class="mt-4 flex flex-col gap-2">
+              <p class="text-sm text-muted-foreground">{{ t('text.ipscDoesNotReportTheColorCodeOrTheTimeslotsSetThem') }}</p>
+              <div class="flex items-center gap-3">
+                <ShadButton type="button" :disabled="radioSaving" data-test="radio-save" @click="saveRadio">{{ t('text.save') }}</ShadButton>
+                <span
+                  v-if="radioMessage"
+                  class="text-sm"
+                  :class="radioFailed ? 'text-destructive' : 'text-muted-foreground'"
+                  data-test="radio-message"
+                >{{ radioMessage }}</span>
+              </div>
+            </div>
           </CardContent>
         </Card>
 
@@ -677,6 +711,11 @@ export default {
       codecSaving: false,
       codecMessage: '',
       codecFailed: false,
+      radioColorCode: 0,
+      radioSlots: 0,
+      radioSaving: false,
+      radioMessage: '',
+      radioFailed: false,
       cosysops: null as Cosysops | null,
       cosysopsRetry: null as ReturnType<typeof setTimeout> | null,
       cosysopsDelay: COSYSOPS_RETRY_MS,
@@ -829,6 +868,8 @@ export default {
         .then((res) => {
           this.repeater = res.data;
           this.codecs = { ts1: slotCodec(res.data?.ts1_codec), ts2: slotCodec(res.data?.ts2_codec) };
+          this.radioColorCode = res.data?.color_code ?? 0;
+          this.radioSlots = res.data?.slots ?? 0;
           this.loading = false;
         })
         .catch((err) => {
@@ -945,6 +986,27 @@ export default {
         })
         .finally(() => {
           this.codecSaving = false;
+        });
+    },
+    saveRadio() {
+      const body = { color_code: this.radioColorCode, slots: this.radioSlots };
+      this.radioSaving = true;
+      this.radioMessage = '';
+      this.radioFailed = false;
+      API.patch(`/repeaters/${this.repeaterID}`, body)
+        .then(() => {
+          if (this.repeater) {
+            this.repeater = { ...this.repeater, ...body };
+          }
+          this.radioMessage = tr('text.saved');
+        })
+        .catch((err) => {
+          console.error(err);
+          this.radioFailed = true;
+          this.radioMessage = errorText(err, tr('text.couldNotSaveTryAgainLater'));
+        })
+        .finally(() => {
+          this.radioSaving = false;
         });
     },
     fetchLastheard(page = 1, limit = 30) {

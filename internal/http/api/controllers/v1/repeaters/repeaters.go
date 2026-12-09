@@ -1034,6 +1034,21 @@ func PATCHRepeater(c *gin.Context) {
 		*set.field = *set.value
 	}
 
+	if json.ColorCode != nil {
+		if *json.ColorCode > models.MaxColorCode {
+			c.JSON(http.StatusBadRequest, gin.H{errorKey: "The color code of a repeater must be 0 to 15"})
+			return
+		}
+		repeater.ColorCode = *json.ColorCode
+	}
+	if json.Slots != nil {
+		if *json.Slots > models.MaxRepeaterSlots {
+			c.JSON(http.StatusBadRequest, gin.H{errorKey: "A repeater has 0 to 4 timeslots"})
+			return
+		}
+		repeater.Slots = uint(*json.Slots)
+	}
+
 	err = db.Save(repeater).Error
 	if err == nil && json.Trusted != nil {
 		err = db.Exec("UPDATE repeaters SET trusted = ? WHERE id = ?", *json.Trusted, repeater.ID).Error
