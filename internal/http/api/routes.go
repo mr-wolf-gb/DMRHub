@@ -161,6 +161,7 @@ func v1(current configPkg.Source, group *gin.RouterGroup, userSuspension gin.Han
 
 	v1Monitoring := group.Group("/monitoring")
 	v1Monitoring.GET("/events", middleware.RequireAdmin(), userSuspension, v1MonitoringControllers.GETEvents)
+	v1Monitoring.GET("/events/export", middleware.RequireAdmin(), userSuspension, v1MonitoringControllers.GETEventsExport)
 
 	v1LocalGroups := group.Group("/localgroups")
 	v1LocalGroups.Use(middleware.RequireLogin(), userSuspension)

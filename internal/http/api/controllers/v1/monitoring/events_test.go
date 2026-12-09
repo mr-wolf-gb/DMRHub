@@ -108,14 +108,18 @@ func TestMonitoringEventsNeedAnAdmin(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(tdb.CloseDB)
 
-	w := testutils.Do(t, router, testutils.CookieJar{}, http.MethodGet, "/api/v1/monitoring/events", nil)
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	for _, path := range []string{"/api/v1/monitoring/events", "/api/v1/monitoring/events/export"} {
+		w := testutils.Do(t, router, testutils.CookieJar{}, http.MethodGet, path, nil)
+		assert.Equal(t, http.StatusUnauthorized, w.Code, path)
+	}
 
 	_, _, jar := testutils.CreateAndLoginUser(t, router, apimodels.UserRegistration{
 		DMRId: 3007771, Callsign: "N7USER", Username: "listener", Password: testutils.TestPassword,
 	})
-	w = testutils.Do(t, router, jar, http.MethodGet, "/api/v1/monitoring/events", nil)
-	assert.Equal(t, http.StatusForbidden, w.Code)
+	for _, path := range []string{"/api/v1/monitoring/events", "/api/v1/monitoring/events/export"} {
+		w := testutils.Do(t, router, jar, http.MethodGet, path, nil)
+		assert.Equal(t, http.StatusForbidden, w.Code, path)
+	}
 }
 
 func TestMonitoringEventsReturnNewestFirstWithCounts(t *testing.T) {
@@ -185,22 +189,99 @@ func TestMonitoringEventsFilterByProtocolLimitAndSince(t *testing.T) {
 func TestMonitoringEventsRejectBadFilters(t *testing.T) {
 	t.Parallel()
 	router, jar := adminRouter(t)
-	for _, query := range []string{
-		"severity=LOUD",
-		"category=calls",
-		"protocol=carrier-pigeon",
-		"result=maybe",
-		"limit=0",
-		"limit=501",
-		"limit=ten",
-		"since=yesterday",
-	} {
-		w := testutils.Do(t, router, *jar, http.MethodGet, "/api/v1/monitoring/events?"+query, nil)
-		if !assert.Equal(t, http.StatusBadRequest, w.Code, query) {
-			continue
+	for _, path := range []string{"/api/v1/monitoring/events?", "/api/v1/monitoring/events/export?"} {
+		for _, query := range []string{
+			"severity=LOUD",
+			"category=calls",
+			"protocol=carrier-pigeon",
+			"result=maybe",
+			"limit=0",
+			"limit=501",
+			"limit=ten",
+			"since=yesterday",
+		} {
+			w := testutils.Do(t, router, *jar, http.MethodGet, path+query, nil)
+			if !assert.Equal(t, http.StatusBadRequest, w.Code, path+query) {
+				continue
+			}
+			var body map[string]any
+			require.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))
+			assert.True(t, strings.TrimSpace(body["error"].(string)) != "", path+query)
 		}
-		var body map[string]any
-		require.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))
-		assert.True(t, strings.TrimSpace(body["error"].(string)) != "", query)
+	}
+}
+
+func TestMonitoringEventsExportCSV(t *testing.T) {
+	t.Parallel()
+	router, jar := adminRouter(t)
+	token := "events-export-csv"
+	seed(t, token)
+
+	// A value with a comma, quotes and a newline must stay one CSV cell.
+	em := monitoring.NewEmitter(monitoring.DefaultRecorder())
+	require.True(t, em.Emit(monitoring.Event{
+		Severity:    monitoring.SeverityWarning,
+		Category:    monitoring.CategoryConnection,
+		Protocol:    monitoring.ProtocolIPSC,
+		Type:        token + ".escaped",
+		Result:      monitoring.ResultRejected,
+		RepeaterID:  13000201,
+		ReasonCode:  monitoring.ReasonUnknownPeer,
+		Explanation: "a, b \"c\"\nd",
+	}))
+
+	w := testutils.Do(t, router, *jar, http.MethodGet,
+		"/api/v1/monitoring/events/export?format=csv&severity=DEBUG&q="+url.QueryEscape(token), nil)
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	assert.Contains(t, w.Header().Get("Content-Type"), "text/csv")
+	assert.Contains(t, w.Header().Get("Content-Disposition"), "attachment")
+	assert.Contains(t, w.Header().Get("Content-Disposition"), ".csv")
+
+	body := w.Body.String()
+	assert.Contains(t, body, "Time,Severity,Category,Protocol,Type,Result,Reason")
+	assert.Contains(t, body, token+".escaped")
+	assert.Contains(t, body, `a, b ""c""`) // one quoted cell, not three columns
+	assert.NotContains(t, body, "password")
+	assert.NotContains(t, body, "auth_key")
+
+	// The same filters as the list apply to the export.
+	mmdvm := testutils.Do(t, router, *jar, http.MethodGet,
+		"/api/v1/monitoring/events/export?format=csv&severity=DEBUG&protocol=mmdvm&q="+url.QueryEscape(token), nil)
+	require.Equal(t, http.StatusOK, mmdvm.Code, mmdvm.Body.String())
+	lines := strings.Split(strings.TrimSpace(mmdvm.Body.String()), "\n")
+	require.Len(t, lines, 2, "one header and the matching event")
+	assert.Contains(t, lines[1], token+".mmdvm")
+}
+
+func TestMonitoringEventsExportJSON(t *testing.T) {
+	t.Parallel()
+	router, jar := adminRouter(t)
+	token := "events-export-json"
+	seed(t, token)
+
+	w := testutils.Do(t, router, *jar, http.MethodGet,
+		"/api/v1/monitoring/events/export?format=json&severity=DEBUG&q="+url.QueryEscape(token), nil)
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	assert.Contains(t, w.Header().Get("Content-Type"), "application/json")
+	assert.Contains(t, w.Header().Get("Content-Disposition"), ".json")
+
+	var events []monitoring.Event
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &events))
+	require.Len(t, events, 4)
+	assert.Equal(t, token+".mmdvm", events[0].Type, "the newest event comes first")
+	assert.Equal(t, token+".accepted", events[3].Type)
+	for _, ev := range events {
+		assert.NotEmpty(t, ev.ID)
+		assert.False(t, ev.Timestamp.IsZero())
+	}
+}
+
+func TestMonitoringEventsExportNeedsAKnownFormat(t *testing.T) {
+	t.Parallel()
+	router, jar := adminRouter(t)
+	for _, format := range []string{"xml", "txt"} {
+		w := testutils.Do(t, router, *jar, http.MethodGet,
+			"/api/v1/monitoring/events/export?format="+format, nil)
+		assert.Equal(t, http.StatusBadRequest, w.Code, format)
 	}
 }

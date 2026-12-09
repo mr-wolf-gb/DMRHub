@@ -28,6 +28,7 @@ import API from '@/services/API';
 import {
   deviceOf,
   emptyFilters,
+  exportMonitoringEvents,
   getMonitoringEvents,
   mergeEvents,
   summaryOf,
@@ -83,7 +84,21 @@ describe('monitoring service', () => {
     });
   });
 
-  it('names the device an event is about', () => {
+  it('downloads the matching events in the chosen format', async () => {
+    mockAPI.get.mockResolvedValue({ data: 'csv-data' });
+    const blob = await exportMonitoringEvents(
+      { ...emptyFilters(), severity: 'WARNING', q: 'ipsc' },
+      'csv',
+      '2026-12-08T18:00:00Z',
+    );
+    expect(mockAPI.get).toHaveBeenCalledWith('/monitoring/events/export', {
+      params: { format: 'csv', severity: 'WARNING', q: 'ipsc', since: '2026-12-08T18:00:00Z' },
+      responseType: 'blob',
+    });
+    expect(blob).toBe('csv-data');
+  });
+
+	it('names the device an event is about', () => {
     expect(deviceOf(event('1', '', { repeater_id: 300206801 }))).toBe('R300206801');
     expect(deviceOf(event('2', '', { radio_id: 3002068 }))).toBe('ID 3002068');
     expect(deviceOf(event('3', '', { source_radio_id: 1, destination_radio_id: 2 }))).toBe('1 → 2');

@@ -7,6 +7,96 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-09 08:13 UTC — MON-016 — CSV and JSON export for Live Events
+
+**Summary**
+
+The Live Events page could show the matching events but not take a copy of
+them away. MON-016 adds an admin-only `GET /api/v1/monitoring/events/export`
+with `format=csv` (default) or `format=json`, an attachment filename, and the
+same severity/category/protocol/result/since/q filters as the list. CSV has one
+column per event field and escapes commas, quotes and newlines; JSON is the
+array of events; neither adds any secret field. The page has Export CSV and
+Export JSON buttons beside pause and clear, which download the current filters
+and the current clear boundary.
+
+**Files**
+
+- `internal/http/api/controllers/v1/monitoring/events.go`
+- `internal/http/api/controllers/v1/monitoring/events_test.go`
+- `internal/http/api/routes.go`
+- `internal/http/frontend/src/services/monitoring.ts`
+- `internal/http/frontend/src/views/monitoring/LiveEventsPage.vue`
+- `internal/http/frontend/tests/unit/services/monitoring.test.ts`
+- `internal/http/frontend/tests/unit/views/LiveEventsPage.test.ts`
+- `IMPLEMENTATION_PLAN.md`, `PROJECT_STATUS.md`
+
+**Tests executed**
+
+- `CGO_ENABLED=0 go test ./internal/http/api/controllers/v1/monitoring -count=1`: pass (export
+  authentication, filtered rows, CSV escaping and header, JSON newest-first,
+  bad format and bad filters, no password/auth-key columns).
+- `npx vitest run tests/unit/services/monitoring.test.ts tests/unit/views/LiveEventsPage.test.ts
+  --pool=forks --maxWorkers=1`: 15/15 pass.
+- `npx eslint` on the four frontend files: clean.
+- `npx vue-tsc --noEmit -p tsconfig.app.json`: pass.
+- `go vet ./internal/http/api/controllers/v1/monitoring ./internal/http/api`: clean.
+
+**Known limitations**
+
+The export reads the in-memory recorder, so it covers what is still buffered
+(the same events the page can show), not a persisted history. No browser or
+Cypress check of the download was run; the Vitest page test exercises both
+buttons and the service request.
+
+**Remaining work**
+
+None for MON-016. MON-017 still lacks reconnect and e2e checks.
+
+**Commit**
+
+Not committed in this session.
+
+## 2026-12-09 07:47 UTC — ad hoc bugfix — a refused talkgroup change no longer logs the user out
+
+**Summary**
+
+Editing TS1/TS2 static talkgroups on repeater 13000203 redirected the browser to
+`/login`. The journal showed `POST /api/v1/repeaters/13000203/talkgroups`
+answering `403`, which the SPA's response interceptor treated as a dead session.
+The 403 was the legitimate refusal of `linkAllowed`: talkgroup 1 is restricted
+to repeaters 9000001, 9000002, 13000201 and 13000202, and 13000203 is not one of
+them. Only `401` now sends the browser to `/login`; a `403` stays with the
+caller's error handling, so the repeater table shows the refusal instead of
+appearing to log the user out. The must-change-password `403` still goes to
+Settings.
+
+**Files**
+
+- `internal/http/frontend/src/services/API.ts`
+- `internal/http/frontend/tests/unit/views/MustChangePassword.test.ts`
+
+**Tests executed**
+
+- `npx vitest run tests/unit/views/MustChangePassword.test.ts --pool=forks --maxWorkers=1`: 6/6 pass.
+- `npx eslint src/services/API.ts tests/unit/views/MustChangePassword.test.ts`: clean.
+- `npx vue-tsc --noEmit -p tsconfig.app.json`: pass.
+
+**Known limitations**
+
+The installed binary at `/usr/local/bin/DMRHub` was not rebuilt or restarted, so
+the fix is not in the running instance. The data cause remains: 13000203 must be
+added to talkgroup 1's approved repeaters (or talkgroup 1 made open) through the
+talkgroup Access settings before it can carry it.
+
+**Remaining work**
+
+None in the repository. Rebuild and redeploy to pick up the frontend change.
+
+**Commit**
+
+Not committed in this session.
+
 ## 2026-12-08 20:05 UTC — A4 — admin Live Events page over the monitoring recorder
 
 **Summary**

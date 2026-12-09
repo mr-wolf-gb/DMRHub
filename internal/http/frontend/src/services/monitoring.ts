@@ -69,8 +69,10 @@ export type EventList = {
 
 export const emptyFilters = (): EventFilters => ({ severity: '', category: '', protocol: '', result: '', q: '' });
 
-export async function getMonitoringEvents(filters: EventFilters, limit = 200, since = ''): Promise<EventList> {
-  const params: Record<string, string | number> = { limit };
+export type ExportFormat = 'csv' | 'json';
+
+function filterParams(filters: EventFilters, since: string): Record<string, string | number> {
+  const params: Record<string, string | number> = {};
   for (const [key, value] of Object.entries(filters)) {
     if (value !== '') {
       params[key] = value;
@@ -79,13 +81,30 @@ export async function getMonitoringEvents(filters: EventFilters, limit = 200, si
   if (since !== '') {
     params.since = since;
   }
-  const res = await API.get('/monitoring/events', { params });
+  return params;
+}
+
+export async function getMonitoringEvents(filters: EventFilters, limit = 200, since = ''): Promise<EventList> {
+  const res = await API.get('/monitoring/events', { params: { limit, ...filterParams(filters, since) } });
   return {
     events: Array.isArray(res.data?.events) ? res.data.events : [],
     counts: res.data?.counts ?? {},
     matched: typeof res.data?.matched === 'number' ? res.data.matched : 0,
     evicted: typeof res.data?.evicted === 'number' ? res.data.evicted : 0,
   };
+}
+
+/** exportMonitoringEvents downloads every event that matches the filters. */
+export async function exportMonitoringEvents(
+  filters: EventFilters,
+  format: ExportFormat,
+  since = '',
+): Promise<Blob> {
+  const res = await API.get('/monitoring/events/export', {
+    params: { format, ...filterParams(filters, since) },
+    responseType: 'blob',
+  });
+  return res.data as Blob;
 }
 
 /** mergeEvents keeps one copy of each event, newest first, capped at max. */

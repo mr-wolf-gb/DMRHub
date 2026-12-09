@@ -66,6 +66,8 @@ describe('LiveEventsPage', () => {
   beforeEach(() => {
     vi.useRealTimers();
     mockAPI.get.mockReset();
+    URL.createObjectURL = vi.fn(() => 'blob:events');
+    URL.revokeObjectURL = vi.fn();
   });
 
   it('loads and shows the newest events with severity counts', async () => {
@@ -130,6 +132,30 @@ describe('LiveEventsPage', () => {
     await wrapper.get('[data-test="clear"]').trigger('click');
     expect(wrapper.findAll('[data-test="event-row"]')).toHaveLength(0);
     expect(wrapper.get('[data-test="events-empty"]').text()).toContain('kept');
+  });
+
+  it('downloads the filtered events as CSV and JSON', async () => {
+    mockAPI.get.mockResolvedValueOnce(answer([event('1')]));
+    const wrapper = mountPage();
+    await flushPromises();
+
+    const blob = new Blob(['a,b'], { type: 'text/csv' });
+    mockAPI.get.mockResolvedValueOnce({ data: blob });
+    await wrapper.get('[data-test="export-csv"]').trigger('click');
+    await flushPromises();
+    expect(mockAPI.get).toHaveBeenLastCalledWith('/monitoring/events/export', {
+      params: { format: 'csv' },
+      responseType: 'blob',
+    });
+
+    mockAPI.get.mockResolvedValueOnce({ data: blob });
+    await wrapper.get('[data-test="export-json"]').trigger('click');
+    await flushPromises();
+    expect(mockAPI.get).toHaveBeenLastCalledWith('/monitoring/events/export', {
+      params: { format: 'json' },
+      responseType: 'blob',
+    });
+    expect(URL.createObjectURL).toHaveBeenCalledTimes(2);
   });
 
   it('shows the empty state when nothing matches', async () => {

@@ -149,6 +149,24 @@ describe('a user with a temporary password', () => {
     expect(location.pathname, 'not to the login page as for other 403 answers').toBe('/settings');
   });
 
+  it('keeps a signed-in user on the page when one action is forbidden', async () => {
+    const location = { pathname: '/repeaters' };
+    vi.stubGlobal('location', location);
+    const { default: API } = await import('@/services/API');
+    const handlers = (API.interceptors.response as unknown as {
+      handlers: { rejected: (e: unknown) => Promise<unknown> }[];
+    }).handlers;
+    const forbidden = {
+      response: {
+        status: 403,
+        data: { error: 'Talkgroup 1 links only to approved repeaters' },
+      },
+    };
+
+    await expect(handlers[0]!.rejected(forbidden)).rejects.toBe(forbidden);
+    expect(location.pathname, 'a refused talkgroup change must not log the user out').toBe('/repeaters');
+  });
+
   it('leaves a visitor who is not logged in on the password reset pages', async () => {
     const location = { pathname: '/reset-password' };
     vi.stubGlobal('location', location);

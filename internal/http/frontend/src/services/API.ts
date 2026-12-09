@@ -50,6 +50,9 @@ instance.interceptors.response.use(
       }
       return Promise.reject(error);
     }
+    // Only 401 means that the session is gone. A 403 says that the signed-in
+    // user may not do this one thing, such as link a restricted talkgroup, so
+    // it belongs in the caller's error handling and must not log them out.
     if (
       window.location.pathname !== '/login' &&
       window.location.pathname !== '/' &&
@@ -60,7 +63,7 @@ instance.interceptors.response.use(
       window.location.pathname !== '/settings' &&
       window.location.pathname !== '/messages' &&
       window.location.pathname !== '/admin/messages' &&
-      (status === 401 || status === 403)
+      status === 401
     ) {
       window.location.pathname = '/login';
     }

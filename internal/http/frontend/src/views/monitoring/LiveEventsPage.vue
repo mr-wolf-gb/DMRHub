@@ -111,6 +111,12 @@
             <ShadButton variant="secondary" size="sm" data-test="clear" @click="clearStream">
               {{ t('text.clearStream') }}
             </ShadButton>
+            <ShadButton variant="secondary" size="sm" data-test="export-csv" @click="download('csv')">
+              {{ t('text.exportCsv') }}
+            </ShadButton>
+            <ShadButton variant="secondary" size="sm" data-test="export-json" @click="download('json')">
+              {{ t('text.exportJson') }}
+            </ShadButton>
           </div>
 
           <div class="flex flex-wrap items-center gap-2 text-xs" data-test="severity-counts">
@@ -195,10 +201,12 @@ import {
   SEVERITIES,
   deviceOf,
   emptyFilters,
+  exportMonitoringEvents,
   getMonitoringEvents,
   mergeEvents,
   summaryOf,
   type EventFilters,
+  type ExportFormat,
   type MonitorEvent,
 } from '@/services/monitoring';
 import { errorStatus, errorText } from '@/services/settings';
@@ -330,6 +338,21 @@ function retry() {
   state.value = 'loading';
   error.value = '';
   void pollNow(true);
+}
+
+async function download(format: ExportFormat) {
+  try {
+    const blob = await exportMonitoringEvents({ ...filters }, format, since.value);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `dmrhub-monitoring.${format}`;
+    link.click();
+    URL.revokeObjectURL(url);
+    error.value = '';
+  } catch (err) {
+    error.value = errorText(err, tr('text.couldNotLoadEvents'));
+  }
 }
 
 watch(filters, () => {
