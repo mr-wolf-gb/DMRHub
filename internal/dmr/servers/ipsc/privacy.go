@@ -150,6 +150,7 @@ func (s *IPSCServer) encryptForRepeater(pkt models.Packet, repeaterID uint32) (m
 	}
 	idx := int(pkt.DTypeOrVSeq)
 	if idx < 0 || idx >= layer2.VoiceBurstsPerSuperframe {
+		slog.Info("Outbound privacy burst has no superframe position", "repeater", repeaterID, "idx", idx, "stream", pkt.StreamID)
 		return pkt, nil
 	}
 	s.egressCrypto.mu.Lock()
@@ -159,6 +160,7 @@ func (s *IPSCServer) encryptForRepeater(pkt models.Packet, repeaterID uint32) (m
 	}
 	s.egressCrypto.mu.Unlock()
 	if !ok {
+		slog.Info("Outbound privacy burst has no call state", "repeater", repeaterID, "idx", idx, "stream", pkt.StreamID, "slot", pkt.Slot)
 		return pkt, nil
 	}
 	raw := layer2.RawBurst(pkt.DMRData)

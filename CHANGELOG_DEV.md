@@ -7,6 +7,47 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-10 11:05 UTC — IPSC-007 — Live verification: ingress proven, egress coherent, audio still silent
+
+**What was measured** (capture `2026-12-10 10:31–10:34`, key ID 35, both directions)
+
+- Ingress decryption is **correct and proven**. Of 36 candidate alignments (MI advanced 0–5,
+  first superframe slot 0–5, 1/5/6 bursts per superframe, 56-bit and 49-bit strides) exactly one
+  reproduces speech: MI from the PI header, slot 0, **six voice bursts per superframe**, 56-bit
+  stride. AMBE pitch continuity 0.58 with 27 distinct pitch values, against 0.09/66 for the next
+  best. This matches the known-good decryption of the 07:30 capture and the positions the ingress
+  translator assigns (`translator.go`, `idx` 0..5).
+- Egress encryption is **coherent**: 72 logged bursts, `idx` 0..5 in order, MI constant within a
+  superframe and advanced once per superframe, no skips, no misses. On air the PI header carries
+  key ID 35, destination `0xFFFFFF` and a CRC that verifies.
+- The Voice LC Header and packet order match the radio's own keyup exactly: LC header, PI header,
+  then A/B/C/D/E/F. The privacy bit is present in the service options (`0x40`, dmrgo's `IsPrivacy`).
+- **Disproven:** the embedded next-superframe MI (IPSC-008) is not the blocker. The radio's own
+  encrypted bursts carry the *same* embedded field in every superframe (`59 1e 3c 3a`, `39 3c 78 3c`,
+  `36 77 05 77`, `18 4d 03 65`, `0c 1b 0c 27`) while its MI advances, so Motorola is not signalling
+  the next MI there in this setup.
+- **Disproven:** silence on the wire. Decrypting the hub's outbound with the verified model yields
+  no AMBE silence frames and no all-zero frames, so the browser really does send audio.
+- **Unproven either way:** whether the browser's re-encoded AMBE survives the transcode. Audio that
+  is certainly unencrypted (the pre-deploy capture) has the same pitch statistics as ciphertext
+  (0.02 continuity, 65 distinct pitches), because the browser audio reaches the hub as Codec2 and is
+  re-encoded. That defeats all offline quality checks on the egress direction.
+
+**Still open:** both directions are silent on the air although signalling works and both crypto
+paths are coherent. Instrumentation was added and then reduced to the two useful warnings
+(no superframe position, no call state); the per-burst Info line was removed after the test.
+
+**Next safe step:** check the browser side, which no capture covers: whether the web radio receives
+voice frames at all and whether it is unmuted, and compare with a Codec2-only peer. If the web radio
+plays nothing while the hub forwards decrypted audio, the fault is in the WebSocket/playback path,
+not in privacy.
+
+**Commit hash**
+
+`PENDING` — see the commit that follows.
+
+---
+
 ## 2026-12-10 10:20 UTC — IPSC-007 — Encrypted calls wired in both directions
 
 **Summary**
