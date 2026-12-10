@@ -147,6 +147,7 @@ type Stream struct {
 	hasTmpl [layer2.VoiceBurstsPerSuperframe]bool
 	src     layer2.SyncSource
 	embSig  pdu.EmbeddedSignalling
+	rec     uint64
 }
 
 // Budget returns the time each burst of the call may take to convert.
@@ -390,6 +391,7 @@ func (s *Stream) frame(ctx context.Context, slot *[9]byte, deadline time.Time, s
 			return vocoder.AMBESilenceSlot(), ReasonCodec2
 		}
 		s.report(rep)
+		recordPCM("browser", s.rec, pcm)
 		if skip {
 			return vocoder.AMBESilenceSlot(), ReasonTimeout
 		}
@@ -422,6 +424,7 @@ func (s *Stream) frame(ctx context.Context, slot *[9]byte, deadline time.Time, s
 		return s.c2.Silence(), reason
 	}
 	s.report(rep)
+	recordPCM("radio", s.rec, pcm)
 	out, err := s.c2.Encode(pcm)
 	if err != nil {
 		return s.c2.Silence(), ReasonCodec2

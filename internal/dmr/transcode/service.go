@@ -250,7 +250,7 @@ func (s *Service) NewStream(from, to Codec, mode codec2.Mode) (*Stream, error) {
 		return nil, err //nolint:wrapcheck
 	}
 	tm := s.timing.Load()
-	return &Stream{servers: list, from: from, to: to, c2: c2, emb: embeddedLC{fid: FIDOf(to)}, pcm: make([]int16, 0, dvsi.FrameSamples), budget: tm.budget, attempt: tm.attempt, clock: tm.clock, refused: &s.refused}, nil
+	return &Stream{servers: list, from: from, to: to, c2: c2, emb: embeddedLC{fid: FIDOf(to)}, pcm: make([]int16, 0, dvsi.FrameSamples), budget: tm.budget, attempt: tm.attempt, clock: tm.clock, refused: &s.refused, rec: nextRecordID()}, nil
 }
 
 func warmCodec2() {
