@@ -20,6 +20,7 @@
 package ipsc
 
 import (
+	"context"
 	"testing"
 
 	"github.com/USA-RedDragon/DMRHub/internal/db/models"
@@ -27,6 +28,7 @@ import (
 	"github.com/USA-RedDragon/dmrgo/v2/enums"
 	"github.com/USA-RedDragon/dmrgo/v2/layer2"
 	"github.com/USA-RedDragon/dmrgo/v2/layer2/pdu"
+	ipscwire "github.com/USA-RedDragon/dmrgo/v2/transport/ipsc"
 	"github.com/USA-RedDragon/dmrgo/v2/vocoder"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -63,4 +65,34 @@ func TestWithColorCodeStampsTheTargetRepeater(t *testing.T) {
 
 	pkt = models.Packet{FrameType: dmrconst.FrameDataSync, DTypeOrVSeq: uint(enums.DataTypeVoiceLCHeader), DMRData: burst}
 	assert.Equal(t, [33]byte(burst), [33]byte(withColorCode(pkt, 7).DMRData), "a data burst keeps its content")
+}
+
+// TestEgressCarriesTheRepeatersColorCode sends a voice burst B, carrying
+// the EMB of a source on color code 1, through the egress translator of a
+// repeater stored with color code 7, and checks the IPSC packet that the
+// translator builds for the peer.
+func TestEgressCarriesTheRepeatersColorCode(t *testing.T) {
+	t.Parallel()
+	const id = uint32(15000203)
+	rig := newRegisterRig(t, id)
+	require.NoError(t, rig.s.db.Model(&models.Repeater{}).Where("id = ?", id).Update("color_code", 7).Error)
+	rig.s.hub.ReloadRepeater(context.Background(), uint(id))
+
+	emb := pdu.EmbeddedSignalling{ColorCode: 1, LCSS: enums.LCSSFirstFragment}
+	burst, err := layer2.BuildVoiceBurst([layer2.VoiceSlotsPerBurst]vocoder.AMBEFrame{}, enums.VoiceBurstB, emb, [4]byte{}, layer2.SyncSourceMS)
+	require.NoError(t, err)
+	pkt := models.Packet{
+		Signature: string(dmrconst.CommandDMRD), Src: 1000001, Dst: uint(id), Repeater: 100001,
+		Slot: false, GroupCall: false, FrameType: dmrconst.FrameVoice, DTypeOrVSeq: 1,
+		StreamID: 0xC207, DMRData: burst, BER: -1, RSSI: -1,
+	}
+	cc, ok := rig.s.egressColorCode(id)
+	require.True(t, ok, "the repeater has a color code")
+	frames := rig.s.egressTranslator(id).TranslateToIPSC(withColorCode(pkt, cc))
+	require.NotEmpty(t, frames)
+
+	u, err := ipscwire.DecodeUser(frames[0])
+	require.NoError(t, err)
+	require.Equal(t, uint32(1000001), u.Source, "the call reached the peer")
+	assert.Equal(t, enums.ColorCode(7), u.Voice.EMB.ColorCode(), "the burst carries the repeater's color code")
 }

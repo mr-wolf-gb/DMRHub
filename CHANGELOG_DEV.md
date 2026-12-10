@@ -49,6 +49,9 @@ was reaching the SLR with the wrong EMB color code.
 
 - `go test ./internal/http/api/controllers/v1/repeaters -run TestPATCHRepeater` (pass)
 - `go test ./internal/dmr/servers/ipsc -run 'TestWithColorCode|TestTranslate|TestBuildVoice'` (pass)
+- `go test ./internal/dmr/servers/ipsc -run 'TestEgressCarriesTheRepeatersColorCode'` (pass):
+  a burst B with EMB CC 1 sent through the egress translator of a repeater stored
+  with CC 7 leaves as an IPSC voice packet with EMB CC 7
 - frontend `npm run test:unit` (793/793), `npm run build` (vue-tsc + Vite, pass)
 - `go vet` on the touched backend packages and `CGO_ENABLED=0 go build ./...` (pass)
 - AMBE server check: 408 frames encoded/decoded from espeak speech, no errors,
@@ -59,10 +62,13 @@ frames identical to `/opt/opendmr/dmr_codec`
 
 The binary was installed to `/usr/local/bin/DMRHub` and `dmrhub.service`
 restarted; the SLR re-registered (`IPSC peer registered peerID=13000203`).
-A `tcpdump` on `ens160`, UDP 62050, is running for 30 minutes against
+A `tcpdump` on `ens160`, UDP 62050, is running for one hour against
 `/tmp/ipsc-live.pcap` to confirm the outbound EMB is now 7 on a live browser
-call; that capture has not been taken yet. The new card inputs were not viewed
-in a browser. `go test ./...` was not run.
+call; that capture has not been taken yet. The egress path itself is covered by
+`TestEgressCarriesTheRepeatersColorCode`. The new card inputs were not viewed
+in a browser. `go test ./...` was not run. The operator confirmed that the
+DP4401 handhelds carry an encryption key, which is why the earlier capture showed
+the privacy bit set on every radio call.
 
 **Remaining work**
 
