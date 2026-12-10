@@ -7,6 +7,76 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-10 09:30 UTC — IPSC-007 — Enhanced Privacy proven on the live capture, cipher core added
+
+**Summary**
+
+Start of Enhanced Privacy (DMRA algorithm `0x21`, RC4 with a 40-bit key), so that the web radio can
+talk to radios that keep privacy switched on. Keys belong to the **repeater's key list** rather than
+to a talkgroup: in CPS the privacy key is a property of the channel, and a private call has no
+talkgroup at all, so a talkgroup-only design could never carry one. Each entry is a name, a key ID
+and 10 hex digits (40 bits). The PI header's key ID selects the entry on ingress; egress uses the
+same list.
+
+**Proof from the user's own traffic**
+
+The live capture `/tmp/ipsc-live.pcap` (calls at 07:30–07:57 UTC, key ID 35) was decrypted offline
+with the configured key using RC4(key‖MI), the 256-octet drop, 7 octets per 49-bit frame, 18 frames
+per superframe and the MI LFSR. Result judged by pitch continuity (fraction of consecutive frames
+whose fundamental moves by at most 10, speech ≥ 0.5, ciphertext ≈ 0.15):
+
+```
+right key: 0.72, 0.79, 0.89    wrong key: 0.19, 0.18, 0.19
+```
+
+Decoded audio is 6.1 s of speech with mean RMS 4285 and 227 of 305 frames above the noise gate. The
+three captured PI headers also pin the layout and the CRC: `21 10 23 …` is RC4 / feature set 0x10 /
+key ID 35, and CRC-CCITT (poly 0x1021, init 0) XOR `0x9696` reproduces `2D E0`, `CA EA` and `52 11`
+exactly. A parsing correction for later work: the IPSC authentication trailer is **10** octets
+(`ipscauth.TrailerLen`), not 4; a captured voice packet does not decode until 10 octets are stripped.
+
+**Files**
+
+- `internal/dmr/privacy/ep.go`: `Key` + `ParseKey` (case-insensitive, 10 hex digits, never formats
+  its value), `Keystream`, `AdvanceMI`, `Apply` (49-bit XOR, silence vector in clear), `Header`
+  parse/build with the masked CRC.
+- `internal/dmr/privacy/ep_test.go`: three on-air header vectors, independent RC4 and LFSR literal
+  vectors, round-trip, silence pass-through, key parsing and secret-absence assertions.
+- `IMPLEMENTATION_PLAN.md`: new task IPSC-007 with the key-location decision and the contract.
+
+**Tests executed**
+
+- `CGO_ENABLED=0 go test ./internal/dmr/privacy/` — pass (9 tests, 3 subtests).
+- `CGO_ENABLED=0 go vet ./internal/dmr/privacy/` — clean.
+- `gofmt -l internal/dmr/privacy/` — empty.
+
+**Results**
+
+The cipher core is `TESTED` against real on-air headers and an independent RC4 implementation. No
+storage, API, UI or protocol wiring exists yet, so the task is `PARTIALLY_IMPLEMENTED`: radios with
+privacy on are still recorded as ciphertext.
+
+**Known limitations**
+
+- The decryption proof ran in a temporary tool (`tmp_ep_decrypt/`), not in the product pipeline, and
+  that tool is not committed.
+- The key used for the proof is not in the repository, and must not be: the operator enters it, and a
+  test key is used for the unit tests.
+- Egress encryption needs the PI header written between the Voice LC Header and the first voice
+  burst, plus the embedded next-superframe MI in the C3 bits of each superframe; neither is written.
+
+**Remaining work**
+
+Key model and migration, owner/admin API that never returns the value, ingress decrypt in the IPSC
+path, egress encryption with the PI header and MI chain, the Radio Configuration key list UI, and
+integration tests on a privacy-configured repeater.
+
+**Commit hash**
+
+`PENDING` — commit made with this entry.
+
+---
+
 ## 2026-12-10 08:00 UTC — IPSC-006 — Air check: the privacy bit is still set on every radio PTT
 
 **Summary**
