@@ -62,19 +62,24 @@ frames identical to `/opt/opendmr/dmr_codec`
 
 The binary was installed to `/usr/local/bin/DMRHub` and `dmrhub.service`
 restarted; the SLR re-registered (`IPSC peer registered peerID=13000203`).
-A `tcpdump` on `ens160`, UDP 62050, is running for one hour against
-`/tmp/ipsc-live.pcap` to confirm the outbound EMB is now 7 on a live browser
-call; that capture has not been taken yet. The egress path itself is covered by
-`TestEgressCarriesTheRepeatersColorCode`. The new card inputs were not viewed
+A `tcpdump` on `ens160`, UDP 62050, captured live browser calls after the
+restart (`/tmp/ipsc-live.pcap`, 402 outbound voice packets). Every voice burst
+B–F carries EMB **CC 7** (335 packets); the 67 burst-A packets carry 0, which is
+correct because burst A has a SYNC pattern and no EMB. The 1206 AMBE frames
+unpacked cleanly and decode with 0 corrected bits; the decoded audio has mean
+RMS 3107, max 25704, and pocketsphinx recognises continuous speech. The human
+listening check in the radio is still pending. The egress path is also covered
+by `TestEgressCarriesTheRepeatersColorCode`. The new card inputs were not viewed
 in a browser. `go test ./...` was not run. The operator confirmed that the
 DP4401 handhelds carry an encryption key, which is why the earlier capture showed
 the privacy bit set on every radio call.
 
 **Remaining work**
 
-- Make a browser call, then decode `/tmp/ipsc-live.pcap` and confirm EMB cc=7
-  and intelligible AMBE.
-- Disable Privacy/Enhanced Privacy in CPS so radio→web audio can be decoded.
+- Confirm by ear that the radio now plays the browser audio (the capture proves
+  the AMBE and the color code are right).
+- Disable Privacy/Enhanced Privacy and remove the encryption key from the
+  DP4401 channels in CPS so radio→web audio can be decoded.
 
 **Commit hash**
 
