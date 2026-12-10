@@ -1771,3 +1771,49 @@ after it, DMRHub logs `200 GET /api/v1/userdb/13000003` and the web radio logs a
 
 **Next**: re-test browser audio with a call from the radio; if audio still does not play,
 the remaining suspect is the web radio's AMBE playback path, not the hub.
+
+## 2026-12-10 — Enhanced Privacy: follow the embedded next-superframe MI (IPSC-007/008)
+
+**Feature**: Motorola Enhanced Privacy audio in both directions
+**Status**: `PARTIALLY_IMPLEMENTED` — code and unit tests are in, on-air verification is not.
+
+**What changed**
+
+- `internal/dmr/privacy/iv.go` (new): `RewindMI`, `CRC4`, `GolayEncode2412`/`GolayDecode2412`,
+  `IVNibbles`, `SetIVNibble`, `EmbedIV`, `ExtractEmbeddedIV`, and a `Tracker` for the MI chain.
+  The decoder verifies codewords and repairs only the overall-parity bit; anything it cannot
+  trust is reported as damaged so the caller falls back on the LFSR prediction.
+- `internal/dmr/hub/{codec,privacy}.go`: the stream codec collects the on-air frames of each
+  superframe (`raw.VoiceSlots()`, before the rebuild), and at the last burst takes the embedded
+  MI when the codewords verify, using `AdvanceMI` only as a fallback. A disagreement logs
+  `Enhanced Privacy embedded MI disagreed with its prediction` with the counters.
+- `internal/dmr/servers/ipsc/privacy.go`: outbound encrypted superframes now carry their
+  successor's MI in the C3 bits, so a radio can verify the chain and join late.
+- `internal/dmr/transcode/record.go` + two call sites: diagnostic per-call PCM recorder, enabled
+  only by `DMRHUB_RECORD_AUDIO`. Remove or document before calling this done.
+
+**Why**: a radio repeats the NEXT superframe's MI in the C3 bits of the frames it sends, and
+applies the MI a superframe in advance. Our blind once-per-superframe `AdvanceMI` went out of
+step the moment one superframe was missed, which is exactly what "speech-shaped but unreadable"
+sounds like. Protocol facts were taken from Motorola patent EP2347540B1 and the GopherTrunk
+protocol notes (`internal/radio/dmr/voice/ep.go`, `gophertrunk.org/dmr-encryption.html`); no code
+was copied. Earlier conclusions in this file and in `PROJECT_STATUS.md` that the embedded MI was
+"not the blocker" came from inspecting the wrong four bits and are withdrawn.
+
+**Also settled**: `privacy.Apply` already leaves the AMBE+2 silence vector in clear while
+consuming its 7 keystream bytes, so the superframe does not drift across a pause.
+
+**Tests**: `CGO_ENABLED=0 go test ./internal/dmr/privacy/ ./internal/dmr/servers/ipsc/` pass
+(3.9 s), `./internal/dmr/hub/` passes (45 s). New coverage: IV nibble round-trip, rewind,
+tracker cases, and a hub test where a verified embedded MI overrides a wrong PI header.
+
+**Verified end to end**: build `CGO_ENABLED=0 go build -o bin/DMRHub .` installed to
+`/usr/local/bin/DMRHub` (12-10 13:26) and `dmrhub.service` restarted, active, browser reconnected.
+The earlier binary (11:57) predated the fix, so recordings up to `radio-54.pcm` were made with
+pre-fix code.
+
+**Not verified**: no radio has been keyed up against the new build yet. Ingress and egress
+intelligibility, and whether overwriting the C3 bits damages vocoder FEC on egress, are open.
+
+**Next**: key up from `13000003` and from the browser, listen to the new `radio-*.pcm` /
+`browser-*.pcm`, and read the mismatch log line if audio is still wrong.
