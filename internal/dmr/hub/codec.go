@@ -62,16 +62,23 @@ type streamCodec struct {
 	privacyKey  *privacy.Key
 	privacyMI   uint32
 	privacySeen bool
-	learns      bool
-	repeater    uint
-	slot        bool
-	det         transcode.ModeDetector
-	mode        codec2.Mode
-	noted       bool
-	ended       bool
-	need        bool
-	needAt      time.Time
-	tx          *transcoder
+	// privacyTrack follows the next-superframe MI the bursts embed, so that
+	// the chain survives a missed superframe or a late entry.
+	privacyTrack privacy.Tracker
+	// privacySlots collects the on-air frames of one superframe so that the
+	// embedded MI can be verified at its last burst.
+	privacySlots [privacy.FramesPerSuperframe][9]byte
+	privacyMask  uint8
+	learns       bool
+	repeater     uint
+	slot         bool
+	det          transcode.ModeDetector
+	mode         codec2.Mode
+	noted        bool
+	ended        bool
+	need         bool
+	needAt       time.Time
+	tx           *transcoder
 
 	mu   sync.Mutex
 	last time.Time

@@ -56,6 +56,8 @@ func (h *Hub) decryptPrivacy(packet *models.Packet, sc *streamCodec) {
 		key, found := h.RepeaterPrivacyKey(packet.Repeater, header.KeyID)
 		sc.privacySeen = true
 		sc.privacyMI = header.MI
+		sc.privacyTrack.SetHeaderMI(header.MI)
+		sc.privacyMask = 0
 		if !found {
 			sc.privacyKey = nil
 			slog.Info("Enhanced Privacy call without its key, leaving it encrypted",
@@ -79,6 +81,16 @@ func (h *Hub) decryptPrivacy(packet *models.Packet, sc *streamCodec) {
 	if idx < 0 || idx >= layer2.VoiceBurstsPerSuperframe {
 		return
 	}
+	// Keep the on-air frames before the rebuild overwrites them: the four C3
+	// bits of each one are the fragments of the next superframe's MI.
+	if idx == 0 {
+		sc.privacyMask = 0
+	}
+	slots := raw.VoiceSlots()
+	for k := range layer2.VoiceSlotsPerBurst {
+		sc.privacySlots[idx*layer2.VoiceSlotsPerBurst+k] = slots[k]
+	}
+	sc.privacyMask |= 1 << uint(idx) //nolint:gosec
 	frames, _ := raw.AMBEFrames()
 	out := make([]vocoder.AMBEFrame, len(frames))
 	copy(out, frames[:])
@@ -95,6 +107,36 @@ func (h *Hub) decryptPrivacy(packet *models.Packet, sc *streamCodec) {
 	raw.SetVoiceSlots(rebuilt.VoiceSlots())
 	packet.DMRData = raw
 	if idx == layer2.VoiceBurstsPerSuperframe-1 {
+		advancePrivacyMI(sc, packet)
+	}
+}
+
+// advancePrivacyMI moves the stream to the MI of its next superframe. A radio
+// repeats the next MI in the C3 bits of the superframe it just sent, so a
+// verified embedded value is authoritative; the LFSR only fills in when the
+// codewords are damaged or a burst is missing. The tracker keeps the chain
+// across a missed superframe and a late entry.
+func advancePrivacyMI(sc *streamCodec, packet *models.Packet) {
+	var embedded uint32
+	var corrected int
+	ok := false
+	if sc.privacyMask == 1<<layer2.VoiceBurstsPerSuperframe-1 {
+		embedded, corrected, ok = privacy.ExtractEmbeddedIV(sc.privacySlots)
+	}
+	before := sc.privacyTrack.Mismatches
+	if sc.privacyTrack.Known() || ok {
+		sc.privacyTrack.Next(embedded, ok, corrected)
+	}
+	if next, known := sc.privacyTrack.NextMI(); known {
+		sc.privacyMI = next
+	} else {
 		sc.privacyMI = privacy.AdvanceMI(sc.privacyMI)
+	}
+	if sc.privacyTrack.Mismatches > before {
+		slog.Info("Enhanced Privacy embedded MI disagreed with its prediction",
+			"repeater", packet.Repeater, "stream", packet.StreamID,
+			"embedded", ok, "corrected", corrected,
+			"mismatches", sc.privacyTrack.Mismatches,
+			"predicted", sc.privacyTrack.Predicted)
 	}
 }

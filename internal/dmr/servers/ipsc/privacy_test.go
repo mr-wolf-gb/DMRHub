@@ -138,7 +138,76 @@ func TestEncryptForRepeaterSetsTheCallUp(t *testing.T) {
 	back := make([]vocoder.AMBEFrame, layer2.VoiceSlotsPerBurst)
 	copy(back, got[:])
 	privacy.Apply(back, ks)
-	assert.Equal(t, clear, back, "the ingress cipher recovers the frames")
+	assert.Equal(t, clearWithoutC3(clear), clearWithoutC3(back), "the ingress cipher recovers the voice bits")
+}
+
+// clearWithoutC3 returns frames without the four C3 bits, which carry the
+// embedded MI on air and are not voice.
+func clearWithoutC3(frames []vocoder.AMBEFrame) [][7]byte {
+	out := make([][7]byte, len(frames))
+	for i := range frames {
+		out[i] = frames[i]
+		out[i][5] &^= 0x07
+		out[i][6] &^= 0x80
+	}
+	return out
+}
+
+// TestEncryptForRepeaterEmbedsTheNextMI checks that every superframe of an
+// encrypted call carries its next Message Indicator in the C3 bits, spread
+// over the three Golay codewords of the six bursts.
+func TestEncryptForRepeaterEmbedsTheNextMI(t *testing.T) {
+	t.Parallel()
+	s := privacyEgressServer(t)
+
+	_, pi := s.encryptForRepeater(egressVoiceLC(t, true), privacyEgressRepeater)
+	require.NotNil(t, pi)
+	piPayload, ok := layer2.RawBurst(pi.DMRData).MMDVMHostPayload(enums.DataTypePIHeader)
+	require.True(t, ok)
+	header, ok := privacy.ParseHeader(piPayload[:])
+	require.True(t, ok)
+
+	key := privacy.Key{ID: 35, Value: [5]byte{0x0A, 0x1B, 0x2C, 0x3D, 0x4E}}
+	mi := header.MI
+	for superframe := 0; superframe < 2; superframe++ {
+		var slots [privacy.FramesPerSuperframe][9]byte
+		for idx := 0; idx < layer2.VoiceBurstsPerSuperframe; idx++ {
+			var clear [layer2.VoiceSlotsPerBurst]vocoder.AMBEFrame
+			for k := range clear {
+				for b := range clear[k] {
+					clear[k][b] = byte(superframe*89 + idx*13 + k*5 + b + 1)
+				}
+				clear[k][6] &= 0x80
+			}
+			rawBurst, err := layer2.BuildVoiceBurst(clear, enums.VoiceBurstA, pdu.EmbeddedSignalling{}, [4]byte{}, layer2.SyncSourceBS)
+			require.NoError(t, err)
+			voice := models.Packet{Signature: string(dmrconst.CommandDMRD), Src: 1947, Dst: 16777215,
+				Repeater: privacyEgressRepeater, GroupCall: true, FrameType: dmrconst.FrameVoice,
+				DTypeOrVSeq: uint(idx), StreamID: 9001, DMRData: rawBurst}
+			enc, extra := s.encryptForRepeater(voice, privacyEgressRepeater)
+			require.Nil(t, extra)
+
+			got := layer2.RawBurst(enc.DMRData)
+			gotSlots := got.VoiceSlots()
+			for k := range layer2.VoiceSlotsPerBurst {
+				slots[idx*layer2.VoiceSlotsPerBurst+k] = gotSlots[k]
+			}
+
+			frames, _ := got.AMBEFrames()
+			back := make([]vocoder.AMBEFrame, len(frames))
+			copy(back, frames[:])
+			ks := privacy.Keystream(key, mi, privacy.SuperframeBytes)
+			privacy.Apply(back, ks[idx*layer2.VoiceSlotsPerBurst*privacy.FrameBytes:])
+			assert.Equal(t, clearWithoutC3(clear[:]), clearWithoutC3(back), "superframe %d burst %d", superframe, idx)
+		}
+
+		got, corrected, ok := privacy.ExtractEmbeddedIV(slots)
+		require.True(t, ok, "superframe %d must embed a valid MI", superframe)
+		assert.Zero(t, corrected)
+		want := privacy.AdvanceMI(mi)
+		assert.Equal(t, want, got, "superframe %d embeds its next MI", superframe)
+		mi = want
+	}
 }
 
 // TestEncryptForRepeaterPassesCiphertextThrough checks that a call this hub

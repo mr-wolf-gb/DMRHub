@@ -21,7 +21,6 @@ package hub
 
 import (
 	"testing"
-	"time"
 
 	"github.com/USA-RedDragon/DMRHub/internal/db/models"
 	"github.com/USA-RedDragon/DMRHub/internal/dmr/dmrconst"
@@ -67,6 +66,7 @@ func privacyCall(t *testing.T, key privacy.Key, mi uint32) (models.Packet, []mod
 
 	pi := packet(rawHeader, dmrconst.FrameDataSync, uint(enums.DataTypePIHeader))
 	bursts := make([]models.Packet, 0, layer2.VoiceBurstsPerSuperframe)
+	var slots [privacy.FramesPerSuperframe][9]byte
 	for idx := 0; idx < layer2.VoiceBurstsPerSuperframe; idx++ {
 		var three [layer2.VoiceSlotsPerBurst]vocoder.AMBEFrame
 		copy(three[:], clear[idx*3:idx*3+3])
@@ -77,12 +77,28 @@ func privacyCall(t *testing.T, key privacy.Key, mi uint32) (models.Packet, []mod
 		copy(encrypted[:], secret)
 		raw, err := layer2.BuildVoiceBurst(encrypted, enums.VoiceBurstA, pdu.EmbeddedSignalling{}, [4]byte{}, layer2.SyncSourceMS)
 		require.NoError(t, err)
+		got := raw.VoiceSlots()
+		copy(slots[idx*layer2.VoiceSlotsPerBurst:], got[:])
 		bursts = append(bursts, packet(raw, dmrconst.FrameVoice, uint(idx)))
 	}
-	// The last burst must use the next MI of the chain, so a second
-	// superframe is checked as well by advancing the header.
-	_ = time.Second
+	// A radio repeats the next superframe's MI in the C3 bits.
+	privacy.EmbedIV(&slots, privacy.AdvanceMI(mi))
+	for idx := range bursts {
+		raw := layer2.RawBurst(bursts[idx].DMRData)
+		var three [layer2.VoiceSlotsPerBurst][9]byte
+		copy(three[:], slots[idx*layer2.VoiceSlotsPerBurst:])
+		raw.SetVoiceSlots(three)
+		bursts[idx].DMRData = raw
+	}
 	return pi, bursts
+}
+
+// withoutC3 returns frame with the four C3 bits clear, which carry the
+// embedded MI on air and are not voice.
+func withoutC3(frame vocoder.AMBEFrame) vocoder.AMBEFrame {
+	frame[5] &^= 0x07
+	frame[6] &^= 0x80
+	return frame
 }
 
 // TestDecryptPrivacyTakesTheKeyOfTheHeader checks that a stream whose repeater
@@ -117,10 +133,49 @@ func TestDecryptPrivacyTakesTheKeyOfTheHeader(t *testing.T) {
 		h.decryptPrivacy(&burst, sc)
 		frames, _ := layer2.RawBurst(burst.DMRData).AMBEFrames()
 		for k := 0; k < layer2.VoiceSlotsPerBurst; k++ {
-			assert.Equalf(t, want[idx*3+k], frames[k], "burst %d frame %d", idx, k)
+			assert.Equalf(t, withoutC3(want[idx*3+k]), withoutC3(frames[k]), "burst %d frame %d", idx, k)
 		}
 	}
 	assert.Equal(t, privacy.AdvanceMI(mi), sc.privacyMI, "the MI advances after the last burst of the superframe")
+	assert.True(t, sc.privacyTrack.Known())
+}
+
+// TestDecryptPrivacyResyncsOnTheEmbeddedMI checks that a verified embedded MI
+// wins over a lost prediction, so that the next superframe decrypts even when
+// the header chain was wrong.
+func TestDecryptPrivacyResyncsOnTheEmbeddedMI(t *testing.T) {
+	t.Parallel()
+	h := NewHub(nil, nil, nil, nil)
+	t.Cleanup(func() { h.Stop(t.Context()) })
+
+	key, err := privacy.ParseKey(35, "0A1B2C3D4E")
+	require.NoError(t, err)
+	mi := uint32(0x0F21BBDC)
+	h.repeaters.entries.Store(privacyTestRepeater, cachedRepeater{keys: []privacy.Key{key}})
+
+	pi, bursts := privacyCall(t, key, mi)
+	// The header names something else, as a receiver that joined a damaged
+	// stream would have heard. The embedded MI is the authority.
+	wrong := mi ^ 0x00000001
+	header := privacy.Header{
+		Algorithm:   privacy.AlgorithmRC4,
+		FeatureSet:  privacy.FeatureSetDMRA,
+		KeyID:       key.ID,
+		MI:          wrong,
+		Destination: 16777215,
+	}
+	rawHeader, err := layer2.BuildDataBurst(header.Bytes(), enums.DataTypePIHeader, 1, layer2.SyncSourceMS)
+	require.NoError(t, err)
+	pi.DMRData = rawHeader
+
+	sc := &streamCodec{}
+	h.decryptPrivacy(&pi, sc)
+	assert.Equal(t, wrong, sc.privacyMI)
+
+	for idx := range bursts {
+		h.decryptPrivacy(&bursts[idx], sc)
+	}
+	assert.Equal(t, privacy.AdvanceMI(mi), sc.privacyMI, "the verified embedded MI resynchronizes the chain")
 }
 
 // TestDecryptPrivacyLeavesAnUnknownKeyEncrypted checks that a call whose key the

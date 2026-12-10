@@ -177,7 +177,15 @@ func (s *IPSCServer) encryptForRepeater(pkt models.Packet, repeaterID uint32) (m
 		slog.Warn("Cannot rebuild an encrypted voice burst", "repeater", repeaterID, "error", err)
 		return pkt, nil
 	}
-	raw.SetVoiceSlots(rebuilt.VoiceSlots())
+	// A radio that missed the Privacy Indicator header joins the call from the
+	// next superframe's MI in the C3 bits of these frames. Every burst of the
+	// superframe carries the same MI, spread over three Golay codewords.
+	nibs := privacy.IVNibbles(privacy.AdvanceMI(call.mi))
+	slots := rebuilt.VoiceSlots()
+	for k := range layer2.VoiceSlotsPerBurst {
+		privacy.SetIVNibble(&slots[k], nibs[idx*layer2.VoiceSlotsPerBurst+k])
+	}
+	raw.SetVoiceSlots(slots)
 	pkt.DMRData = raw
 	return pkt, nil
 }
