@@ -7,6 +7,59 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-10 08:00 UTC — IPSC-006 — Air check: the privacy bit is still set on every radio PTT
+
+**Summary**
+
+Decoded the Voice LC Header of every IPSC call in the live capture instead of trusting the
+`calls.sub_kind` column. Calls from `13000003` still carry a Service Options octet of **0x48**
+(privacy set) and a PI header, so the DP4401 has not stopped transmitting Enhanced Privacy. Browser
+calls on the same repeater carry **0x00** (clear), which is why they transcode.
+
+**Evidence (capture `/tmp/ipsc-privacy.pcap`, 07:46:37–07:57:49 UTC)**
+
+```
+time     peer     source    dest      SO     privacy   Voice LC
+07:57:48 13000203 13000003  16777215  0x48  ENCRYPTED 00 10 48 FF FF FF C6 5D 43
+07:56:53 13919479 198198    16777215  0x00  CLEAR     00 00 00 FF FF FF 03 06 36
+07:51:31 13919479 1947      16777215  0x00  CLEAR     00 00 00 FF FF FF 00 07 9B
+```
+
+- 158 PI headers in the window, all from `13000203`, i.e. the repeater announces privacy on every
+  radio call. A PI header is only sent for a privacy call.
+- `calls` rows 230–246 agree: every `13000003` call is `sub_kind=encrypted`; browser calls 231,
+  234–236, 238, 240, 243–245 are clear.
+- Journal: `Transmission ended kind=voice sub=encrypted src=13000003` at 08:52, 08:53, 08:55 (x2),
+  08:56 and 08:57 CEST.
+- The LC layout confirms the earlier identification: FLCO `00`, FID `10`, Service Options `48`,
+destination `FFFFFF`, source `C65D43` (13000003).
+
+**Files**
+
+`CHANGELOG_DEV.md`, `PROJECT_STATUS.md`. A temporary analyzer, `tmp_privacy_check/`, was used to
+read the capture; it is **not** committed and must be deleted before handover.
+
+**Tests executed**
+
+Only the analyzer itself (`go run ./tmp_privacy_check -pcap ...`). No product test was run; no
+product code changed.
+
+**Known limitations**
+
+- The CPS change has not happened yet, so the clear-voice path for a radio call is still unproven in
+  either direction.
+
+**Remaining work**
+
+- Set Privacy = None on the channel, write the codeplug, power-cycle, and re-run the same capture
+  check; the same table must show `0x00 CLEAR` for `13000003` and the PI headers must disappear.
+
+**Commit hash**
+
+`PENDING` — documentation-only commit made with this entry.
+
+---
+
 ## 2026-12-10 08:52 UTC — IPSC-006 — The radio's privacy is Enhanced Privacy (RC4), not RSA
 
 **Summary**
