@@ -54,6 +54,7 @@ var ErrInvalidCallsign = errors.New("invalid callsign")
 
 const (
 	maxTXPower        = 99
+	MaxTXPower        = maxTXPower
 	MaxColorCode      = 15
 	MaxRepeaterSlots  = 4
 	minLatitude       = -90
@@ -61,6 +62,7 @@ const (
 	minLongitude      = -180
 	maxLongitude      = 180
 	maxHeight         = 999
+	MaxHeight         = maxHeight
 	locationMaxLen    = 20
 	descriptionMaxLen = 20
 	urlMaxLen         = 124

@@ -97,6 +97,13 @@ type RepeaterPatch struct {
 	// RadioID.net does not list, so an owner or an admin enters them.
 	ColorCode *uint8 `json:"color_code"`
 	Slots     *uint8 `json:"slots"`
+	// RXFrequency, TXFrequency (Hz), TXPower (W) and Height (m) are the
+	// radio details of an IPSC repeater. IPSC does not report them, so an
+	// owner or an admin enters them as for the color code and the slots.
+	RXFrequency *uint   `json:"rx_frequency"`
+	TXFrequency *uint   `json:"tx_frequency"`
+	TXPower     *uint8  `json:"tx_power"`
+	Height      *uint16 `json:"height"`
 }
 
 // RepeaterRotatePasswordResponse is the answer to a rotation of the password

@@ -122,6 +122,16 @@ func (h *Hub) routingRepeater(id uint) (*models.Repeater, error) {
 	return h.cachedRepeater(id, false)
 }
 
+// RepeaterColorCode returns the on-air color code stored for a repeater.
+// It reports false when the repeater is unknown or has none set.
+func (h *Hub) RepeaterColorCode(id uint) (uint8, bool) {
+	rpt, err := h.routingRepeater(id)
+	if err != nil || rpt == nil || rpt.ColorCode == 0 {
+		return 0, false
+	}
+	return rpt.ColorCode, true
+}
+
 // waitRepeater is routingRepeater that waits for the database, for the
 // work that no burst waits on.
 func (h *Hub) waitRepeater(id uint) (*models.Repeater, error) {

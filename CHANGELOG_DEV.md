@@ -7,6 +7,75 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-10 08:30 UTC — IPSC-006 — Radio Configuration details and outbound color code
+
+**Summary**
+
+Two changes from the SLR 5500 / web-radio session.
+
+1. The Radio Configuration card showed `- Hz`, `0W` and no height for IPSC
+   repeaters because IPSC reports none of them: only MMDVM repeaters send an
+   RPTC configuration. The card now lets an owner or an admin edit the RX and
+   TX frequency (MHz in the form, Hz in the API and database), TX power (0–99 W)
+   and height (0–999 m) through the same `PATCH /repeaters/:id` as the color
+   code and timeslots.
+2. Outbound IPSC voice carried the color code of the source hotspot inside the
+   EMB. A capture of UDP 62050 showed every outbound voice burst B–F with
+   `EMB cc=1` while the SLR 5500 channel and its radios are CC 7; the radio
+   therefore saw a color-code change in the middle of the call. `IPSCServer.sendToDue`
+   now stamps the color code stored for the target repeater (when it is set) in
+   the EMB of voice bursts B–F. Burst A has a SYNC pattern and no EMB, and data
+   bursts are left alone.
+
+**Diagnosis from this session**
+
+The newest browser call (call 190, 06:47 UTC, Codec2 3200, 116 bursts) was
+replayed from `calls.call_data` through the hub's own chain: Codec2 decode →
+AMBE server encode → AMBE decode. All 342 frames decoded, the result is speech
+(a pocketsphinx pass recognises words), and the AMBE server round trip is
+byte-identical to the reference OpenDMR encoder, 408/408 `Good/Voice` frames.
+The AMBE server is not the fault. Radio→web audio remains impossible while the
+radios transmit privacy-encrypted calls (previous entry); browser→radio audio
+was reaching the SLR with the wrong EMB color code.
+
+**Files**
+
+`apimodels/repeater.go`, `controllers/v1/repeaters/repeaters.go`, `radio_test.go`,
+`models/repeater_configuration.go`, `RepeaterDetailsPage.vue`, `{en,fr}.json`,
+`internal/dmr/servers/ipsc/server.go`, `internal/dmr/servers/ipsc/colorcode_test.go`,
+`internal/dmr/hub/repeater_cache.go`.
+
+**Tests executed**
+
+- `go test ./internal/http/api/controllers/v1/repeaters -run TestPATCHRepeater` (pass)
+- `go test ./internal/dmr/servers/ipsc -run 'TestWithColorCode|TestTranslate|TestBuildVoice'` (pass)
+- frontend `npm run test:unit` (793/793), `npm run build` (vue-tsc + Vite, pass)
+- `go vet` on the touched backend packages and `CGO_ENABLED=0 go build ./...` (pass)
+- AMBE server check: 408 frames encoded/decoded from espeak speech, no errors,
+frames identical to `/opt/opendmr/dmr_codec`
+- browser call replay: 342 frames, AMBE encode errors 0
+
+**Results and limitations**
+
+The binary was installed to `/usr/local/bin/DMRHub` and `dmrhub.service`
+restarted; the SLR re-registered (`IPSC peer registered peerID=13000203`).
+A `tcpdump` on `ens160`, UDP 62050, is running for 30 minutes against
+`/tmp/ipsc-live.pcap` to confirm the outbound EMB is now 7 on a live browser
+call; that capture has not been taken yet. The new card inputs were not viewed
+in a browser. `go test ./...` was not run.
+
+**Remaining work**
+
+- Make a browser call, then decode `/tmp/ipsc-live.pcap` and confirm EMB cc=7
+  and intelligible AMBE.
+- Disable Privacy/Enhanced Privacy in CPS so radio→web audio can be decoded.
+
+**Commit hash**
+
+Pending (not committed in this entry).
+
+---
+
 ## 2026-12-09 15:25 UTC — Diagnosis — PAGE: privacy bit confirmed set on 13000203 (no code change)
 
 The questions from the previous entry are answered. A 15-minute capture of UDP

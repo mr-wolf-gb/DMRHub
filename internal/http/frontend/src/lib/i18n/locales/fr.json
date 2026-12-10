@@ -666,7 +666,7 @@
     "invites": "Invitations",
     "ipAddress": "Adresse IP",
     "ipscAuthenticationKey": "Clé d'authentification IPSC",
-    "ipscDoesNotReportTheColorCodeOrTheTimeslotsSetThem": "L'IPSC ne transmet pas le color code ni les timeslots d'un répéteur ; saisissez-les pour correspondre à sa configuration.",
+    "ipscDoesNotReportTheRadioConfigurationSetIt": "L'IPSC ne transmet pas la fréquence, la puissance, la hauteur, le color code ni les timeslots d'un répéteur ; saisissez-les pour correspondre à sa configuration.",
     "itIsNotRunning": "Il n'est pas en cours d'exécution.",
     "itKeepsRunningWithItsPreviousSettings": "Il continue de tourner avec ses réglages précédents.",
     "itStaysDisconnectedUntilYouPutTheNew": "Il reste déconnecté jusqu'à ce que la nouvelle valeur de {p1} soit saisie dans son logiciel et qu'il se reconnecte.",

@@ -666,7 +666,7 @@
     "invites": "Invites",
     "ipAddress": "IP Address",
     "ipscAuthenticationKey": "IPSC authentication key",
-    "ipscDoesNotReportTheColorCodeOrTheTimeslotsSetThem": "IPSC does not report the color code or the timeslots of a repeater; set them to match its configuration.",
+    "ipscDoesNotReportTheRadioConfigurationSetIt": "IPSC does not report the frequency, power, height, color code or timeslots of a repeater; set them to match its configuration.",
     "itIsNotRunning": "It is not running.",
     "itKeepsRunningWithItsPreviousSettings": "It keeps running with its previous settings.",
     "itStaysDisconnectedUntilYouPutTheNew": "It stays disconnected until you put the new {p1} in its software and it logs in with it.",

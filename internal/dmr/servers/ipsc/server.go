@@ -35,6 +35,7 @@ import (
 	"github.com/USA-RedDragon/DMRHub/internal/config"
 	"github.com/USA-RedDragon/DMRHub/internal/connlog"
 	"github.com/USA-RedDragon/DMRHub/internal/db/models"
+	"github.com/USA-RedDragon/DMRHub/internal/dmr/dmrconst"
 	"github.com/USA-RedDragon/DMRHub/internal/dmr/hub"
 	"github.com/USA-RedDragon/DMRHub/internal/dmr/lookup"
 	"github.com/USA-RedDragon/DMRHub/internal/dmr/servers"
@@ -42,6 +43,8 @@ import (
 	"github.com/USA-RedDragon/DMRHub/internal/ipfilter"
 	"github.com/USA-RedDragon/DMRHub/internal/metrics"
 	"github.com/USA-RedDragon/DMRHub/internal/monitoring"
+	"github.com/USA-RedDragon/dmrgo/v2/enums"
+	"github.com/USA-RedDragon/dmrgo/v2/layer2"
 	ipscwire "github.com/USA-RedDragon/dmrgo/v2/transport/ipsc"
 	ipscauth "github.com/USA-RedDragon/dmrgo/v2/transport/ipsc/ipscauth"
 	ipscsession "github.com/USA-RedDragon/dmrgo/v2/transport/ipsc/ipscsession"
@@ -1011,6 +1014,9 @@ func (s *IPSCServer) sendTo(repeaterID uint32, pkt models.Packet) {
 // sendToDue is sendTo for a packet that was due at due on the grid of the
 // replica that handed it over.
 func (s *IPSCServer) sendToDue(repeaterID uint32, pkt models.Packet, due time.Time) {
+	if cc, ok := s.egressColorCode(repeaterID); ok {
+		pkt = withColorCode(pkt, cc)
+	}
 	k := slotKey{peer: repeaterID, slot: pkt.Slot}
 	t := s.egressTranslator(repeaterID)
 	var before streamSnapshot
@@ -1032,6 +1038,43 @@ func (s *IPSCServer) sendToDue(repeaterID uint32, pkt models.Packet, due time.Ti
 		}
 		s.pacer.enqueue(k, pkt.StreamID, frame, frameEndsCall(frame), pkt, last, due)
 	}
+}
+
+// egressColorCode returns the color code that the repeater is programmed
+// with, so that a call from a source on another color code goes out on the
+// color code of the repeater's channel.
+func (s *IPSCServer) egressColorCode(repeaterID uint32) (enums.ColorCode, bool) {
+	if s.hub == nil {
+		return 0, false
+	}
+	cc, ok := s.hub.RepeaterColorCode(uint(repeaterID))
+	return enums.ColorCode(cc), ok
+}
+
+// withColorCode writes cc into the EMB of a voice burst B to F. The first
+// burst of a superframe has a SYNC pattern and no EMB, and the receiver
+// takes its color code from the Voice LC header, so it is left as it is.
+func withColorCode(pkt models.Packet, cc enums.ColorCode) models.Packet {
+	if pkt.FrameType != dmrconst.FrameVoice && pkt.FrameType != dmrconst.FrameVoiceSync {
+		return pkt
+	}
+	if pkt.DTypeOrVSeq == 0 || pkt.DTypeOrVSeq >= layer2.VoiceBurstsPerSuperframe {
+		return pkt
+	}
+	raw := layer2.RawBurst(pkt.DMRData)
+	emb := raw.EMB()
+	info, err := emb.Info()
+	if err != nil || info.ColorCode() == cc {
+		return pkt
+	}
+	if err := info.SetColorCode(cc); err != nil {
+		return pkt
+	}
+	if err := raw.SetEMB(info.EmbeddedSignalling()); err != nil {
+		return pkt
+	}
+	pkt.DMRData = raw
+	return pkt
 }
 
 func frameEndsCall(frame []byte) bool {

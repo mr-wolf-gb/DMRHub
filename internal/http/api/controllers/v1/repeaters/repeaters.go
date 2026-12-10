@@ -56,6 +56,9 @@ const (
 	keyRepeaters           = "repeaters"
 	keyTotal               = "total"
 	msgNoRepeater          = "Repeater does not exist"
+	// maxFrequency is the highest RX or TX frequency, in Hz, that a
+	// repeater may be given: 1 GHz, above every DMR band.
+	maxFrequency = 1_000_000_000
 )
 
 const (
@@ -1047,6 +1050,34 @@ func PATCHRepeater(c *gin.Context) {
 			return
 		}
 		repeater.Slots = uint(*json.Slots)
+	}
+	if json.RXFrequency != nil {
+		if *json.RXFrequency > maxFrequency {
+			c.JSON(http.StatusBadRequest, gin.H{errorKey: "The RX frequency of a repeater is too high"})
+			return
+		}
+		repeater.RXFrequency = *json.RXFrequency
+	}
+	if json.TXFrequency != nil {
+		if *json.TXFrequency > maxFrequency {
+			c.JSON(http.StatusBadRequest, gin.H{errorKey: "The TX frequency of a repeater is too high"})
+			return
+		}
+		repeater.TXFrequency = *json.TXFrequency
+	}
+	if json.TXPower != nil {
+		if *json.TXPower > models.MaxTXPower {
+			c.JSON(http.StatusBadRequest, gin.H{errorKey: "The TX power of a repeater must be 0 to 99 W"})
+			return
+		}
+		repeater.TXPower = *json.TXPower
+	}
+	if json.Height != nil {
+		if *json.Height > models.MaxHeight {
+			c.JSON(http.StatusBadRequest, gin.H{errorKey: "The height of a repeater must be 0 to 999 m"})
+			return
+		}
+		repeater.Height = *json.Height
 	}
 
 	err = db.Save(repeater).Error

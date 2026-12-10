@@ -284,15 +284,48 @@
               </div>
               <div class="detail-row">
                 <dt class="detail-label">{{ t('text.rxFrequency') }}</dt>
-                <dd class="detail-value">{{ formatFrequency(repeater.rx_frequency) }}</dd>
+                <dd class="detail-value">
+                  <ShadInput
+                    v-if="canEditCodec"
+                    v-model.number="radioRxMHz"
+                    type="number"
+                    min="0"
+                    step="0.0001"
+                    class="h-8 w-32"
+                    data-test="radio-rx-frequency"
+                  />
+                  <template v-else>{{ formatFrequency(repeater.rx_frequency) }}</template>
+                </dd>
               </div>
               <div class="detail-row">
                 <dt class="detail-label">{{ t('text.txFrequency') }}</dt>
-                <dd class="detail-value">{{ formatFrequency(repeater.tx_frequency) }}</dd>
+                <dd class="detail-value">
+                  <ShadInput
+                    v-if="canEditCodec"
+                    v-model.number="radioTxMHz"
+                    type="number"
+                    min="0"
+                    step="0.0001"
+                    class="h-8 w-32"
+                    data-test="radio-tx-frequency"
+                  />
+                  <template v-else>{{ formatFrequency(repeater.tx_frequency) }}</template>
+                </dd>
               </div>
               <div class="detail-row">
                 <dt class="detail-label">{{ t('text.txPower') }}</dt>
-                <dd class="detail-value">{{ repeater.tx_power }}W</dd>
+                <dd class="detail-value">
+                  <ShadInput
+                    v-if="canEditCodec"
+                    v-model.number="radioPower"
+                    type="number"
+                    min="0"
+                    max="99"
+                    class="h-8 w-24"
+                    data-test="radio-tx-power"
+                  />
+                  <template v-else>{{ repeater.tx_power }}W</template>
+                </dd>
               </div>
               <div class="detail-row">
                 <dt class="detail-label">{{ t('text.colorCode') }}</dt>
@@ -324,13 +357,24 @@
                   <template v-else>{{ repeater.slots }}</template>
                 </dd>
               </div>
-              <div v-if="repeater.height" class="detail-row">
+              <div v-if="repeater.height || canEditCodec" class="detail-row">
                 <dt class="detail-label">{{ t('text.height') }}</dt>
-                <dd class="detail-value">{{ repeater.height }}m</dd>
+                <dd class="detail-value">
+                  <ShadInput
+                    v-if="canEditCodec"
+                    v-model.number="radioHeight"
+                    type="number"
+                    min="0"
+                    max="999"
+                    class="h-8 w-24"
+                    data-test="radio-height"
+                  />
+                  <template v-else>{{ repeater.height }}m</template>
+                </dd>
               </div>
             </dl>
             <div v-if="canEditCodec" class="mt-4 flex flex-col gap-2">
-              <p class="text-sm text-muted-foreground">{{ t('text.ipscDoesNotReportTheColorCodeOrTheTimeslotsSetThem') }}</p>
+              <p class="text-sm text-muted-foreground">{{ t('text.ipscDoesNotReportTheRadioConfigurationSetIt') }}</p>
               <div class="flex items-center gap-3">
                 <ShadButton type="button" :disabled="radioSaving" data-test="radio-save" @click="saveRadio">{{ t('text.save') }}</ShadButton>
                 <span
@@ -713,6 +757,10 @@ export default {
       codecFailed: false,
       radioColorCode: 0,
       radioSlots: 0,
+      radioRxMHz: 0,
+      radioTxMHz: 0,
+      radioPower: 0,
+      radioHeight: 0,
       radioSaving: false,
       radioMessage: '',
       radioFailed: false,
@@ -870,6 +918,10 @@ export default {
           this.codecs = { ts1: slotCodec(res.data?.ts1_codec), ts2: slotCodec(res.data?.ts2_codec) };
           this.radioColorCode = res.data?.color_code ?? 0;
           this.radioSlots = res.data?.slots ?? 0;
+          this.radioRxMHz = (res.data?.rx_frequency ?? 0) / 1000000;
+          this.radioTxMHz = (res.data?.tx_frequency ?? 0) / 1000000;
+          this.radioPower = res.data?.tx_power ?? 0;
+          this.radioHeight = res.data?.height ?? 0;
           this.loading = false;
         })
         .catch((err) => {
@@ -989,7 +1041,14 @@ export default {
         });
     },
     saveRadio() {
-      const body = { color_code: this.radioColorCode, slots: this.radioSlots };
+      const body = {
+        color_code: this.radioColorCode,
+        slots: this.radioSlots,
+        rx_frequency: Math.round(this.radioRxMHz * 1000000),
+        tx_frequency: Math.round(this.radioTxMHz * 1000000),
+        tx_power: this.radioPower,
+        height: this.radioHeight,
+      };
       this.radioSaving = true;
       this.radioMessage = '';
       this.radioFailed = false;
