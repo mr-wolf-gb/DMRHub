@@ -1817,3 +1817,32 @@ intelligibility, and whether overwriting the C3 bits damages vocoder FEC on egre
 
 **Next**: key up from `13000003` and from the browser, listen to the new `radio-*.pcm` /
 `browser-*.pcm`, and read the mismatch log line if audio is still wrong.
+
+## 2026-12-10 — Decisive finding: the software AMBE vocoder is the fault, not privacy
+
+**Method**: took the browser recording already confirmed good (`hub-browser-2`, Codec2 path, no
+AMBE involved), encoded it to AMBE and decoded it straight back with the same
+`ambeserver` (`/usr/local/sbin/ambeserver`, OpenDMR/mbelib, `mbe_processAmbe2450Data`) at
+`127.0.0.1:2460`, and had the user listen. **Result: not intelligible.** The same user listened to
+a full offline replica of the radio path — capture from the wire, decrypt with the operator key
+and MI chain, decode with that vocoder — and reported it identical to the live recording.
+
+**Conclusion**: every radio call crosses that vocoder in both directions. It destroys clean
+speech on its own, which explains the observations that the cipher could not: radio audio
+unintelligible no matter what the decryption does, decrypt-vs-clear measurements barely differing,
+the radio not hearing the browser, and the browser direction being fine because Codec2 never
+touches AMBE.
+
+**Ruled out, with evidence**: MI chain (live `mask=63 embedded=true corrected=0 mismatches=0` on
+every superframe, and four captures); the operator key (database value equals the configured key,
+compared without printing it); the RC4 construction (matches GopherTrunk's documented
+implementation exactly); bit order, frame order, 56-bit vs 49-bit span, slot-level XOR and
+byte-swapped MI (all tested against a real call through the vocoder, none helps).
+
+**Status**: `PARTIALLY_IMPLEMENTED` and unchanged for privacy. The blocker is now the vocoder
+service. Next: establish whether the OpenDMR encoder or the mbelib decoder half is at fault
+(`/opt/opendmr`, `dmr_codec.cpp`, `opendmr.cpp`), and replace or repair it. The round-trip test is
+the regression check: clean PCM in must come back intelligible.
+
+**Scaffolding**: `/tmp/epv` (`--rt`, `--decode`, `--michain`) and the PCM recorder remain
+diagnostic only. The live capture is `/tmp/live-ep.pcap`.
