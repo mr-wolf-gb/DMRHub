@@ -1735,3 +1735,39 @@ Key findings:
 `c7dd1346` — tracking bootstrap commit containing this entry.
 
 ---
+
+## 2026-12-10 — userdb lookup falls back to locally allocated IDs
+
+**Task**: unblock the ONPC web radio's ID resolution (found while debugging silent audio).
+
+**Why**: the web radio (`srv-dmrhub-radio`, Rust API) resolves every lastheard source ID
+through `GET /api/v1/userdb/:id`. DMRHub only answered from the RadioID.net mirror, so
+ONPC's internally allocated IDs (`13000003`, `13000000`) returned 404 and the web radio
+turned them into 502 for the browser on every poll. That path failed identically for
+clear and encrypted calls, which matches the report that the browser never had audio even
+before privacy was added.
+
+**What changed**: `internal/http/api/controllers/v1/userdb/userdb.go` now falls back to
+`models.RadioIDOwner` when RadioID has no entry: a user's own ID or any second radio ID
+they own answers 200 with that user's callsign. Unknown IDs still answer 404, invalid IDs
+400, and a database failure 500. No new endpoint, no contract change; the response is the
+existing `UserDBResponse` shape.
+
+**Behaviour change**: an ID that is not in RadioID but belongs to a local user is now
+reported as found instead of 404. This is deliberate: the hub hands those IDs out itself,
+so it can never be correct to reject them as unknown to an external registry.
+
+**Not addressed**: `13000000` (the network master ID used in CSBK) still answers 404
+because it belongs to no user or repeater. That is accurate, not a bug.
+
+**Tests**: `CGO_ENABLED=0 go test ./internal/http/api/controllers/v1/userdb/` — pass
+(new: local user ID, owned radio ID, unknown ID, invalid ID). `go vet` on the package
+clean, `gofmt` clean.
+
+**Verified end to end**: binary built, installed, `dmrhub.service` restarted (active).
+Before the fix the web radio log showed `404 User not found in RadioID database` → 502;
+after it, DMRHub logs `200 GET /api/v1/userdb/13000003` and the web radio logs a single
+502 only for `13000000`.
+
+**Next**: re-test browser audio with a call from the radio; if audio still does not play,
+the remaining suspect is the web radio's AMBE playback path, not the hub.
