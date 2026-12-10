@@ -388,6 +388,54 @@
           </CardContent>
         </Card>
 
+        <!-- Privacy keys -->
+        <Card v-if="canEditCodec">
+          <CardHeader>
+            <CardTitle>{{ t('text.privacyKeys') }}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p class="text-sm text-muted-foreground">{{ t('text.privacyKeysHelp') }}</p>
+            <div v-for="(key, i) in privacyKeys" :key="i" class="mt-3 flex flex-wrap items-end gap-2" data-test="privacy-key-row">
+              <label class="flex flex-col gap-1 text-sm">
+                <span class="text-muted-foreground">{{ t('text.privacyKeyName') }}</span>
+                <ShadInput v-model="key.name" maxlength="64" class="h-8 w-40" data-test="privacy-key-name" />
+              </label>
+              <label class="flex flex-col gap-1 text-sm">
+                <span class="text-muted-foreground">{{ t('text.privacyKeyId') }}</span>
+                <ShadInput v-model.number="key.key_id" type="number" min="1" max="255" class="h-8 w-20" data-test="privacy-key-id" />
+              </label>
+              <label class="flex flex-col gap-1 text-sm">
+                <span class="text-muted-foreground">{{ t('text.privacyKeyValue') }}</span>
+                <ShadInput
+                  v-model="key.key"
+                  :placeholder="key.has_key ? t('text.privacyKeyKeep') : '0A1B2C3D4E'"
+                  maxlength="10"
+                  autocomplete="off"
+                  class="h-8 w-40 font-mono"
+                  data-test="privacy-key-value"
+                />
+              </label>
+              <ShadButton type="button" variant="secondary" class="h-8" data-test="privacy-key-remove" @click="removePrivacyKey(i)">
+                {{ t('text.remove') }}
+              </ShadButton>
+            </div>
+            <div class="mt-4 flex flex-wrap items-center gap-3">
+              <ShadButton type="button" variant="secondary" data-test="privacy-key-add" @click="addPrivacyKey">
+                {{ t('text.addPrivacyKey') }}
+              </ShadButton>
+              <ShadButton type="button" :disabled="privacySaving" data-test="privacy-key-save" @click="savePrivacyKeys">
+                {{ t('text.save') }}
+              </ShadButton>
+              <span
+                v-if="privacyMessage"
+                class="text-sm"
+                :class="privacyFailed ? 'text-destructive' : 'text-muted-foreground'"
+                data-test="privacy-key-message"
+              >{{ privacyMessage }}</span>
+            </div>
+          </CardContent>
+        </Card>
+
         <!-- Location & Owner -->
         <Card>
           <CardHeader>
@@ -588,7 +636,7 @@ import OnAirCard from '@/components/OnAirCard.vue';
 import OfflineAlertCard from '@/components/OfflineAlertCard.vue';
 import { resetText, type OnAirCall } from '@/lib/sysop';
 import Talkgroup from '@/components/Talkgroup.vue';
-import { repeaterOnline } from '@/services/repeater';
+import { getPrivacyKeys, putPrivacyKeys, repeaterOnline } from '@/services/repeater';
 import User from '@/components/User.vue';
 import { lastHeardColumns } from '@/lib/lastHeardColumns';
 import { connectKind } from '@/lib/enroll';
@@ -720,6 +768,7 @@ export default {
       this.fetchCosysops();
       this.fetchLastheard();
       this.fetchLocalGroups();
+      this.fetchPrivacyKeys();
       this.socket = ws.connect(getWebsocketURI() + '/calls', this.onWebsocketMessage);
       this.timeInterval = setInterval(() => { this.now = Date.now(); }, 30000);
     }
@@ -764,6 +813,10 @@ export default {
       radioSaving: false,
       radioMessage: '',
       radioFailed: false,
+      privacyKeys: [] as { name: string; key_id: number; key: string; has_key: boolean }[],
+      privacySaving: false,
+      privacyMessage: '',
+      privacyFailed: false,
       cosysops: null as Cosysops | null,
       cosysopsRetry: null as ReturnType<typeof setTimeout> | null,
       cosysopsDelay: COSYSOPS_RETRY_MS,
@@ -1039,6 +1092,39 @@ export default {
         .finally(() => {
           this.codecSaving = false;
         });
+    },
+    async fetchPrivacyKeys() {
+      try {
+        const keys = await getPrivacyKeys(this.repeaterID);
+        this.privacyKeys = keys.map((k) => ({ name: k.name, key_id: k.key_id, key: '', has_key: k.has_key }));
+      } catch {
+        // A user who may not manage the keys sees no list; the card is hidden.
+        this.privacyKeys = [];
+      }
+    },
+    addPrivacyKey() {
+      this.privacyKeys.push({ name: '', key_id: 1, key: '', has_key: false });
+    },
+    removePrivacyKey(index: number) {
+      this.privacyKeys.splice(index, 1);
+    },
+    async savePrivacyKeys() {
+      this.privacySaving = true;
+      this.privacyMessage = '';
+      this.privacyFailed = false;
+      try {
+        await putPrivacyKeys(
+          this.repeaterID,
+          this.privacyKeys.map((k) => ({ name: k.name, key_id: Number(k.key_id), key: k.key || undefined })),
+        );
+        this.privacyMessage = this.t('text.privacyKeysSaved');
+        await this.fetchPrivacyKeys();
+      } catch (e) {
+        this.privacyFailed = true;
+        this.privacyMessage = errorText(e, this.t('text.tryAgainLater'));
+      } finally {
+        this.privacySaving = false;
+      }
     },
     saveRadio() {
       const body = {

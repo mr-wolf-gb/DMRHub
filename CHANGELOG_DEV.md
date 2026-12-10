@@ -7,6 +7,79 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-10 10:20 UTC — IPSC-007 — Encrypted calls wired in both directions
+
+**Summary**
+
+With a key configured, a privacy call now reaches the web radio, and audio the hub sends to a
+privacy-configured repeater goes out encrypted. The key list belongs to the repeater (see the 09:30
+entry): the Privacy Indicator header's key ID selects it, so group and private calls take the same
+path.
+
+- **Ingress.** When the hub sees a PI header whose key ID matches a key of the incoming repeater it
+  keeps the MI on the stream and XORs each 49-bit voice frame back to clear before the transcoder
+  and call tracker see it; the MI advances at the end of every superframe. The PI header and the
+  LC are untouched, so the call is still marked as privacy on air. A stream the hub has no key for
+  is forwarded as ciphertext instead of being guessed at.
+- **Egress.** `IPSCServer.sendToDue` encrypts a call for a repeater with keys: the Voice LC Header
+  gets the privacy bit, a PI header with a fresh random MI follows it, and every voice burst is
+  encrypted with that MI's keystream, advancing per superframe. The lowest configured key ID is
+  used, since a channel carries one active key and the list holds the spares. A packet already
+  marked as ciphertext (`models.Packet.Encrypted`) is passed through rather than double-encrypted.
+- **Storage and API.** `repeater_privacy_keys` table, migration `202612100930` (rollback drops it),
+  `GET`/`PUT /repeaters/:id/privacy-keys` for the owner or an admin. Responses never carry a value,
+  and an entry without a value keeps the stored key.
+- **UI.** The repeater page has a Privacy keys card: name, key ID, 10-hex value, add/remove and save.
+  A stored key shows `Stored` as its placeholder, so a rename never needs the secret again.
+
+**Files**
+
+`db/models/packet.go` (`Encrypted`), `db/models/repeater_privacy_key.go` + test,
+`db/migration/202612100930_add_repeater_privacy_keys.go` + test, `db/db.go`, `db/migration/migrations.go`,
+`dmr/hub/{codec,routing,transcoding,repeater_cache}.go`, `dmr/hub/privacy.go` + internal test,
+`dmr/servers/ipsc/{server,privacy}.go` + test, `http/api/apimodels/repeater.go`,
+`controllers/v1/repeaters/privacys.go` + test, `routes.go`, `services/repeater.ts`,
+`RepeaterDetailsPage.vue`, `{en,fr}.json`.
+
+**Tests executed**
+
+- `CGO_ENABLED=0 go test -count=1 ./internal/dmr/privacy/ ./internal/dmr/hub/ ./internal/dmr/servers/ipsc/ ./internal/db/models/ ./internal/db/migration/ ./internal/http/api/controllers/v1/repeaters/` — all pass.
+- New tests: `TestDecryptPrivacyTakesTheKeyOfTheHeader`, `TestDecryptPrivacyLeavesAnUnknownKeyEncrypted`,
+  `TestEncryptForRepeaterSetsTheCallUp`, `TestEncryptForRepeaterPassesCiphertextThrough`,
+  `TestEncryptForRepeaterLeavesARepeaterWithoutKeys`, `TestSetRepeaterPrivacyKeys*`,
+  `TestAddRepeaterPrivacyKeys*`, `TestPrivacyKeysRoundTrip`, `TestPrivacyKeysAuthorization`,
+  `TestPrivacyKeysValidation`.
+- `CGO_ENABLED=0 go build ./...`, `go vet` on the touched packages and `gofmt` — clean.
+- Frontend: `npm run build:tsc` clean, ESLint clean on both changed files, i18n catalog Vitest 3/3.
+
+**Known limitations and risks**
+
+- **Not verified on air.** No radio has received an encrypted call from the hub yet, and nothing has
+  decrypted a live call through the product path (only through the temporary tool, whose proof is
+  in the 09:30 entry). The task stays `PARTIALLY_IMPLEMENTED`.
+- **The C3 embedded next-superframe MI is not written.** A radio that joins a call in progress has
+  only its MI prediction to go on; a radio present from keyup should follow the LFSR. If a DP4401
+  will not decode the outbound audio, this is the first thing to add (18 nibbles at bits 71/67/63/59,
+  three Golay(24,12) codewords plus CRC-4, naming the NEXT superframe).
+- Outbound encryption starts at the Voice LC Header. A stream that begins mid-call (late entry) gets
+  no PI header and therefore no encryption until the next call.
+- Only IPSC egress is encrypted; OpenBridge and MMDVM pass calls through as before.
+- A repeater with several keys always uses the lowest key ID on egress; per-talkgroup key selection
+  would be a later change.
+
+**Remaining work**
+
+Deploy this build to the test server, set key ID 35 (10 hex digits) on repeater `13000203` in the web
+UI, then check: a radio call appears in the web radio as speech, a browser call is intelligible on
+the DP4401, and the capture shows a PI header from the hub. If the radio stays silent, add the C3
+embedded MI. Cleanup of the transient state maps on call end is also worth adding.
+
+**Commit hash**
+
+`PENDING` — commit made with this entry.
+
+---
+
 ## 2026-12-10 09:30 UTC — IPSC-007 — Enhanced Privacy proven on the live capture, cipher core added
 
 **Summary**

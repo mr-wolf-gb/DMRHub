@@ -35,6 +35,7 @@ import (
 	"github.com/USA-RedDragon/DMRHub/internal/clock"
 	"github.com/USA-RedDragon/DMRHub/internal/db/models"
 	"github.com/USA-RedDragon/DMRHub/internal/dmr/lookup"
+	"github.com/USA-RedDragon/DMRHub/internal/dmr/privacy"
 	"github.com/USA-RedDragon/DMRHub/internal/pubsub"
 	"github.com/puzpuzpuz/xsync/v4"
 	"gorm.io/gorm"
@@ -47,6 +48,7 @@ const (
 
 type cachedRepeater struct {
 	rpt        *models.Repeater
+	keys       []privacy.Key
 	at         time.Time
 	gen        uint64
 	refreshing *atomic.Bool
@@ -84,11 +86,11 @@ func (c *repeaterCache) bump() uint64 {
 	return c.gen
 }
 
-func (c *repeaterCache) store(id uint, rpt *models.Repeater, gen uint64, now time.Time) {
+func (c *repeaterCache) store(id uint, rpt *models.Repeater, keys []privacy.Key, gen uint64, now time.Time) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.gen == gen {
-		c.entries.Store(id, cachedRepeater{rpt: rpt, at: now, gen: gen, refreshing: &atomic.Bool{}})
+		c.entries.Store(id, cachedRepeater{rpt: rpt, keys: keys, at: now, gen: gen, refreshing: &atomic.Bool{}})
 		return
 	}
 	c.entries.Compute(id, func(cur cachedRepeater, loaded bool) (cachedRepeater, xsync.ComputeOp) {
@@ -167,13 +169,63 @@ func (h *Hub) loadRepeater(id uint, gen uint64) (*models.Repeater, error) {
 	}
 	rpt, err := models.FindRepeaterByID(h.db, id)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		h.repeaters.store(id, nil, gen, h.clock.Now())
+		h.repeaters.store(id, nil, nil, gen, h.clock.Now())
 	}
 	if err != nil {
 		return nil, fmt.Errorf("finding repeater %d: %w", id, err)
 	}
-	h.repeaters.store(id, &rpt, gen, h.clock.Now())
+	h.repeaters.store(id, &rpt, h.loadPrivacyKeys(id), gen, h.clock.Now())
 	return &rpt, nil
+}
+
+// loadPrivacyKeys reads the Enhanced Privacy keys of a repeater for the
+// repeater cache, off the packet path. A read that fails keeps no key, so
+// calls of that repeater stay ciphertext instead of being guessed at.
+func (h *Hub) loadPrivacyKeys(id uint) []privacy.Key {
+	if h.db == nil {
+		return nil
+	}
+	rows, err := models.RepeaterPrivacyKeys(h.db, id)
+	if err != nil {
+		slog.Error("Cannot read the privacy keys of a repeater", "repeaterID", id, "error", err)
+		return nil
+	}
+	keys := make([]privacy.Key, 0, len(rows))
+	for _, row := range rows {
+		key, ok := row.PrivacyKey()
+		if !ok {
+			slog.Warn("Ignoring a malformed privacy key", "repeaterID", id, "keyID", row.KeyID)
+			continue
+		}
+		keys = append(keys, key)
+	}
+	return keys
+}
+
+// RepeaterPrivacyKeys returns the configured keys of a repeater in key ID
+// order, from the cache only, so the packet path never waits for the
+// database. The slice is shared and must not be modified.
+func (h *Hub) RepeaterPrivacyKeys(id uint) []privacy.Key {
+	if e, ok := h.repeaters.entries.Load(id); ok {
+		return e.keys
+	}
+	return nil
+}
+
+// RepeaterPrivacyKey returns the configured key of a repeater with keyID. It
+// reads the cache only, so the packet path never waits for the database, and
+// reports false when the key is unknown.
+func (h *Hub) RepeaterPrivacyKey(id uint, keyID uint8) (privacy.Key, bool) {
+	e, ok := h.repeaters.entries.Load(id)
+	if !ok {
+		return privacy.Key{}, false
+	}
+	for _, key := range e.keys {
+		if key.ID == keyID {
+			return key, true
+		}
+	}
+	return privacy.Key{}, false
 }
 
 func (h *Hub) refreshRepeater(id uint, old cachedRepeater) {
@@ -182,7 +234,7 @@ func (h *Hub) refreshRepeater(id uint, old cachedRepeater) {
 		slog.Error("Cannot reload a repeater, keeping the old one", "repeaterID", id, "error", err)
 		h.repeaters.entries.Compute(id, func(cur cachedRepeater, loaded bool) (cachedRepeater, xsync.ComputeOp) {
 			if loaded && cur.refreshing == old.refreshing {
-				return cachedRepeater{rpt: cur.rpt, at: h.clock.Now(), gen: cur.gen, refreshing: &atomic.Bool{}}, xsync.UpdateOp
+				return cachedRepeater{rpt: cur.rpt, keys: cur.keys, at: h.clock.Now(), gen: cur.gen, refreshing: &atomic.Bool{}}, xsync.UpdateOp
 			}
 			return cur, xsync.CancelOp
 		})

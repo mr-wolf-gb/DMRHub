@@ -61,6 +61,12 @@ type Packet struct {
 	Codec   uint8 `msg:"-"`
 	Copy    bool  `msg:"-"`
 	HasCopy bool  `msg:"-"`
+
+	// Encrypted marks a burst whose voice is still ciphertext, because no
+	// configured key matched it. Such a burst must not be encrypted again on
+	// its way to another repeater, so it goes out as it came. It is not part
+	// of the DMRD packet.
+	Encrypted bool `msg:"-"`
 }
 
 func (p Packet) Equal(other Packet) bool {

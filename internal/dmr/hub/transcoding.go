@@ -99,7 +99,7 @@ func (h *Hub) Transcoder() *transcode.Service {
 // source slot. A Voice LC Header or Terminator whose LC fails its check has
 // no copy, so every target gets it as it came.
 func (h *Hub) prepareCopy(ctx context.Context, packet *models.Packet, sc *streamCodec, sourceName string) (*transcoder, *copyTicket) {
-	if sc == nil || packet.Codec == uint8(transcode.CodecUnknown) || sc.encrypted || !h.transcoder.Enabled() {
+	if sc == nil || packet.Codec == uint8(transcode.CodecUnknown) || (sc.encrypted && sc.privacyKey == nil) || !h.transcoder.Enabled() {
 		return nil, nil
 	}
 	if isVoiceLC(packet) && !transcode.LCValid(packet) {

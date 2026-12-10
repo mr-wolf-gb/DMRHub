@@ -91,6 +91,9 @@ type IPSCServer struct {
 
 	egressMu sync.Mutex
 	egress   map[uint32]*peerTranslator
+	// egressCrypto holds the key and Message Indicator of every outbound
+	// call that the repeater's privacy keys make encrypted.
+	egressCrypto *egressPrivacy
 
 	pacer *pacer
 
@@ -178,17 +181,18 @@ const (
 func NewIPSCServer(cfg *config.Config, hub *hub.Hub, db *gorm.DB) *IPSCServer {
 	c := hub.Clock()
 	s := &IPSCServer{
-		clock:      c,
-		cfg:        cfg,
-		db:         db,
-		hub:        hub,
-		localID:    cfg.DMR.IPSC.NetworkID,
-		peers:      map[uint32]*peerState{},
-		epoch:      c.Now(),
-		done:       make(chan struct{}),
-		translator: newTranslator(c, cfg.DMR.IPSC.NetworkID),
-		egress:     map[uint32]*peerTranslator{},
-		monitor:    monitoring.DefaultEmitter(),
+		clock:        c,
+		cfg:          cfg,
+		db:           db,
+		hub:          hub,
+		localID:      cfg.DMR.IPSC.NetworkID,
+		peers:        map[uint32]*peerState{},
+		epoch:        c.Now(),
+		done:         make(chan struct{}),
+		translator:   newTranslator(c, cfg.DMR.IPSC.NetworkID),
+		egress:       map[uint32]*peerTranslator{},
+		egressCrypto: newEgressPrivacy(),
+		monitor:      monitoring.DefaultEmitter(),
 	}
 	s.pacer = newPacer(c, func(k slotKey, frame []byte) { s.sendPacketToPeers(frame, k.peer) }, func(pkt models.Packet) {
 		if s.hub != nil {
@@ -1017,6 +1021,8 @@ func (s *IPSCServer) sendToDue(repeaterID uint32, pkt models.Packet, due time.Ti
 	if cc, ok := s.egressColorCode(repeaterID); ok {
 		pkt = withColorCode(pkt, cc)
 	}
+	var pi *models.Packet
+	pkt, pi = s.encryptForRepeater(pkt, repeaterID)
 	k := slotKey{peer: repeaterID, slot: pkt.Slot}
 	t := s.egressTranslator(repeaterID)
 	var before streamSnapshot
@@ -1024,6 +1030,11 @@ func (s *IPSCServer) sendToDue(repeaterID uint32, pkt models.Packet, due time.Ti
 		before = t.snapshot(uint32(pkt.StreamID))
 	}
 	frames := t.TranslateToIPSC(pkt)
+	if pi != nil {
+		// The receiver reads the Privacy Indicator header right after the
+		// Voice LC Header, before the first voice burst.
+		frames = append(frames, t.TranslateToIPSC(*pi)...)
+	}
 	if len(frames) == 0 {
 		return
 	}

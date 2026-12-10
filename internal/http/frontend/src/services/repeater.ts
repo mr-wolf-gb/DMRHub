@@ -133,3 +133,27 @@ export function repeaterOnline(r: { last_ping_time?: string; disconnected_time?:
   const down = timeOf(r.disconnected_time);
   return !down || ping > down;
 }
+
+/** PrivacyKey is one Enhanced Privacy key of a repeater, as the API lists it: never the value. */
+export interface PrivacyKey {
+  id: number;
+  name: string;
+  key_id: number;
+  has_key: boolean;
+}
+
+/** PrivacyKeyInput replaces one key; an empty key keeps the value already stored. */
+export interface PrivacyKeyInput {
+  name: string;
+  key_id: number;
+  key?: string;
+}
+
+export async function getPrivacyKeys(id: number): Promise<PrivacyKey[]> {
+  const res = await API.get(`/repeaters/${id}/privacy-keys`);
+  return res.data.keys ?? [];
+}
+
+export async function putPrivacyKeys(id: number, keys: PrivacyKeyInput[]): Promise<void> {
+  await API.put(`/repeaters/${id}/privacy-keys`, { keys });
+}

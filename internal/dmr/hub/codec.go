@@ -28,6 +28,7 @@ import (
 
 	"github.com/USA-RedDragon/DMRHub/internal/db/models"
 	"github.com/USA-RedDragon/DMRHub/internal/dmr/outbox"
+	"github.com/USA-RedDragon/DMRHub/internal/dmr/privacy"
 	"github.com/USA-RedDragon/DMRHub/internal/dmr/transcode"
 	"github.com/USA-RedDragon/DMRHub/internal/plugins"
 	"github.com/USA-RedDragon/DMRHub/internal/pubsub"
@@ -54,16 +55,23 @@ type streamCodec struct {
 	embedded  bool
 	lcs       transcode.EmbeddedCodec
 	encrypted bool
-	learns    bool
-	repeater  uint
-	slot      bool
-	det       transcode.ModeDetector
-	mode      codec2.Mode
-	noted     bool
-	ended     bool
-	need      bool
-	needAt    time.Time
-	tx        *transcoder
+	// privacyKey and privacyMI are set from the Privacy Indicator header
+	// when the operator configured the key that the call names. A stream
+	// with a key is decrypted burst by burst, so encrypted stops holding
+	// the copy back.
+	privacyKey  *privacy.Key
+	privacyMI   uint32
+	privacySeen bool
+	learns      bool
+	repeater    uint
+	slot        bool
+	det         transcode.ModeDetector
+	mode        codec2.Mode
+	noted       bool
+	ended       bool
+	need        bool
+	needAt      time.Time
+	tx          *transcoder
 
 	mu   sync.Mutex
 	last time.Time

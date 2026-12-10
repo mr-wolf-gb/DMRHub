@@ -37,15 +37,15 @@ func TestARefusedReloadLeavesNoEntryFromBeforeIt(t *testing.T) {
 	c := newRepeaterCache(clock.Real())
 	tg := uint(11)
 	now := time.Now()
-	c.store(100001, &models.Repeater{TS2DynamicTalkgroupID: &tg}, c.generation(), now)
+	c.store(100001, &models.Repeater{TS2DynamicTalkgroupID: &tg}, nil, c.generation(), now)
 
 	first := c.bump()
 	second := c.bump()
-	c.store(100001, &models.Repeater{}, first, now)
+	c.store(100001, &models.Repeater{}, nil, first, now)
 	e, ok := c.entries.Load(100001)
 	assert.False(t, ok && e.rpt != nil && e.rpt.TS2DynamicTalkgroupID != nil, "the entry from before the reloads stays readable after a refused store")
 
-	c.store(100001, &models.Repeater{}, second, now)
+	c.store(100001, &models.Repeater{}, nil, second, now)
 	e, ok = c.entries.Load(100001)
 	assert.True(t, ok && e.rpt != nil && e.rpt.TS2DynamicTalkgroupID == nil, "the last reload stores its load")
 }
