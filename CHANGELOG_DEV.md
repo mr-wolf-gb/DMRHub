@@ -7,6 +7,65 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-10 08:52 UTC — IPSC-006 — The radio's privacy is Enhanced Privacy (RC4), not RSA
+
+**Summary**
+
+Follow-up to the 08:30 entry. The DP4401 codeplug uses privacy **key ID 35 with a 40-bit key**.
+That is Motorola **Enhanced Privacy: RC4/ARC4 with a 40-bit key**, signalled on air with DMRA
+algorithm ID `0x21`. It is not RSA (asymmetric, never used for DMR voice), not AES-256
+(Enhanced Privacy with AES uses a 64-hex-digit key and algorithm ID `0x25`), and not Motorola
+Basic Privacy (a 16-bit scrambler selected by a key number 1–256, with no user-entered key
+value at all). The key value is deliberately not recorded in this repository.
+
+DMRHub has no decryption path: `internal/dmr/transcode/codec.go` only *detects* the privacy bit
+(`Encrypted`) and skips transcoding, so a privacy-encrypted call cannot be turned into audio for
+the web radio. The only product-side remedies are to disable privacy on the channel or to add
+an RC4 decryptor, which needs Motorola's proprietary key/MI derivation and is not implemented.
+
+**Evidence**
+
+- Calls 222–225 (2026-12-10 07:41–07:43 UTC, after the 07:29 UTC restart of the fixed binary) all
+  logged `Transmission ended kind=voice sub=encrypted src=13000003 repeater=13000203`, with an
+  identical Full LC header, so privacy was still on during the test.
+- `grep -rniE "privacy|rc4|arc4|decrypt"` over the Go sources finds only the detector in
+  `internal/dmr/transcode/codec.go:182-186`; there is no key configuration and no cipher.
+- Key ID 35 plus a 40-bit key identifies Enhanced Privacy/RC4; see the references in the
+  diagnosis below.
+
+**Files**
+
+`CHANGELOG_DEV.md`, `PROJECT_STATUS.md` only. No product code changed.
+
+**Tests executed**
+
+None: this entry records hardware-configuration evidence. No build or test was run for it.
+
+**Results**
+
+Radio→web audio stays encrypted and undecodable until the radio stops sending privacy frames.
+
+**Known limitations**
+
+- Browser→radio audio was not re-verified in this session; the EMB color-code fix from the 08:30
+  entry is in the running binary and was confirmed only in the packet capture, not by ear.
+- The DP4401 was never viewed in a browser, and the updated Radio Configuration card was not
+  viewed by a person either.
+
+**Remaining work**
+
+- In CPS, set **Privacy = None** on the channel (and every channel in the zone), clear the key
+  list and the Privacy/Enhanced Privacy option, then write the codeplug and power-cycle the
+  radio; DMRHub should then record calls without `sub_kind=encrypted`.
+- If encryption must stay on, treat RC4 decrypt support as a separate, explicitly scoped task;
+  it is not a configuration fix.
+
+**Commit hash**
+
+`PENDING` — documentation-only commit made with this entry.
+
+---
+
 ## 2026-12-10 08:30 UTC — IPSC-006 — Radio Configuration details and outbound color code
 
 **Summary**
