@@ -69,14 +69,23 @@ path.
 
 **Remaining work**
 
-Deploy this build to the test server, set key ID 35 (10 hex digits) on repeater `13000203` in the web
-UI, then check: a radio call appears in the web radio as speech, a browser call is intelligible on
-the DP4401, and the capture shows a PI header from the hub. If the radio stays silent, add the C3
-embedded MI. Cleanup of the transient state maps on call end is also worth adding.
+Set key ID 35 (10 hex digits) on repeater `13000203` in the web UI, then check: a radio call appears
+in the web radio as speech, a browser call is intelligible on the DP4401, and the capture shows a PI
+header from the hub. If the radio stays silent, add the C3 embedded MI. Cleanup of the transient
+state maps on call end is also worth adding.
+
+**Deployment (dev server only)**
+
+- Built `bin/DMRHub` from `d383c7a8` (frontend `npm run build` first, then `CGO_ENABLED=0 go build -o bin/DMRHub .`).
+- Backed up the running binary to `/usr/local/bin/DMRHub.bak-20261210-102428`, installed the new one, restarted `dmrhub.service` at 10:24:30 CET.
+- `systemctl is-active` → `active`; `GET /` → `200`; HTTP on `0.0.0.0:3005`, IPSC on `0.0.0.0:62050`; `IPSC peer registered peerID=13000203` at 10:24:33; no errors or panics in the journal.
+- Migration applied on the upgraded database: `migrations` holds `202612100930`, and `repeater_privacy_keys` exists with unique index `idx_repeater_privacy_keys_repeater_keyid`; 0 rows, since no key is entered yet.
+- `GET /api/v1/repeaters/13000203/privacy-keys` without a token → `401`, so the route is authenticated.
+- Note for the next agent: `/etc/dmrhub/DMRHub.db` runs in WAL mode. Copying only the `.db` file gives a stale snapshot (the migration then looks missing); query it as the `dmrhub` user or copy `.db-wal` too.
 
 **Commit hash**
 
-`PENDING` — commit made with this entry.
+`d383c7a8`
 
 ---
 
