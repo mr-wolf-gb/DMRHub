@@ -145,6 +145,8 @@ func v1(current configPkg.Source, group *gin.RouterGroup, userSuspension gin.Han
 	v1Repeaters.PATCH("/:id", middleware.RequireRepeaterSysop(), userSuspension, v1RepeatersControllers.PATCHRepeater)
 	v1Repeaters.POST("/:id/rotate-password", middleware.RequireRepeaterOwnerOrAdmin(), userSuspension, v1RepeatersControllers.POSTRepeaterRotatePassword)
 	v1Repeaters.PUT("/:id/auth-key", middleware.RequireRepeaterOwnerOrAdmin(), userSuspension, v1RepeatersControllers.PUTRepeaterAuthKey)
+	v1Repeaters.GET("/:id/privacy-keys", middleware.RequireRepeaterOwnerOrAdmin(), userSuspension, v1RepeatersControllers.GETRepeaterPrivacyKeys)
+	v1Repeaters.PUT("/:id/privacy-keys", middleware.RequireRepeaterOwnerOrAdmin(), userSuspension, v1RepeatersControllers.PUTRepeaterPrivacyKeys)
 	v1Repeaters.DELETE("/:id", middleware.RequireRepeaterOwnerOrAdmin(), userSuspension, v1RepeatersControllers.DELETERepeater)
 	v1Repeaters.GET("/cosysop-invites", middleware.RequireLogin(), userSuspension, v1RepeatersControllers.GETCosysopInvites)
 	v1Repeaters.GET("/:id/cosysops", middleware.RequireRepeaterSysop(), userSuspension, v1RepeatersControllers.GETCosysops)

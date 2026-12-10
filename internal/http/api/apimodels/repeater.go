@@ -106,6 +106,31 @@ type RepeaterPatch struct {
 	Height      *uint16 `json:"height"`
 }
 
+// RepeaterPrivacyKey is one Enhanced Privacy key of a repeater as the API
+// exposes it. It never carries the key value: only the name, the key ID and
+// whether a value is stored.
+type RepeaterPrivacyKey struct {
+	ID     uint   `json:"id"`
+	Name   string `json:"name"`
+	KeyID  uint8  `json:"key_id"`
+	HasKey bool   `json:"has_key"`
+}
+
+// RepeaterPrivacyKeyPut is one entry of a replacement key list. An empty Key
+// keeps the value already stored for that key ID, so that an operator can
+// rename a key without re-entering the secret; Key is the only place a value
+// is ever accepted.
+type RepeaterPrivacyKeyPut struct {
+	Name  string `json:"name"`
+	KeyID uint8  `json:"key_id"`
+	Key   string `json:"key,omitempty"`
+}
+
+// RepeaterPrivacyKeysPut replaces the whole key list of a repeater.
+type RepeaterPrivacyKeysPut struct {
+	Keys []RepeaterPrivacyKeyPut `json:"keys"`
+}
+
 // RepeaterRotatePasswordResponse is the answer to a rotation of the password
 // of a repeater: the new password, or the new auth key of an IPSC
 // repeater, and when the old one stopped working.
