@@ -62,6 +62,11 @@ type streamCodec struct {
 	privacyKey  *privacy.Key
 	privacyMI   uint32
 	privacySeen bool
+	// privacyKeyID is the key ID named by the PI header of this stream.
+	// It is stamped onto every packet of the stream so egress can encrypt
+	// or refuse delivery consistently even when the PI header packet itself
+	// is not the one being forwarded.
+	privacyKeyID uint8
 	// privacyTrack follows the next-superframe MI the bursts embed, so that
 	// the chain survives a missed superframe or a late entry.
 	privacyTrack privacy.Tracker

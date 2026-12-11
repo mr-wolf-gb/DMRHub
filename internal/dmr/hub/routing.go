@@ -171,7 +171,11 @@ func (h *Hub) routeNow(ctx context.Context, packet models.Packet, sourceName str
 	defer h.noteSighting(packet, sourceName)
 
 	sc := h.observeCodec(ctx, &packet, sourceName)
-	h.decryptPrivacy(&packet, sc)
+	if !h.decryptPrivacy(&packet, sc) {
+		// The Privacy Indicator header of a call this hub deciphered is
+		// hop-local signalling; the clear voice that follows stands alone.
+		return
+	}
 
 	verdict, _ := h.localRoute(packet, sourceName)
 	if verdict == localDrop {

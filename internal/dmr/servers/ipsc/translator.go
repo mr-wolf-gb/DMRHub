@@ -156,11 +156,21 @@ func NewIPSCTranslator(peerID uint32) *IPSCTranslator {
 	return newTranslator(clock.Real(), peerID)
 }
 
+// callControlCounterStart is the lowest value of the seeded call-control
+// counter. A Motorola repeater uses large, effectively random CallControl
+// values and a CallSeq well into the octet (200, 201, ... in capture); a
+// counter starting at 1 and 0 repeats the same small values at every
+// restart and was observed to leave an SLR 5500 / DP4401 unable to sync
+// Enhanced Privacy on later calls (RX activity, silence).
+const callControlCounterStart = 0x10000
+
 func newTranslator(c clock.Clock, peerID uint32) *IPSCTranslator {
-	var seed [4]byte
+	var seed [8]byte
 	_, _ = rand.Read(seed[:])
 	return &IPSCTranslator{
-		nextStreamID:        binary.LittleEndian.Uint32(seed[:]),
+		nextCallControl:     callControlCounterStart + binary.BigEndian.Uint32(seed[:4])%(1<<20),
+		nextCallSeq:         seed[4],
+		nextStreamID:        binary.LittleEndian.Uint32(seed[4:8]),
 		clock:               clock.Or(c),
 		streams:             make(map[uint32]*streamState),
 		reverseStreams:      make(map[reverseKey]*reverseStreamState),
@@ -250,7 +260,17 @@ func (t *IPSCTranslator) TranslateToIPSC(pkt models.Packet) [][]byte {
 			}
 			// Clean up stream state
 			delete(t.streams, uint32(streamID))
-		case enums.DataTypeCSBK, enums.DataTypePIHeader,
+		case enums.DataTypePIHeader:
+			// The Privacy Indicator header belongs to the voice call, so
+			// it goes out on the voice opcode with burst type 0x00, as a
+			// Motorola repeater sends it, not as a data call.
+			data := t.buildPIHeader(pkt, ss)
+			if data == nil {
+				return nil
+			}
+			results = [][]byte{data}
+			ss.firstPacket = false
+		case enums.DataTypeCSBK,
 			enums.DataTypeDataHeader, enums.DataTypeRate12, enums.DataTypeRate34,
 			enums.DataTypeMBCHeader, enums.DataTypeMBCContinuation:
 			// Data packet — build IPSC data packet
@@ -484,6 +504,10 @@ func (t *IPSCTranslator) user(pkt models.Packet, ss *streamState, isData, isEnd,
 	if pkt.Slot { // true = TS2
 		_ = u.Info.SetSlot(enums.Slot2)
 	}
+	// The CallInfo privacy bit stays clear on every packet, EP calls
+	// included: a Motorola repeater leaves it clear and carries privacy
+	// in the Service Options of the Full LC and the PI header. Setting
+	// it made an SLR 5500 drop the privacy signalling of the call.
 	if isEnd {
 		u.Info.SetEnd(true)
 		u.RTP.PayloadType = rtpPayloadTypeEnd
@@ -549,6 +573,32 @@ func (ss *streamState) lastBlock(b *layer2.Burst) bool {
 	}
 	end, known := ss.data.ends(b)
 	return end && known
+}
+
+// buildPIHeader builds the Privacy Indicator header of a voice call: a
+// voice packet (voice opcode, voice priority) whose burst type is the PI
+// header data type and whose payload is the 12 octets of the PI header,
+// as a Motorola repeater sends it after the Voice LC Header. On the data
+// opcode a receiving repeater treats it as a data call and never puts
+// the privacy signalling on air.
+func (t *IPSCTranslator) buildPIHeader(pkt models.Packet, ss *streamState) []byte {
+	slot := enums.Slot1
+	if pkt.Slot {
+		slot = enums.Slot2
+	}
+	var b ipscwire.User
+	res, err := b.SetRawBurst(layer2.RawBurst(pkt.DMRData), layer2.Hint{Slot: slot, Kind: layer2.KindData, DataType: enums.DataTypePIHeader, HasDataType: true})
+	if err != nil {
+		t.undeliverable(pkt, undeliverable.ReasonBuild)
+		return nil
+	}
+	if res.Uncorrectable && !t.rawBlocksAnXPRDrops {
+		t.undeliverable(pkt, undeliverable.ReasonFEC)
+		return nil
+	}
+	u := t.user(pkt, ss, false, false, ss.firstPacket)
+	u.Burst, u.Data = b.Burst, b.Data
+	return t.encodeUser(pkt, &u)
 }
 
 // buildIPSCDataPacket builds an IPSC data packet for CSBK, Data Header, etc.
@@ -663,7 +713,14 @@ func extractFullLCBytes(pkt models.Packet) pdu.LCBytes {
 		slog.Error("Full LC address out of range")
 		return pdu.LCBytes{}
 	}
-	lc, err := pdu.NewVoiceLCBytes(pkt.GroupCall, uint32(pkt.Dst), uint32(pkt.Src), layer3.MotorolaServiceOptions())
+	so := layer3.MotorolaServiceOptions()
+	if pkt.PrivacyKeyID != 0 || pkt.Encrypted {
+		// An EP call (encrypted here, or forwarded as ciphertext because
+		// this hub has no key for it) keeps the privacy bit of its
+		// Service Options when the LC has to be synthesized.
+		so.IsPrivacy = true
+	}
+	lc, err := pdu.NewVoiceLCBytes(pkt.GroupCall, uint32(pkt.Dst), uint32(pkt.Src), so)
 	if err != nil {
 		slog.Error("Failed to encode Full LC", "error", err)
 	}

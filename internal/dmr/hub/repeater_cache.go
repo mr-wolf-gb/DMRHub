@@ -219,6 +219,27 @@ func (h *Hub) RepeaterPrivacyKey(id uint, keyID uint8) (privacy.Key, bool) {
 	return privacy.Key{}, false
 }
 
+// PrivacyKeyByID returns a configured key with keyID from any repeater.
+// It is a fallback for ingress/egress when the packet's own repeater does not
+// have the key listed (for example a transparent IPSC relay that carries an
+// encrypted call for an endpoint that does hold the key). The cache only is
+// read. When no repeater has a key with that ID, ok is false.
+func (h *Hub) PrivacyKeyByID(keyID uint8) (privacy.Key, bool) {
+	var found privacy.Key
+	ok := false
+	h.repeaters.entries.Range(func(_ uint, e cachedRepeater) bool {
+		for _, key := range e.keys {
+			if key.ID == keyID {
+				found = key
+				ok = true
+				return false
+			}
+		}
+		return true
+	})
+	return found, ok
+}
+
 func (h *Hub) refreshRepeater(id uint, old cachedRepeater) {
 	_, err := h.loadRepeater(id, h.repeaters.generation())
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {

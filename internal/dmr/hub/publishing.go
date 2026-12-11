@@ -39,11 +39,13 @@ import (
 // in the order they were routed.
 func (h *Hub) marshalAndPublish(key sourceSlot, packet models.Packet, topic string) {
 	rawPacket := models.RawDMRPacket{
-		Data:    packet.Encode(),
-		TrackID: packet.TrackID,
-		Codec:   packet.Codec,
-		Copy:    packet.Copy,
-		HasCopy: packet.HasCopy,
+		Data:         packet.Encode(),
+		TrackID:      packet.TrackID,
+		Codec:        packet.Codec,
+		Copy:         packet.Copy,
+		HasCopy:      packet.HasCopy,
+		PrivacyKeyID: packet.PrivacyKeyID,
+		Encrypted:    packet.Encrypted,
 	}
 	packedBytes, err := rawPacket.MarshalMsg(nil)
 	if err != nil {

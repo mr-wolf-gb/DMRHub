@@ -45,6 +45,7 @@ func TestEveryReasonIsAPlainSentence(t *testing.T) {
 		undeliverable.ReasonTalkgroupRestricted: "IPSC repeater 990626 is not approved for that talkgroup.",
 		undeliverable.ReasonNotInLocalGroup:     "IPSC repeater 990626 is in no local group on that talkgroup and timeslot.",
 		undeliverable.ReasonUnlockNeeded:        "IPSC repeater 990626 needs the on-air code of this radio ID first.",
+		undeliverable.ReasonNoKey:               "IPSC repeater 990626 has no privacy key for this call.",
 	}
 	assert.Len(t, undeliverable.Reasons(), len(want))
 	for _, reason := range undeliverable.Reasons() {

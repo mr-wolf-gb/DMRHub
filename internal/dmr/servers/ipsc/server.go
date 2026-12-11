@@ -1022,7 +1022,14 @@ func (s *IPSCServer) sendToDue(repeaterID uint32, pkt models.Packet, due time.Ti
 		pkt = withColorCode(pkt, cc)
 	}
 	var pi *models.Packet
-	pkt, pi = s.encryptForRepeater(pkt, repeaterID)
+	var ok bool
+	pkt, pi, ok = s.encryptForRepeater(pkt, repeaterID)
+	if !ok {
+		// An EP call that this repeater cannot carry must not go out in the
+		// clear: a radio behind it could forward a call no radio can read.
+		s.hub.ReportUndeliverable(pkt, models.RepeaterTypeIPSC, undeliverable.ReasonNoKey)
+		return
+	}
 	k := slotKey{peer: repeaterID, slot: pkt.Slot}
 	t := s.egressTranslator(repeaterID)
 	var before streamSnapshot

@@ -25,9 +25,11 @@ import (
 	"github.com/USA-RedDragon/DMRHub/internal/db/models"
 	"github.com/USA-RedDragon/DMRHub/internal/dmr/dmrconst"
 	"github.com/USA-RedDragon/DMRHub/internal/dmr/privacy"
+	"github.com/USA-RedDragon/DMRHub/internal/dmr/transcode"
 	"github.com/USA-RedDragon/dmrgo/v2/enums"
 	"github.com/USA-RedDragon/dmrgo/v2/layer2"
 	"github.com/USA-RedDragon/dmrgo/v2/layer2/pdu"
+	"github.com/USA-RedDragon/dmrgo/v2/layer3"
 	"github.com/USA-RedDragon/dmrgo/v2/vocoder"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -116,7 +118,8 @@ func TestDecryptPrivacyTakesTheKeyOfTheHeader(t *testing.T) {
 
 	pi, bursts := privacyCall(t, key, mi)
 	sc := &streamCodec{}
-	h.decryptPrivacy(&pi, sc)
+	keep := h.decryptPrivacy(&pi, sc)
+	assert.False(t, keep, "a deciphered PI header is dropped")
 	require.NotNil(t, sc.privacyKey, "the header names a configured key")
 	assert.Equal(t, mi, sc.privacyMI)
 
@@ -211,6 +214,114 @@ func TestDecryptPrivacyIgnoresADamagedHeader(t *testing.T) {
 	assert.Equal(t, before, bursts[0].DMRData, "the burst must stay ciphertext")
 }
 
+// TestDecryptPrivacyStampsAClearCallFromAKeyedSource checks that a stream
+// that arrives with no PI header at all, from a repeater that holds a
+// configured key, still carries that key ID. This is the browser hotspot
+// case: the browser sends clear AMBE and holds no cipher of its own, so an
+// egress that must deliver privacy to the radio behind the keyless SLR relay
+// has to learn the key ID from the source.
+func TestDecryptPrivacyStampsAClearCallFromAKeyedSource(t *testing.T) {
+	t.Parallel()
+	h := NewHub(nil, nil, nil, nil)
+	t.Cleanup(func() { h.Stop(t.Context()) })
+
+	key, err := privacy.ParseKey(35, "0A1B2C3D4E")
+	require.NoError(t, err)
+	h.repeaters.entries.Store(1300194, cachedRepeater{keys: []privacy.Key{key}})
+
+	// A clear LC header packet and a clear voice burst, neither with the
+	// privacy bit: the browser hotspot sends both plain.
+	lc, err := pdu.NewVoiceLCBytes(true, 16777215, 1947, layer3.ServiceOptions{})
+	require.NoError(t, err)
+	vt, err := layer2.NewVoiceTransmitter(&layer2.VoiceTransmitterOptions{LC: pdu.DecodeFullLinkControlBytes(lc), ColorCode: 1, Source: layer2.SyncSourceMS})
+	require.NoError(t, err)
+	header := models.Packet{Signature: string(dmrconst.CommandDMRD), Src: 1947, Dst: 16777215,
+		Repeater: 1300194, GroupCall: true, FrameType: dmrconst.FrameDataSync,
+		DTypeOrVSeq: uint(enums.DataTypeVoiceLCHeader), StreamID: 99, DMRData: vt.Header()}
+	voiceBursts, err := vt.AddSlots(make([][9]byte, layer2.VoiceSlotsPerBurst)...)
+	require.NoError(t, err)
+	voice := models.Packet{Signature: string(dmrconst.CommandDMRD), Src: 1947, Dst: 16777215,
+		Repeater: 1300194, GroupCall: true, FrameType: dmrconst.FrameVoiceSync,
+		DTypeOrVSeq: 0, StreamID: 99, DMRData: voiceBursts[0]}
+
+	sc := &streamCodec{}
+	assert.True(t, h.decryptPrivacy(&header, sc))
+	assert.Equal(t, uint8(35), header.PrivacyKeyID, "the clear LC of a keyed source must be stamped with the first key")
+	assert.True(t, h.decryptPrivacy(&voice, sc))
+	assert.Equal(t, uint8(35), voice.PrivacyKeyID, "the clear burst of a keyed source must be stamped too")
+	assert.False(t, sc.privacySeen, "stamping a clear call must not invent a PI header")
+	assert.False(t, voice.Encrypted, "a clear call stays clear for the hub")
+
+	// A source with no configured keys stamps nothing, so the call can go
+	// to a keyless destination clear.
+	voice2 := voice
+	voice2.Repeater = privacyTestRepeater
+	voice2.PrivacyKeyID = 0
+	assert.True(t, h.decryptPrivacy(&voice2, &streamCodec{}))
+	assert.Zero(t, voice2.PrivacyKeyID, "a giver with no keys must not invent a key ID")
+}
+
+// privacyLC builds a Voice LC Header packet whose LC carries the given
+// service options, as the radio behind the SLR relay sends it.
+func privacyLC(t *testing.T, so layer3.ServiceOptions) models.Packet {
+	t.Helper()
+	lc, err := pdu.NewVoiceLCBytes(true, 16777215, 13000003, so)
+	require.NoError(t, err)
+	vt, err := layer2.NewVoiceTransmitter(&layer2.VoiceTransmitterOptions{LC: pdu.DecodeFullLinkControlBytes(lc), ColorCode: 1, Source: layer2.SyncSourceMS})
+	require.NoError(t, err)
+	return models.Packet{Signature: string(dmrconst.CommandDMRD), Src: 13000003, Dst: 16777215,
+		Repeater: privacyTestRepeater, GroupCall: true, FrameType: dmrconst.FrameDataSync,
+		DTypeOrVSeq: uint(enums.DataTypeVoiceLCHeader), StreamID: 4242, DMRData: vt.Header()}
+}
+
+// TestDecryptPrivacyStripsPIAndLCPrivacyBit checks that a call the hub
+// deciphered loses the privacy signalling it forwards: the PI header packet
+// reports keep false so routing drops it, and the Voice LC Header (and its
+// terminator) goes out with the privacy bit cleared. This is the fix for
+// the browser hearing nothing: the browser has no ARC4 implementation and
+// must receive a plain clear call.
+func TestDecryptPrivacyStripsPIAndLCPrivacyBit(t *testing.T) {
+	t.Parallel()
+	h := NewHub(nil, nil, nil, nil)
+	t.Cleanup(func() { h.Stop(t.Context()) })
+
+	key, err := privacy.ParseKey(35, "0A1B2C3D4E")
+	require.NoError(t, err)
+	h.repeaters.entries.Store(privacyTestRepeater, cachedRepeater{keys: []privacy.Key{key}})
+
+	pi, bursts := privacyCall(t, key, 0x0F21BBDC)
+	sc := &streamCodec{}
+	assert.False(t, h.decryptPrivacy(&pi, sc), "the deciphered PI header must not be forwarded")
+	require.NotNil(t, sc.privacyKey)
+
+	for idx := range bursts {
+		assert.True(t, h.decryptPrivacy(&bursts[idx], sc), "voice keeps going")
+	}
+
+	lc := privacyLC(t, layer3.ServiceOptions{IsPrivacy: true})
+	before, ok := transcode.HeaderLC(&lc)
+	require.True(t, ok)
+	require.True(t, transcode.Encrypted(before), "the LC starts with the privacy bit set")
+	assert.True(t, h.decryptPrivacy(&lc, sc))
+	after, ok := transcode.HeaderLC(&lc)
+	require.True(t, ok, "the rebuilt LC must still pass its check")
+	assert.False(t, transcode.Encrypted(after), "the deciphered LC must not ask for privacy")
+	assert.Equal(t, before.FID(), after.FID(), "no other LC field but the privacy bit changes")
+
+	// A call the hub cannot decipher keeps its bit and its PI header.
+	other, err := privacy.ParseKey(7, "9988776655")
+	require.NoError(t, err)
+	h.repeaters.entries.Store(privacyTestRepeater, cachedRepeater{keys: []privacy.Key{other}})
+	pi2, _ := privacyCall(t, key, 0x0F21BBDC)
+	sc2 := &streamCodec{}
+	assert.True(t, h.decryptPrivacy(&pi2, sc2), "a header with no key stays for a downstream that has it")
+	lc2 := privacyLC(t, layer3.ServiceOptions{IsPrivacy: true})
+	assert.True(t, h.decryptPrivacy(&lc2, sc2))
+	kept, ok := transcode.HeaderLC(&lc2)
+	require.True(t, ok)
+	assert.True(t, transcode.Encrypted(kept), "an undeciphered call keeps its privacy bit")
+}
+
 // TestDecryptPrivacyTakesTheKeyIDOfTheHeader checks that a header selects its
 // key by ID when the repeater holds several, rather than the first one.
 func TestDecryptPrivacyTakesTheKeyIDOfTheHeader(t *testing.T) {
@@ -268,6 +379,30 @@ func TestDecryptPrivacyReanchorsOnALaterHeader(t *testing.T) {
 		"the first burst of the new chain decrypts with the header's MI")
 }
 
+// TestDecryptPrivacyKeepsTheKeyIDOnThePacket checks that the header's key ID
+// travels with the packet, so that an IPSC egress can encrypt towards every
+// repeater that holds that key instead of guessing.
+func TestDecryptPrivacyKeepsTheKeyIDOnThePacket(t *testing.T) {
+	t.Parallel()
+	h := NewHub(nil, nil, nil, nil)
+	t.Cleanup(func() { h.Stop(t.Context()) })
+
+	key, err := privacy.ParseKey(35, "0A1B2C3D4E")
+	require.NoError(t, err)
+	h.repeaters.entries.Store(privacyTestRepeater, cachedRepeater{keys: []privacy.Key{key}})
+
+	pi, _ := privacyCall(t, key, 0x0F21BBDC)
+	sc := &streamCodec{}
+	h.decryptPrivacy(&pi, sc)
+	require.NotNil(t, sc.privacyKey)
+	assert.Equal(t, uint8(35), pi.PrivacyKeyID, "the packet must carry the key ID the header named")
+
+	// A call that never showed a header has no key ID, and may go to a
+	// repeater with no key in the clear.
+	clearPacket := models.Packet{Repeater: privacyTestRepeater}
+	assert.Zero(t, clearPacket.PrivacyKeyID)
+}
+
 // TestDecryptPrivacyLeavesAnUnknownKeyEncrypted checks that a call whose key the
 // repeater does not hold stays ciphertext and keeps its copy suppressed.
 func TestDecryptPrivacyLeavesAnUnknownKeyEncrypted(t *testing.T) {
@@ -289,4 +424,53 @@ func TestDecryptPrivacyLeavesAnUnknownKeyEncrypted(t *testing.T) {
 	before := bursts[0].DMRData
 	h.decryptPrivacy(&bursts[0], sc)
 	assert.Equal(t, before, bursts[0].DMRData, "the burst must not change")
+}
+
+// TestDecryptPrivacyFallsBackToAKeyOnAnotherRepeater checks that a call arriving
+// from a transparent relay (no key of its own) is decrypted when any other
+// repeater holds the key the PI header names, so the browser/web egress gets
+// clear audio. This is the SLR 5500 case: the repeater has no EP key, the
+// radios behind it do the privacy, and the key is configured on the browser
+// hotspot repeater.
+func TestDecryptPrivacyFallsBackToAKeyOnAnotherRepeater(t *testing.T) {
+	t.Parallel()
+	h := NewHub(nil, nil, nil, nil)
+	t.Cleanup(func() { h.Stop(t.Context()) })
+
+	key, err := privacy.ParseKey(35, "0A1B2C3D4E")
+	require.NoError(t, err)
+	// Key lives on another repeater (1300194), not on the source (13000203).
+	h.repeaters.entries.Store(1300194, cachedRepeater{keys: []privacy.Key{key}})
+
+	pi, bursts := privacyCall(t, key, 0x0F21BBDC)
+	sc := &streamCodec{}
+	h.decryptPrivacy(&pi, sc)
+	require.NotNil(t, sc.privacyKey, "the call must decrypt with the key held by another repeater")
+	assert.Equal(t, uint8(35), sc.privacyKey.ID)
+
+	h.decryptPrivacy(&bursts[0], sc)
+	frames, _ := layer2.RawBurst(bursts[0].DMRData).AMBEFrames()
+	assert.Equal(t, withoutC3(vocoder.AMBEFrame{0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x00}), withoutC3(frames[0]),
+		"the first burst decrypts with the fallback key")
+}
+
+// TestDecryptPrivacyStampsTheKeyIDOnEveryPacket checks that after the PI
+// header, every packet of the stream carries PrivacyKeyID, so egress key
+// selection never has to guess from the destination's list.
+func TestDecryptPrivacyStampsTheKeyIDOnEveryPacket(t *testing.T) {
+	t.Parallel()
+	h := NewHub(nil, nil, nil, nil)
+	t.Cleanup(func() { h.Stop(t.Context()) })
+
+	key, err := privacy.ParseKey(35, "0A1B2C3D4E")
+	require.NoError(t, err)
+	h.repeaters.entries.Store(privacyTestRepeater, cachedRepeater{keys: []privacy.Key{key}})
+
+	pi, bursts := privacyCall(t, key, 0x0F21BBDC)
+	sc := &streamCodec{}
+	h.decryptPrivacy(&pi, sc)
+	for idx := range bursts {
+		h.decryptPrivacy(&bursts[idx], sc)
+		assert.Equalf(t, uint8(35), bursts[idx].PrivacyKeyID, "burst %d must carry the call key ID", idx)
+	}
 }

@@ -110,6 +110,31 @@ func makeTestMMDVMPacket(groupCall, slot bool, frameType dmrconst.FrameType, dty
 	}
 }
 
+func TestTranslateToIPCSeededCallControlNotSmall(t *testing.T) {
+	t.Parallel()
+	tr := newTestTranslator(t)
+	pkt := makeTestMMDVMPacket(true, false, dmrconst.FrameDataSync, 1)
+	result := tr.TranslateToIPSC(pkt)
+	if len(result) < 1 {
+		t.Fatal("expected at least 1 packet")
+	}
+	cc := binary.BigEndian.Uint32(result[0][13:17])
+	if cc < callControlCounterStart {
+		t.Fatalf("expected seeded CallControl >= %d (random per-call, like a Motorola repeater), got %d", callControlCounterStart, cc)
+	}
+	// A second call on a new stream increments the counter by one.
+	pkt2 := makeTestMMDVMPacket(true, false, dmrconst.FrameDataSync, 1)
+	pkt2.StreamID = 0x5678
+	result2 := tr.TranslateToIPSC(pkt2)
+	if len(result2) < 1 {
+		t.Fatal("expected at least 1 packet for second call")
+	}
+	cc2 := binary.BigEndian.Uint32(result2[0][13:17])
+	if cc2 != cc+1 {
+		t.Fatalf("expected second CallControl to increment by 1: first %d, second %d", cc, cc2)
+	}
+}
+
 func TestTranslateToIPSCNilOnUnknownFrameType(t *testing.T) {
 	t.Parallel()
 	tr := newTestTranslator(t)

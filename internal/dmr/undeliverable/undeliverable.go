@@ -51,6 +51,7 @@ const (
 	ReasonTalkgroupRestricted = "talkgroup_restricted"
 	ReasonNotInLocalGroup     = "not_in_local_group"
 	ReasonUnlockNeeded        = "unlock_needed"
+	ReasonNoKey               = "no_key"
 )
 
 func sentenceFormat(reason string) string {
@@ -87,6 +88,8 @@ func sentenceFormat(reason string) string {
 		return "%s is in no local group on that talkgroup and timeslot."
 	case ReasonUnlockNeeded:
 		return "%s needs the on-air code of this radio ID first."
+	case ReasonNoKey:
+		return "%s has no privacy key for this call."
 	default:
 		return "the burst could not be prepared for %s."
 	}
@@ -101,6 +104,7 @@ func Reasons() []string {
 		ReasonSlotLocked, ReasonTalkgroupRefused, ReasonTalkgroupRestricted,
 		ReasonNotInLocalGroup,
 		ReasonUnlockNeeded,
+		ReasonNoKey,
 	}
 }
 

@@ -27,6 +27,7 @@ import (
 	"github.com/USA-RedDragon/DMRHub/internal/dmr/transcode"
 	"github.com/USA-RedDragon/dmrgo/v2/enums"
 	"github.com/USA-RedDragon/dmrgo/v2/layer2"
+	"github.com/USA-RedDragon/dmrgo/v2/layer2/pdu"
 	"github.com/USA-RedDragon/dmrgo/v2/vocoder"
 )
 
@@ -38,16 +39,21 @@ import (
 //
 // The MIC and the FEC stay untouched: only the 49-bit voice frames are XORed,
 // which is what makes the call readable for the transcoder and the web radio.
-func (h *Hub) decryptPrivacy(packet *models.Packet, sc *streamCodec) {
+//
+// It reports keep false for a Privacy Indicator header of a call the hub
+// deciphered: the header is hop-local signalling and the voice it announced
+// is now clear, so nothing downstream may see it. Headers of a call the hub
+// cannot decipher stay, so a repeater that holds the key still gets them.
+func (h *Hub) decryptPrivacy(packet *models.Packet, sc *streamCodec) (keep bool) {
 	if sc == nil {
-		return
+		return true
 	}
 	raw := layer2.RawBurst(packet.DMRData)
 	dt, isData := transcode.DataTypeOf(packet)
 	if isData && dt == enums.DataTypePIHeader {
 		payload, ok := raw.MMDVMHostPayload(dt)
 		if !ok {
-			return
+			return true
 		}
 		header, ok := privacy.ParseHeader(payload[:])
 		if !ok {
@@ -56,13 +62,13 @@ func (h *Hub) decryptPrivacy(packet *models.Packet, sc *streamCodec) {
 			// replacing it with a guess.
 			slog.Warn("Ignoring a Privacy Indicator header with a bad checksum",
 				"repeater", packet.Repeater, "stream", packet.StreamID)
-			return
+			return true
 		}
 		if !header.IsRC4() {
 			slog.Info("Ignoring a Privacy Indicator header for another algorithm",
 				"repeater", packet.Repeater, "stream", packet.StreamID,
 				"algorithm", header.Algorithm, "featureSet", header.FeatureSet)
-			return
+			return true
 		}
 		// A header mid-call re-anchors the chain: that is what a radio sends
 		// when it rekeys or when a receiver joins a call already in progress.
@@ -72,6 +78,22 @@ func (h *Hub) decryptPrivacy(packet *models.Packet, sc *streamCodec) {
 				"from", sc.privacyKey.ID, "to", header.KeyID)
 		}
 		key, found := h.RepeaterPrivacyKey(packet.Repeater, header.KeyID)
+		if !found {
+			// A transparent relay (an IPSC repeater whose radios do the
+			// privacy) carries the call without a key of its own. Any
+			// configured key with this ID lets the hub decrypt for the
+			// browser/web egress, which plays clear audio.
+			key, found = h.PrivacyKeyByID(header.KeyID)
+			if found {
+				slog.Info("Enhanced Privacy call decrypted with a key configured on another repeater",
+					"repeater", packet.Repeater, "keyID", header.KeyID, "stream", packet.StreamID)
+			}
+		}
+		// The header names the key of this call. Keep it with the packet so
+		// that an egress can encrypt towards every repeater that holds it,
+		// instead of guessing from the destination's own key list.
+		packet.PrivacyKeyID = header.KeyID
+		sc.privacyKeyID = header.KeyID
 		sc.privacySeen = true
 		sc.privacyMI = header.MI
 		sc.privacyTrack.SetHeaderMI(header.MI)
@@ -80,24 +102,47 @@ func (h *Hub) decryptPrivacy(packet *models.Packet, sc *streamCodec) {
 			sc.privacyKey = nil
 			slog.Info("Enhanced Privacy call without its key, leaving it encrypted",
 				"repeater", packet.Repeater, "keyID", header.KeyID, "stream", packet.StreamID)
-			return
+			return true
 		}
 		sc.privacyKey = &key
 		slog.Info("Enhanced Privacy call has its key",
 			"repeater", packet.Repeater, "keyID", header.KeyID, "stream", packet.StreamID)
-		return
+		// The hub deciphered this call and now carries it clear, so the
+		// header that announced the privacy has no downstream reader.
+		return false
 	}
-	if sc.privacyKey == nil || !sc.privacySeen || !transcode.IsVoice(packet) {
+	if sc.privacySeen {
+		packet.PrivacyKeyID = sc.privacyKeyID
+	}
+	if !sc.privacySeen {
+		// The call arrives clear of any Privacy Indicator header, because
+		// the sender itself sends clear audio. Nameless clear calls stay
+		// clear, but a call from a repeater that holds a configured key
+		// goes out under that key, so an egress encrypts it on air and a
+		// keyed radio can receive it (the browser hotspot case: the
+		// browser plays clear AMBE and holds no cipher of its own).
+		if keys := h.RepeaterPrivacyKeys(packet.Repeater); len(keys) > 0 {
+			packet.PrivacyKeyID = keys[0].ID
+		}
+		return true
+	}
+	if sc.privacyKey != nil {
+		// The hub deciphered this call: clear its privacy bit in the
+		// headers it forwards, so no clear hop is told to expect privacy.
+		// An egress that encrypts sets the bit for its own hop.
+		clearPrivacyBit(packet)
+	}
+	if sc.privacyKey == nil || !transcode.IsVoice(packet) {
 		// A call that this hub cannot decipher is forwarded as ciphertext so
 		// that a repeater with the key gets it untouched.
-		if sc.privacySeen && sc.privacyKey == nil {
+		if sc.privacyKey == nil {
 			packet.Encrypted = true
 		}
-		return
+		return true
 	}
 	idx := int(packet.DTypeOrVSeq)
 	if idx < 0 || idx >= layer2.VoiceBurstsPerSuperframe {
-		return
+		return true
 	}
 	// Keep the on-air frames before the rebuild overwrites them: the four C3
 	// bits of each one are the fragments of the next superframe's MI.
@@ -120,13 +165,57 @@ func (h *Hub) decryptPrivacy(packet *models.Packet, sc *streamCodec) {
 	rebuilt, err := layer2.BuildVoiceBurst(frames, enums.VoiceBurstA, raw.EMB(), [4]byte{}, layer2.SyncSourceBS)
 	if err != nil {
 		slog.Warn("Cannot rebuild a decrypted voice burst", "stream", packet.StreamID, "error", err)
-		return
+		return true
 	}
 	raw.SetVoiceSlots(rebuilt.VoiceSlots())
 	packet.DMRData = raw
 	if idx == layer2.VoiceBurstsPerSuperframe-1 {
 		advancePrivacyMI(sc, packet)
 	}
+	return true
+}
+
+// clearPrivacyBit clears the privacy bit of the Voice LC Header or the
+// Terminator with LC of packet, leaving every other bit of its LC as sent.
+// It is a no-op for any other packet. The LC is re-sealed with the same
+// helper the header builders use, so it still passes its own check.
+func clearPrivacyBit(packet *models.Packet) {
+	dt, isData := transcode.DataTypeOf(packet)
+	if !isData || (dt != enums.DataTypeVoiceLCHeader && dt != enums.DataTypeTerminatorWithLC) {
+		return
+	}
+	raw := layer2.RawBurst(packet.DMRData)
+	payload, ok := raw.MMDVMHostPayload(dt)
+	if !ok {
+		return
+	}
+	lc := pdu.LCBytes(payload[:9])
+	so, ok := lc.ServiceOptions()
+	if !ok || !so.IsPrivacy {
+		return
+	}
+	so.IsPrivacy = false
+	if err := lc.SetServiceOptions(so); err != nil {
+		slog.Warn("Cannot clear the privacy bit of a deciphered call", "repeater", packet.Repeater, "stream", packet.StreamID, "error", err)
+		return
+	}
+	code, err := lc.Codeword(dt)
+	if err != nil {
+		slog.Warn("Cannot rebuild a deciphered LC", "repeater", packet.Repeater, "stream", packet.StreamID, "error", err)
+		return
+	}
+	syncSrc := layer2.SyncSourceBS
+	if pattern, _ := raw.Sync(); pattern != 0 {
+		if src, _, ok := layer2.SyncSourceOf(pattern); ok {
+			syncSrc = src
+		}
+	}
+	rebuilt, err := layer2.BuildDataBurst(code, dt, raw.SlotType().ColorCode, syncSrc)
+	if err != nil {
+		slog.Warn("Cannot rebuild the deciphered LC burst", "repeater", packet.Repeater, "stream", packet.StreamID, "error", err)
+		return
+	}
+	packet.DMRData = rebuilt
 }
 
 // advancePrivacyMI moves the stream to the MI of its next superframe. A radio

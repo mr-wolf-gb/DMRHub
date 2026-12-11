@@ -26,9 +26,13 @@ import (
 
 	"github.com/USA-RedDragon/DMRHub/internal/db/models"
 	"github.com/USA-RedDragon/DMRHub/internal/dmr/dmrconst"
+	"github.com/USA-RedDragon/DMRHub/internal/dmr/privacy"
 	"github.com/USA-RedDragon/dmrgo/v2/enums"
 	"github.com/USA-RedDragon/dmrgo/v2/layer2"
 	"github.com/USA-RedDragon/dmrgo/v2/layer2/pdu"
+	"github.com/USA-RedDragon/dmrgo/v2/layer3"
+	ipscwire "github.com/USA-RedDragon/dmrgo/v2/transport/ipsc"
+	"github.com/USA-RedDragon/dmrgo/v2/vocoder"
 )
 
 // IPSC packets from a MOTOTRBO repeater: a group voice header and terminator
@@ -328,7 +332,7 @@ func TestTranslateToIPSCDataCarriesPayload(t *testing.T) {
 	t.Parallel()
 	payload := lc12(t, "bd00a5a5000064000001c7b1")
 	for _, dt := range []enums.DataType{
-		enums.DataTypeCSBK, enums.DataTypePIHeader, enums.DataTypeDataHeader,
+		enums.DataTypeCSBK, enums.DataTypeDataHeader,
 		enums.DataTypeRate12, enums.DataTypeMBCHeader, enums.DataTypeMBCContinuation,
 	} {
 		tr := newTestTranslator(t)
@@ -350,5 +354,159 @@ func TestTranslateToIPSCDataCarriesPayload(t *testing.T) {
 		if len(back) != 1 || back[0].DMRData != dmrData {
 			t.Fatalf("dtype %d: round trip changed the burst", dt)
 		}
+	}
+}
+
+// TestTranslateToIPSCPIPacketShape pins the wire shape of an Enhanced
+// Privacy call to an SLR 5500, captured 2026-12-11: the Privacy Indicator
+// header goes out on the voice opcodes with its data type in the burst
+// byte, and the CallInfo privacy bit stays clear on every packet, the
+// headers, the PI and the voice bursts. Offsets are IPSC octet positions
+// (opcode octet 0, priority octet 12, CallInfo octet 17, burst type octet
+// 30, BPTC payload from octet 38); decoded packets are checked through
+// ipscwire.DecodeUser so nothing here depends on guessed positions.
+func TestTranslateToIPSCPIPacketShape(t *testing.T) {
+	t.Parallel()
+	tr := newTestTranslator(t)
+
+	epLC, err := pdu.NewVoiceLCBytes(true, 2, 0x2DCB71, layer3.ServiceOptions{IsPrivacy: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	lcCode, err := epLC.Codeword(enums.DataTypeVoiceLCHeader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	epHeader := voiceLCPacket(lcCode, enums.DataTypeVoiceLCHeader)
+	epHeader.PrivacyKeyID = 35
+	epHeader.Slot = true // TS2, as the capture
+
+	out := tr.TranslateToIPSC(epHeader)
+	if len(out) != 3 {
+		t.Fatalf("expected 3 headers, got %d", len(out))
+	}
+	for _, frame := range out {
+		u, err := ipscwire.DecodeUser(frame)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if u.Opcode != ipscwire.OpGroupVoice || u.Priority != ipscPriorityVoice {
+			t.Fatalf("header opcode/priority %02X/%02X, want group voice", u.Opcode, u.Priority)
+		}
+		if u.Info.Privacy() || u.Info.Slot() != enums.Slot2 {
+			t.Fatalf("header CallInfo %02X, want slot TS2 only", u.Info)
+		}
+	}
+
+	// The PI header burst the hub egress builds for the call: key 35,
+	// destination group 2, with its CRC framing 0x9696. It goes straight
+	// after the Voice LC headers on the voice opcode, burst byte 0x00,
+	// payload the 12 PI octets.
+	piOctets := privacy.Header{Algorithm: privacy.AlgorithmRC4, FeatureSet: privacy.FeatureSetDMRA, KeyID: 35, MI: 0x12345678, Destination: 2}.Bytes()
+	if len(piOctets) != 12 {
+		t.Fatalf("PI header octets %d, want 12", len(piOctets))
+	}
+	var piCode [12]byte
+	copy(piCode[:], piOctets[:])
+	piPkt := voiceLCPacket(piCode, enums.DataTypePIHeader)
+	piPkt.PrivacyKeyID = 35
+	piPkt.Slot = true
+	piPkt.StreamID = epHeader.StreamID
+	piData := piPkt.DMRData
+
+	out = tr.TranslateToIPSC(piPkt)
+	if len(out) != 1 {
+		t.Fatalf("expected 1 PI packet, got %d", len(out))
+	}
+	pi := out[0]
+	pu, err := ipscwire.DecodeUser(pi)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pu.Opcode != ipscwire.OpGroupVoice || pu.Priority != ipscPriorityVoice {
+		t.Fatalf("PI opcode/priority %02X/%02X, want group voice", pu.Opcode, pu.Priority)
+	}
+	if pu.Info.Privacy() || pu.Info.Slot() != enums.Slot2 {
+		t.Fatalf("PI CallInfo %02X, want slot TS2 only", pu.Info)
+	}
+	if pu.Burst.Type() != ipscwire.BurstType(enums.DataTypePIHeader) {
+		t.Fatalf("PI burst byte %02X, want the PI header data type", pu.Burst)
+	}
+	if !bytes.Equal(pi[38:50], piOctets[:]) {
+		t.Fatalf("PI payload %x, want %x", pi[38:50], piOctets)
+	}
+	// The packet decodes back to the PI header the hub built, and the
+	// round trip keeps the burst.
+	if pu.IsVoice() {
+		t.Fatal("PI packet decoded as a voice burst")
+	}
+	if dt, isData := pu.Burst.DataType(); !isData || dt != enums.DataTypePIHeader {
+		t.Fatalf("PI packet burst data type %d isData=%v", dt, isData)
+	}
+	back := tr.TranslateToMMDVM(pi[0], pi)
+	if len(back) != 1 || back[0].DMRData != piData {
+		t.Fatalf("PI round trip changed the burst")
+	}
+
+	// A clear voice burst of the same stream: voice opcode, no privacy bit.
+	var three [layer2.VoiceSlotsPerBurst]vocoder.AMBEFrame
+	for k := range three {
+		for b := range three[k] {
+			three[k][b] = byte(k*5 + b + 1)
+		}
+		three[k][6] &= 0x80 // only the first bit of byte 6 fits in 49 bits
+	}
+	rawBurst, err := layer2.BuildVoiceBurst(three, enums.VoiceBurstA, pdu.EmbeddedSignalling{}, [4]byte{}, layer2.SyncSourceBS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	voicePkt := models.Packet{
+		Signature: string(dmrconst.CommandDMRD), Src: 0x2DCB71, Dst: 2,
+		GroupCall: true, Slot: true, PrivacyKeyID: 35,
+		FrameType: dmrconst.FrameVoice, DTypeOrVSeq: 0,
+		StreamID: epHeader.StreamID, DMRData: rawBurst,
+	}
+	out = tr.TranslateToIPSC(voicePkt)
+	if len(out) != 1 {
+		t.Fatalf("expected 1 voice packet, got %d", len(out))
+	}
+	vu, err := ipscwire.DecodeUser(out[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if vu.Opcode != ipscwire.OpGroupVoice || vu.Info.Privacy() || vu.Info.Slot() != enums.Slot2 {
+		t.Fatalf("voice opcode/CallInfo %02X/%02X, want group voice TS2", vu.Opcode, vu.Info)
+	}
+}
+
+// TestTranslateToIPSCSynthesizedEPHeaderKeepsPrivacyBit checks that a
+// synthesized Full LC of an EP call asks for privacy in its Service
+// Options. With no LC the translator builds one and once kept the
+// privacy bit only in the CallInfo octet, which an SLR 5500 does not
+// treat as an EP call.
+func TestTranslateToIPSCSynthesizedEPHeaderKeepsPrivacyBit(t *testing.T) {
+	t.Parallel()
+	tr := newTestTranslator(t)
+	pkt := voiceLCPacket([12]byte{}, enums.DataTypeVoiceLCHeader)
+	pkt.PrivacyKeyID = 35
+	out := tr.TranslateToIPSC(pkt)
+	if len(out) == 0 {
+		t.Fatal("no output")
+	}
+	var got [12]byte
+	copy(got[:], out[0][38:50])
+	lc := pdu.LCBytes(got[:9])
+	so, ok := lc.ServiceOptions()
+	if !ok {
+		t.Fatal("synthesized LC has no service options")
+	}
+	if !so.IsPrivacy {
+		t.Fatal("synthesized LC of an EP call does not ask for privacy")
+	}
+	if !pdu.FullLCParityOK(got, enums.DataTypeVoiceLCHeader) {
+		t.Fatalf("synthesized LC %x has bad parity", got)
+	}
+	if u, err := ipscwire.DecodeUser(out[0]); err != nil || u.Info.Privacy() {
+		t.Fatalf("header CallInfo privacy set or undecodable: err=%v", err)
 	}
 }

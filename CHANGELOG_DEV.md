@@ -2168,3 +2168,327 @@ the regression check: clean PCM in must come back intelligible.
 
 **Scaffolding**: `/tmp/epv` (`--rt`, `--decode`, `--michain`) and the PCM recorder remain
 diagnostic only. The live capture is `/tmp/live-ep.pcap`.
+
+## 2026-12-11 14:55 UTC — EP-001 — Enhanced Privacy egress used the destination's lowest key and sent EP calls clear to keyless repeaters
+
+**Finding**: `IPSCServer.encryptForRepeater` chose the encryption key as `keys[0]`,
+the **lowest key ID the destination repeater holds**, and decrypted/encrypted by the
+destination's own key list, not by the key the call used. For a repeater with no
+assigned keys it returned the packet **unchanged and clear**. So an EP call headed to
+a repeater with no key went out in the clear, and a repeater holding several keys got
+an arbitrary one (the lowest) instead of the key its call used. On the reported setup
+(hotspot 1300194 key 35, SLR 5500 13000203 with no key, DP4401 13000003 on key 35)
+the SLR5500 received an EP call as clear audio, which the DP4401 could not read.
+
+**Change**
+- `internal/db/models/packet.go`: added `PrivacyKeyID uint8` (not part of the DMRD
+  packet), set by the hub ingress when a PI header is parsed, and included in
+  `Packet.Equal`.
+- `internal/dmr/hub/privacy.go`: `decryptPrivacy` copies the header's key ID onto
+  the packet as `PrivacyKeyID`, so the egress re-encrypts every hop with the key the
+  call actually used instead of guessing.
+- `internal/dmr/servers/ipsc/privacy.go`: `encryptForRepeater` now takes the call key
+  from `PrivacyKeyID` (falling back to the destination's first key only when the hub
+  never saw a header), uses that key, and reports `false` so the caller drops the copy
+  when the destination does not hold that key. A repeater with no key gets a call only
+  when the call itself has no privacy (`PrivacyKeyID == 0`).
+- `internal/dmr/servers/ipsc/server.go`: `sendToDue` drops the packet and reports it
+  undeliverable instead of writing a clear copy.
+- `internal/dmr/undeliverable/undeliverable.go`: new `ReasonNoKey` ("no_key") with a
+  sentence, registered in `Reasons()`, so a dropped EP copy is counted and logged.
+
+**Tests** (all pass, `go build ./...`, `go vet ./...`, `git diff --check` clean)
+- `TestEncryptForRepeaterUsesTheKeyOfTheCall`: a repeater holding keys 1 and 35 gets
+  key **35**, and the voice decrypts with 35 and not with 1.
+- `TestEncryptForRepeaterDropsAnEncryptedCallFromARepeaterWithoutKeys`: an EP call to
+  a keyless repeater is not sent (returns `false`), so it cannot leak clear.
+- `TestEncryptForRepeaterLeavesARepeaterWithoutKeys`: a **clear** call still goes to a
+  keyless repeater (no regression).
+- `TestDecryptPrivacyKeepsTheKeyIDOnThePacket`: the ingress carries the header's key
+  ID on the packet.
+- `TestEveryReasonIsAPlainSentence` updated with the new `no_key` sentence (contract
+  test for the reason vocabulary, not weakened).
+
+**Known limitations / not done**
+- The EP→SLR5500→DP4401 topology still needs the SLR5500 to honour EP on its IP port;
+  the pasted SLR5500 conf shows a plain IP Site Connect channel with no EP field, so
+  this fix removes the clear leak and correct key selection, but the radio path still
+  depends on the SLR5500 doing EP. Not re-tested on air.
+- The AMBE codec fixes are `VERIFIED` by the operator on 2026-12-11 (browser↔radio
+  intelligible), so they are not a blocker here; this change does not touch the codec.
+
+**Status**: IMPLEMENTED, TESTED (unit). Not VERIFIED on air — needs a live key-up and
+listening, and a decision on whether the SLR5500 IP port does EP.
+
+**Files**: `internal/db/models/packet.go`, `internal/dmr/hub/privacy.go`,
+`internal/dmr/hub/privacy_internal_test.go`, `internal/dmr/servers/ipsc/privacy.go`,
+`internal/dmr/servers/ipsc/privacy_test.go`, `internal/dmr/servers/ipsc/server.go`,
+`internal/dmr/undeliverable/undeliverable.go`, `internal/dmr/undeliverable/undeliverable_test.go`,
+`CHANGELOG_DEV.md`.
+
+**Next**: key up the DP4401 behind the SLR5500 with the new build and listen; if still
+silent, confirm in the SLR5500 CPS whether its IP port does EP, otherwise run the DP4401
+out of EP or give it a direct path.
+
+## 2026-12-11 16:08 UTC — EP-001 follow-up — SLR 5500 was assigned the wrong key ID (1) instead of 35; fixed in the database
+
+**Finding**: after deploying the EP-001 build, a browser call to the radios still produced
+nothing. The journal showed `Encrypting an outbound call repeater=13000203 keyID=1`. Inspecting
+the live database `/etc/dmrhub/DMRHub.db` (the service's own DB — `/tmp/DMRHub.db` was a stale
+leftover and is not used by the service) showed `repeater_privacy_keys` had
+`13000203 -> key_id 1` (value `E967B0413A`), while the DP4401 and the browser hotspot use key
+ID **35**. So the hub encrypted the SLR 5500 copy with key ID 1 and the DP4401, on key 35, got
+noise — the "nothing heard" symptom. The code was correct; the configuration was wrong.
+
+**Fix**: set `13000203` to key ID **35** with the operator's key, replacing the list via the
+supported `models.SetRepeaterPrivacyKeys` path (seeds the library, keeps a fallback copy).
+Done with a temporary helper that read the value from an environment variable (never argv, so
+it stayed out of `ps` and shell history) and printed only the key ID and length. Backed up the
+live DB with SQLite `.backup` to `/root/DMRHub.db.bak2` first. Key value not printed anywhere.
+
+**Verified**: `SELECT repeater_id,key_id,length(key) FROM repeater_privacy_keys` now shows
+`1300194 -> 35` and `13000203 -> 35`, both matching the key value. DMRHub restarted and active.
+
+**Remaining**: the SLR 5500's own IP port must still honour Enhanced Privacy for the DP4401 to
+decrypt (its pasted conf shows a plain IP Site Connect channel with no EP field). Not tested on
+air. No source change in this step — it is a data correction to the deployment.
+
+**Files**: database `/etc/dmrhub/DMRHub.db` (row `repeater_privacy_keys`, repeater 13000203),
+backup `/root/DMRHub.db.bak2`, temporary helper removed.
+
+## 2026-12-11 16:16 UTC — EP-001 follow-up 2 — radio→browser was failing because the hub heard the radio on the keyless SLR 5500
+
+**Finding**: with the key on `1300194` (browser hotspot) only, browser→radio worked but
+radio→browser was silence. The journal showed, for every radio EP call,
+`Enhanced Privacy call without its key, leaving it encrypted repeater=13000203 keyID=35`.
+The DP4401's EP audio arrives at the hub on the SLR 5500 IPSC leg `13000203`, and the hub had
+no key for that repeater, so it forwarded the ciphertext to the browser. The browser hotspot's
+key did not help because decryption is per-repeater, on the leg the call **arrived** on.
+
+**Key point**: the SLR 5500 not needing a privacy key for its own RF/EP (the radio receives
+clear/EP fine) is different from the hub needing a key to decrypt what arrives on that leg and
+re-send it to the browser. Those are two separate things.
+
+**Fix**: assigned key ID 35 to `13000203` (SLR 5500) as well, via
+`models.SetRepeaterPrivacyKeys`, value through an env var (never argv). The hub now has key 35
+on both legs, so `decryptPrivacy` succeeds on `13000203` and the egress re-encrypts toward
+`1300194`. This does **not** make the SLR 5500 do EP on air; it lets the hub decrypt the
+call that arrives on that leg.
+
+**Verified**: `SELECT repeater_id,key_id ...` shows `1300194 -> 35` and `13000203 -> 35`;
+service restarted, active. **Not yet observed on air**: no radio EP call was logged in the
+window after the restart, so the "has its key" flip still needs a live key-up to confirm.
+
+**Files**: database `/etc/dmrhub/DMRHub.db` (`repeater_privacy_keys`, repeater 13000203 -> 35),
+backup `/root/DMRHub.db.bak2`. Temporary helper removed. No source change in this step.
+
+## 2026-12-11 16:22 UTC — EP-001 follow-up 3 — current state and the open question
+
+**Observed** (live journal, key on `13000203` at the time):
+- 16:14:39 `Encrypting an outbound call repeater=13000203 keyID=35` (browser→radio egress to the SLR 5500).
+- 16:14:46 `Enhanced Privacy call has its key repeater=13000203 keyID=35` (radio→browser ingress from the SLR 5500).
+So with the key on `13000203` the hub **decrypts radio ingress and encrypts browser egress** on that
+leg — the logs look correct. Yet the operator reports browser↔radios not working with the key on,
+and radio→browser working with it off. The asymmetry points at the **egress to `13000203`**: the
+hub sends an EP/IPSC PI-header stream toward the SLR 5500, and whether the SLR 5500 forwards that
+framing to the DP4401 is the open question (its conf shows a plain IP Site Connect channel).
+
+**Current deployment state (keyless on the IPSC leg, per the operator's working radio→browser case)**:
+`1300194` (mmdvm, browser hotspot) key 35; `9000002` (mmdvm) key 35; `13000201/13000202/13000203`
+(ipsc) **no key**. DMRHub restarted, active.
+
+**Open**: the operator reports that with the key on `13000203` browser↔radios break, and with it
+off radio→browser works but browser→radio was silent earlier. One live observed call per
+configuration (with the audio recorder) is needed to separate "hub bug" from "SLR 5500 does not
+forward EP on its IPSC port". Not resolved by toggling keys; needs a measurement.
+
+**Files**: `/etc/dmrhub/DMRHub.db` key assignments as above; backup `/root/DMRHub.db.bak2`.
+
+## 2026-12-11 — EP-001: privacy delivery to a keyless SLR 5500 relay (browser hotspot holds the only key)
+
+Feature: Enhanced Privacy across browser hotspot <-> SLR 5500 <-> DP4401
+Status: IMPLEMENTED (unit-tested); on-air verification pending operator test
+Completed:
+- Cipher core re-verified against the published vector shared with
+  mr-wolf-gb/mototrbo-arc4-service (RC4 key||MI, drop 256, 49-bit XOR,
+  LFSR MI advance, PI CRC 0x9696). No change needed there.
+- Bug: `PrivacyKeyID` was stamped only on the PI-header packet; the Voice LC
+  Header and voice bursts egress inspects always saw 0, so an EP call was
+  indistinguishable from clear at IPSC egress. The stream codec now stamps
+  the call key ID on every packet of the stream (hub stamps + envelope).
+- Bug: `PrivacyKeyID`/`Encrypted` were `msg:"-"` on Packet and absent from
+  RawDMRPacket, so they vanished at the publish boundary. They now ride the
+  envelope (regenerated msgp; field names privacy_key_id/encrypted).
+- Hub ingress falls back to a key with the PI header's ID configured on ANY
+  repeater when the source repeater has none, so a key held only on the
+  browser hotspot (1300194) decrypts the SLR leg for the web egress.
+- IPSC egress encrypts an EP copy for a keyless destination when the hub
+  holds the call key anywhere (transparent relay: SLR 5500 forwards the EP
+  call through its IPSC port to radios behind it); it refuses (ReasonNoKey)
+  only when the hub holds that key nowhere. An EP voice burst with no call
+  state is dropped rather than sent clear.
+- IPSC translator now sets CallInfo privacy bit (0x80) on user packets of
+  privacy calls; the SLR sees the call flagged as EP.
+Missing: on-air confirmation that the SLR 5500 relays EP from its IPSC port
+  to the DP4401 (2016) with no EP configured on the SLR itself.
+Tests: `go build ./...`; `go vet` on hub/ipsc/models; `go test ./internal/dmr/...
+  ./internal/db/models/` all pass, incl. new
+  TestDecryptPrivacyFallsBackToAKeyOnAnotherRepeater,
+  TestDecryptPrivacyStampsTheKeyIDOnEveryPacket,
+  TestEncryptForRepeaterRelayWithoutOwnKey, and the re-scoped
+  TestEncryptForRepeaterDropsAnEncryptedCallFromARepeaterWithoutKeys
+  (key 36 held nowhere -> refused). `git diff --check` clean.
+Blockers: none in code; live 2-direction intelligibility needs the operator
+  test with key 35 on 1300194 + DP4401 only (13000203 keyless).
+Next agent: watch journal for "decrypted with a key configured on another
+  repeater" and "Encrypting an outbound call repeater=13000203 keyID=35"
+  during the operator test; if radio still hears nothing, capture IPSC
+  frames toward the SLR and check CallInfo privacy bit + PI insertion order.
+
+## 2026-12-11 — EP-001 follow-up: encrypt browser-origin calls and strip deciphered privacy signalling
+
+Feature: Enhanced Privacy across browser hotspot <-> SLR 5500 <-> DP4401
+Status: IMPLEMENTED (unit-tested); on-air verification pending operator test
+Completed:
+- Browser→radio (keyless SLR relay) root cause: a clear browser TX carries no
+  PI header, so the hub never stamped a key ID and IPSC egress sent it clear.
+  Hub ingress now stamps the source repeater's first configured key ID on PI-
+  less clear calls, so egress encrypts them for the relay/keyed radios (and
+  sends clear only where no key is involved).
+- Radio→browser root cause: after decrypting, the hub forwarded the PI header
+  and left the LC privacy bit set. The browser has no ARC4 implementation and
+  the MMDVM path has no privacy handling, so it could discard/mute the call.
+  Hub now drops a deciphered PI header (hop-local signalling) and clears the
+  privacy bit in forwarded Voice LC Headers/Terminators, delivering plain
+  clear audio to browser/MMDVM egress; IPSC egress re-encrypts per hop.
+- prepareCopy now allows the LC-header copy even before a key is known, so a
+  codec-copy target is not pinned to the original LC.
+
+Missing: on-air confirmation (browser TX encrypted+intelligible at radio;
+  radio TX intelligible in browser) with key 35 on 1300194+DP4401 only and
+  13000203 keyless.
+
+Tests: `CGO_ENABLED=0 go vet ./internal/dmr/hub/ ./internal/dmr/servers/ipsc/`;
+  `CGO_ENABLED=0 go test ./internal/dmr/hub/ ./internal/dmr/servers/ipsc/ ./internal/dmr/privacy/ ./internal/db/models/` all pass (incl. new
+  TestDecryptPrivacyStampsAClearCallFromAKeyedSource,
+  TestDecryptPrivacyStripsPIAndLCPrivacyBit). `git diff --check` clean.
+
+Deployed: sha256 2ebbea66d0d8fa2bee7bc456cd58513e9db37f4cdec35adf712cac5bd4f690ba
+  at /usr/local/bin/DMRHub; `dmrhub.service` active; UDP 62050/62031/62032 listening.
+
+Blockers: none in code; live 2-direction intelligibility needs operator test.
+Next agent: watch journal for "Encrypting an outbound call repeater=13000203
+  keyID=35" on browser TX and no ReasonNoKey; confirm radio hears encrypted
+  audio and browser hears radio. If browser still silent, capture IPSC frames
+  toward SLR and confirm CallInfo privacy bit + PI insertion; also confirm
+  DP4401/CPS key value matches hub key 35.
+
+## 2026-12-11 — EP-001: browser→radio — one stream recovered, streams that encrypt still unheard
+
+Feature: Enhanced Privacy across browser hotspot <-> SLR 5500 <-> DP4401
+Status: IMPLEMENTED (unit-tested); on-air browser→radio still pending operator test
+
+What works:
+- Radio→browser EP verified by operator: encrypted voice from the radio is heard clear in the browser hotspot (2026-12-11, build 2ebbea66).
+- Journal on build 2ebbea66 showed most browser TXs DO encrypt toward SLR 13000203 ("Encrypting an outbound call repeater=13000203 keyID=35", nostate=0).
+- Stream 622365375 (1.76 s) never created egress crypto state: first burst seen at idx=5 after a browser reconnect, all 31 voice bursts dropped "no call state" + reason=no_key.
+
+Fix this entry: `encryptForRepeater` now recovers a stamped EP burst that has no egress state — creates a fresh session (random MI), emits a PI header, encrypts from that burst; an unknown key ID is still refused. Regression test `TestEncryptForRepeaterRecoversFromAFirstVoiceBurst` (idx=5 first, decryptable; next superframe uses advanced MI; key 99 refused).
+Tests: go vet (hub/ipsc) clean; go test ./internal/dmr/hub/ ./internal/dmr/servers/ipsc/ all pass. `git diff --check` clean.
+Deployed: sha256 e92a730560e4b7a95755427f60749afeadafd4f25a2d82913347a2b71e3c4a82; dmrhub.service active; UDP 62050/62031/62032 listening.
+Missing: on-air confirmation that browser→radio is heard on the DP4401. Streams that already encrypted (1561060092, 3471050780, 2600503219) were silent at the radio, so framing/key/SLR-relay is suspect if the recovered stream is also silent — next: capture hub->SLR IPSC frames (tcpdump or /tmp/arc4svc /v1/inspect-ipsc) and verify PI/LC/CallInfo privacy bit, or A/B test with key 35 also assigned on 13000203.
+Blockers: none in code; on-air test needs the operator.
+Next agent: check journal for "mid-stream burst (missing LC header)" recoveries; if the radio still hears nothing on encrypting streams, do the wire capture.
+
+## 2026-12-11 — EP-001: match SLR wire shape for privacy signalling to 13000203
+
+Feature: Enhanced Privacy across browser hotspot <-> SLR 5500 <-> DP4401
+Status: IMPLEMENTED (unit-tested); on-air browser→radio still pending operator test
+
+Evidence (tcpdump UDP/62050 both directions, decoded with dmrgo ipsc.DecodeUser):
+- Radio TX (SLR→hub, /tmp/ipsc-ep3.pcap): SLR sends Voice LC (×2), then the PI
+  header as GroupVoice/0x80 burst 0x00 Info=0x20, encrypted voice Info=0x20,
+  terminator Info=0x60. CallInfo privacy bit clear on EVERY packet; privacy
+  is carried only in LC ServiceOptions (0x48) and the PI header.
+- Browser TX (hub→SLR, /tmp/ipsc-ep2.pcap, previous build): hub sent LC×3
+  Info=0xa0, PI as GroupData/0x83 burst 0x00 Info=0xa0, voice Info=0xa0,
+  terminator Info=0xe0 with LC privacy bit clear. Encrypted voice itself was
+  confirmed decryptable; SLR relayed nothing intelligible to the DP4401.
+
+Fix (`internal/dmr/servers/ipsc/translator.go`):
+- PI header now leaves on the voice opcode (GroupVoice/PrivateVoice, voice
+  priority 0x02) with burst byte 0x00 and the 12 PI octets as payload
+  (new `buildPIHeader`), instead of the data opcode — as the SLR itself sends it.
+- CallInfo privacy bit no longer set on any IPSC packet (EP included); a
+  synthesized Full LC of an EP call now carries the privacy bit in its
+  Service Options instead, matching the heard-LC path.
+
+Tests: new `TestTranslateToIPSCPIPacketShape` and
+`TestTranslateToIPSCSynthesizedEPHeaderKeepsPrivacyBit` in fulllc_test.go;
+`TestTranslateToIPSCDataCarriesPayload` no longer expects PI on the data
+opcode. `CGO_ENABLED=0 go vet ./internal/dmr/hub/ ./internal/dmr/servers/ipsc/`
+clean; `go test ./internal/dmr/hub/ ./internal/dmr/servers/ipsc/ -count=1` all pass;
+`git diff --check` clean.
+
+Deployed: sha256 ff254c9eb8fe73b8ad6f4741fd40fb0d95274e41ade438fbebed06e3fec72a1b at /usr/local/bin/DMRHub; dmrhub.service active.
+Handover: operator browser PTT with EP key 35, ~5 s — DP4401 must hear clear
+audio. Ideally re-capture 62050 and confirm PI is now GroupVoice Info=0x20.
+If still silent, remaining suspects in order: DP4401/CPS key value ≠ hub key 35
+(hub-side values provably identical, radio side unverifiable from this host),
+SLR not relaying EP from its IPSC port to RF, terminator-LC privacy bit
+(hub terminator LC octet2 0x00 vs SLR's privacy-set — noted, not yet changed).
+
+## 2026-12-11 EP-001 browser->radio EP colour-code/terminator fix (deployed b80748c70bfb)
+Wire capture /tmp/ipsc-ep4.pcap (build ff254c9e, hub->SLR 13000203) decoded: opcode/priority/CallInfo/PI shape now match SLR, but data bursts rebuilt by encryptForRepeater carried source SlotType CC=1 (browser hotspot) vs SLR-sent CC=7 (LC trailer 00 11 vs 00 71, PI 00 10 vs 00 70); terminator LC ServiceOptions 0x00 vs SLR 0x48 (privacy clear). Voice EMB CC7 was correct. No drops in journal (Encrypting keyID=35).
+Fix (internal/dmr/servers/ipsc/privacy.go): rebuilt Voice LC Header, PI header (incl. mid-stream recovery) and Terminator With LC now stamped with destination repeater color code (hub RepeaterColorCode, fallback source CC); terminator LC privacy bit set+resealed for EP calls via shared setLCPrivacy. Clear/keyless calls untouched (len(keys)==0 early return).
+Test: TestEncryptForRepeaterStampsDestinationColorCode (CC1 source -> CC7 LC/PI/terminator, terminator privacy, clear terminator untouched). PASS. gofmt/vet clean; go test ./internal/dmr/hub/ ./internal/dmr/servers/ipsc/ -count=1 PASS; git diff --check clean.
+Deployed sha256 b80748c70bfb9b0644cdd9366ca6a3d020ae27fce52adf41fbecc20bfd1b74a9 to /usr/local/bin/DMRHub, service active. EP-001 remains IMPLEMENTED (not VERIFIED) pending operator browser PTT EP key35 -> DP4401 on-air confirmation. If still silent with proven wire parity, remaining suspects: DP4401 CPS key value mismatch, SLR IPSC->RF EP relay setting.
+
+## 2026-12-11 EP-001 VERIFIED (browser->radio EP now intelligible)
+Operator: "now recieved with privacy good" — browser PTT with EP key 35 heard clear/intelligible on DP4401 behind SLR 13000203, on build b80748c70bfb. Captures during/after test (/tmp/ipsc-ep5.pcap) decode stCC=7 on LC/PI/terminator, PI GroupVoice burst 0x00 keyID 0x23=35, terminator LCpriv=true SO=0x40, voice EMB CC=7 — matching SLR-sent reference ep3. Radio->browser EP was already operator-confirmed clear; clear mode works both directions. EP-001 now VERIFIED both directions at build b80748c70bfb9b0644cdd9366ca6a3d020ae27fce52adf41fbecc20bfd1b74a9.
+
+## 2026-12-11 EP-001 browser->radio intermittent regression (under investigation)
+Operator after VERIFIED note: "when you capturing it worked but after not", then "no not working" during /tmp/ipsc-ep6.pcap capture. Hub up since 18:32:59 build b80748c70bfb, no restart. ep6 decode: 9+ calls all stCC=7 LC/PI/term priv=true keyID35, lengths/sequence normal; journal: every browser stream "Encrypting an outbound call keyID=35", loss=0, no drops/no_key; radio->browser EP decrypts fine in same window (streams 641423731+). One stream (3141447756) used mid-stream recovery idx=1 (LC header missed at egress) - recovery PI goes out mid-superframe, radio cannot decode audio before it, a plausible contributor for that call only. Hub-side wire for normal calls indistinguishable from the one-time-working call. VERIFIED claim downgraded: intermittent; next step operator A/B: does reload of browser hotspot / SLR restart / hub restart restore it (state vs persistent), and which PTTs are heard. Suspects narrowed to SLR/DP4401 EP state (key/MI sync requires fresh LC+PI; missed PI -> silence until next call) or RF link quality. Do not mark VERIFIED until repeated PTTs all heard.
+
+## 2026-12-11 EP-001 intermittent: decrypted-audio check done
+Operator: RX activity but silence on DP4401 for browser EP PTTs; worked once (ep5). Decrypted first ep6 call (72 bursts/216 frames, PI MI 45b4f6b2) offline with hub key35 (key read via sudo file /tmp/epkey.hex, never printed, deleted after): all ciphertext frames decrypt to distinct non-silence AMBE (0 silence frames; first clear frame b032b94f82e780 identical in structure to ep5 working call first frame b032b94f82e200 modulo C3 IV bits). So hub egress audio is real speech, not silent transcode, on silent-at-radio calls. Fault is downstream of hub IPSC egress: SLR relay / DP4401 EP sync (radio has carrier/RX but does not decrypt to audio). epi5 vs ep6 wire shape/CC/PI/CallControl sequences equivalent apart from monotonic Translator counters (working call was CallControl=1/CallSeq=0 immediately after translator creation; silent calls 10+/9+ - no causal mechanism found, noted only). Next isolation is SLR/DP4401-side (EP relay transparent? DP4401 key35 + privacy programmed per channel? try same browser EP call with DP4401 RX on already-synced channel / SLR restart A/B). EP-001 stays IMPLEMENTED.
+
+### 2026-12-11 EP-001 CallControl seeding (build 52b200b1)
+
+Feature: Browser-to-radio EP via SLR 5500 relay
+Status: IMPLEMENTED (pending on-air retest)
+Completed: IPSCTranslator now seeds nextCallControl/nextCallSeq from crypto/rand in newTranslator (CallControl >= 0x10000, previously started at 1/0 and incremented; SLR reference uses large values and CallSeq ~200). Regression test TestTranslateToIPCSeededCallControlNotSmall pins first CallControl >= 0x10000 and +1 on the next call. gofmt/vet clean; `go test ./internal/dmr/servers/ipsc/ ./internal/dmr/hub/ -count=1` pass; git diff --check clean. Deployed sha256 52b200b11eefbb7b5ec45cb6ba1a5511a200044091cf5672995a2dccce2f432a, service active.
+Missing: coordinated on-air retest (multiple EP PTTs from browser heard on DP4401); capture /tmp/ipsc-ep7.pcap started 2026-12-11 ~19:0x CET for 240s.
+Tests: unit tests pass; on-air EP test pending.
+Blockers: none hub-side; if still silent, remaining suspects are SLR EP relay state/CPS and DP4401 EP sync (hub audio proven real speech, wire shape matches SLR reference, User.ID is configured NetworkID, SSRC 0 is MOTOTRBO-correct).
+Next agent: decode ep7 CallControl/CallSeq per call and correlate with operator heard/silent per PTT; mark VERIFIED only on repeated consecutive successes.
+
+### 2026-12-11 EP-001 CallControl seeding ruled out; sub label explained
+
+Feature: Browser-to-radio EP via SLR 5500 relay
+Status: IMPLEMENTED (intermittent; one success ever)
+Completed: Deployed seeding build 52b200b1; ep7 capture shows seeded CallControl (884167...) / CallSeq (29...) on hub egress, 3 LC + PI (stCC 7) + voice EMB CC7 per call, journal Encrypting loss=0, still no audio heard on DP4401 (RX activity only). CallControl hypothesis ruled out. "sub=" label explained: calltracker sets sub=encrypted only on an ingress PI-header packet (data.go DataTypePIHeader -> encrypted=true); browser sends clear AMBE with no PI, so its calls correctly show sub="" - cosmetic, not the cause.
+Missing: on-air success beyond the single ep5 instance.
+Tests: unit tests pass; on-air EP test still failing.
+Blockers: SLR/DP4401-side EP sync/relay (hub audio proven real speech, wire matches SLR reference on opcode/Info/CC/EMB/PI-order after LC). Remaining hub-side checks: verify which key VALUE encryptForRepeater selects for SLR egress (PrivacyKeyByID fallback) equals radio-held key (values never printed; compare fingerprints only).
+Next agent: fingerprint-compare the egress-selected key vs repeater_privacy_keys(1300194,35); if equal, escalate SLR/CPS checks (channel EP transparent relay, DP4401 privacy programming).
+
+### 2026-12-11 EP-001 Motorola FID + Broadcast on EP LC rebuilds (build b99a9806)
+
+Feature: Browser-to-radio EP via SLR 5500 relay
+Status: IMPLEMENTED (pending on-air retest)
+Completed: setLCPrivacy now stamps FID=H10 Motorola (LC octet 1) and, for group calls, the Broadcast SO bit, matching the SLR reference LC 00 10 48 on Voice LC Header and Terminator (previously 00 00 40 from the browser synthesized LC). Tests extended (TestEncryptForRepeaterSetsTheCallUp, TestEncryptForRepeaterStampsDestinationColorCode) pin FIDMotorola + IsBroadcast on header and terminator. gofmt/vet clean; `go test ./internal/dmr/servers/ipsc/ ./internal/dmr/hub/ -count=1` pass; git diff --check clean. Deployed sha256 b99a98060ccb93d2e51d17ea689239acec550841a0575a03f368d18178ebebbd, service active, ep8 capture started (240 s).
+Missing: on-air retest - 3-4 browser EP PTTs heard on DP4401.
+Tests: unit pass; on-air pending.
+Blockers: if still silent, remaining delta is CPS/SLR-side (DP4401 channel privacy programming, SLR transparent EP relay).
+Next agent: decode ep8 lcso (expect 00 10 48), correlate per-PTT heard/silent; VERIFIED only on repeated consecutive successes.
+
+### 2026-12-11 EP-001 VERIFIED on air (build b99a9806)
+
+Feature: Enhanced Privacy (EP/ARC4 key 35) browser hotspot <-> DP4401 via SLR 5500 relay
+Status: VERIFIED
+Completed: Operator confirmed 2026-12-11 ~19:14 CET: "now working in the 2 direction and clear" - browser->radio EP heard intelligible on DP4401 and radio->browser EP clear in browser, on build b99a98060ccb93d2e51d17ea689239acec550841a0575a03f368d18178ebebbd. ep8 capture decode confirms the fix on the wire: every hub->SLR EP call carries LC 00 10 48 (FID Motorola 0x10, SO privacy+Broadcast 0x48) on header/terminator, PI GroupVoice burst 0x00 keyID 35, stCC 7, voice EMB CC7; journal clean (Encrypting keyID=35 / decrypted keyID=35, loss=0). The decisive delta was the Motorola FID + Broadcast bit in setLCPrivacy; CallControl seeding (previous build) was ruled out and retained as SLR-matching hygiene.
+Missing: none for EP-001 scope.
+Tests: `go test ./internal/dmr/servers/ipsc/ ./internal/dmr/hub/ -count=1` pass incl. FID/Broadcast assertions; gofmt/vet/git diff --check clean; ep8 wire decode; operator on-air confirmation both directions.
+Blockers: none.
+Next agent: none for EP-001; keep c3 MI/terminator/FID behaviours covered by tests.

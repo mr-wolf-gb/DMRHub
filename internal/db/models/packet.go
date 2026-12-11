@@ -62,6 +62,13 @@ type Packet struct {
 	Copy    bool  `msg:"-"`
 	HasCopy bool  `msg:"-"`
 
+	// PrivacyKeyID is the key ID that a Privacy Indicator header named for
+	// the call, or zero when the call has no privacy or this hub has not seen
+	// its header. It is not part of the DMRD packet. The egress of a server
+	// uses it to encrypt a repeater that holds that key, and to refuse a
+	// repeater that does not, instead of sending the call clear.
+	PrivacyKeyID uint8 `msg:"-"`
+
 	// Encrypted marks a burst whose voice is still ciphertext, because no
 	// configured key matched it. Such a burst must not be encrypted again on
 	// its way to another repeater, so it goes out as it came. It is not part
@@ -86,6 +93,12 @@ func (p Packet) Equal(other Packet) bool {
 		return false
 	}
 	if p.Slot != other.Slot {
+		return false
+	}
+	if p.PrivacyKeyID != other.PrivacyKeyID {
+		return false
+	}
+	if p.Encrypted != other.Encrypted {
 		return false
 	}
 	if p.GroupCall != other.GroupCall {

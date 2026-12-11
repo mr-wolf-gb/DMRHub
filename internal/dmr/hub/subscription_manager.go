@@ -659,6 +659,7 @@ func unmarshalRawPacket(msg []byte) (models.Packet, bool) {
 	}
 	packet.TrackID = rawPacket.TrackID
 	packet.Codec, packet.Copy, packet.HasCopy = rawPacket.Codec, rawPacket.Copy, rawPacket.HasCopy
+	packet.PrivacyKeyID, packet.Encrypted = rawPacket.PrivacyKeyID, rawPacket.Encrypted
 	return packet, true
 }
 

@@ -37,6 +37,12 @@ type RawDMRPacket struct {
 	Codec   uint8 `msg:"codec"`
 	Copy    bool  `msg:"copy"`
 	HasCopy bool  `msg:"has_copy"`
+	// PrivacyKeyID and Encrypted are those of the Packet in Data. They ride
+	// the publish envelope because Encode() writes only the on-air DMRD
+	// bytes: without them an egress on another replica (or the receiving
+	// server) cannot tell an encrypted call from a clear one.
+	PrivacyKeyID uint8 `msg:"privacy_key_id"`
+	Encrypted    bool  `msg:"encrypted"`
 	// Transport names the transport of a packet that a server received or
 	// sends on another transport than its UDP socket, and Addr is its
 	// address there. Neither is encoded.
