@@ -51,6 +51,7 @@ func schemaMigrations(db *gorm.DB, cfg *config.Config) []*gormigrate.Migration {
 	return []*gormigrate.Migration{
 		case_insensitive_usernames_migration_202610270200(db, cfg),
 		username_callsign_clashes_migration_202610271200(db, cfg),
+		privacy_key_library_migration_202612110900(db, cfg),
 	}
 }
 

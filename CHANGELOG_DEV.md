@@ -7,6 +7,48 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-11 09:00 UTC — IPSC-007 — PI-header ingress hardening and the network-wide key library
+
+**PI header on ingress** (`internal/dmr/hub/privacy.go`)
+
+- A PI header whose CRC does not verify now seeds nothing and is logged; previously it was
+  silently ignored, which left a damaged header looking like a clear call.
+- A header for another algorithm is logged with its algorithm and feature set instead of vanishing.
+- A header that arrives mid-call (rekey, or a receiver joining late) is treated as the authority: it
+  replaces the key ID and the MI chain and resets the superframe mask. A change of key ID mid-call
+  is logged by ID only.
+- The temporary per-superframe MI log line is downgraded from Info to Debug.
+- The embedded-MI fallback is unchanged: a verified embedded MI still wins over the LFSR
+  prediction, and a header that disagrees with the chain is corrected at the next superframe.
+
+**Global key library** (`internal/db/models/privacy_key.go`, migration `202612110900`)
+
+- A key ID is fleet-wide in a codeplug, so the value now lives once in `privacy_keys` and repeaters
+  assign the key IDs they may use. `EffectiveRepeaterPrivacyKeys` joins the assignment rows to the
+  library, so rotating a key there rotates it for every repeater that assigns it.
+- The migration seeds the library from the existing per-repeater keys, first row in ID order wins per
+  key ID; a conflict is logged without the value. Assignments keep their own copy as a fallback, so
+  deleting a library entry never silently changes which key a call decrypts with.
+- `SetRepeaterPrivacyKeys` writes each value through to the library, which keeps the existing
+  repeater page working unchanged. The hub cache reads the effective keys, off the packet path.
+
+**Files**: `internal/dmr/hub/privacy.go`, `internal/dmr/hub/repeater_cache.go`,
+`internal/dmr/hub/privacy_internal_test.go`, `internal/db/models/privacy_key.go`,
+`internal/db/models/privacy_key_test.go`, `internal/db/models/repeater_privacy_key.go`,
+`internal/db/migration/202612110900_privacy_key_library.go`,
+`internal/db/migration/migrations.go`, `internal/db/db.go`.
+
+**Tests**: `CGO_ENABLED=0 go test ./internal/dmr/hub/ -run TestDecryptPrivacy` (pass),
+`./internal/db/models/ -run 'PrivacyKey|EffectiveRepeater|SetRepeaterPrivacy'` (pass),
+`./internal/db/migration/ ./internal/dmr/hub/ ./internal/dmr/servers/ipsc/` (all pass),
+`go vet ./internal/db/... ./internal/dmr/hub/` (clean), `git diff --check` (clean).
+
+**Not done**: no admin API or UI for the library itself; the repeater key page is still the only
+way to write a key, and it now rotates the fleet value of that key ID. No on-air check of either
+change, because the vocoder still destroys intelligibility in both directions.
+
+---
+
 ## 2026-12-10 11:05 UTC — IPSC-007 — Live verification: ingress proven, egress coherent, audio still silent
 
 **What was measured** (capture `2026-12-10 10:31–10:34`, key ID 35, both directions)

@@ -58,11 +58,16 @@ func (k RepeaterPrivacyKey) PrivacyKey() (privacy.Key, bool) {
 	return key, true
 }
 
-// SetRepeaterPrivacyKeys replaces the key list of a repeater with keys. It
-// normalizes each value to upper case and rejects a list with a duplicate key
-// ID or a value that is not 10 hexadecimal digits. An empty list removes every
-// key. The rows are replaced in one transaction, so a failed write leaves the
-// previous list in place.
+// SetRepeaterPrivacyKeys replaces the assigned key list of a repeater with
+// keys. It normalizes each value to upper case and rejects a list with a
+// duplicate key ID or a value that is not 10 hexadecimal digits. An empty list
+// removes every assignment. The rows are replaced in one transaction, so a
+// failed write leaves the previous list in place.
+//
+// A key ID is fleet-wide in a codeplug, so each value is also written to the
+// key library: rotating key 35 from one repeater rotates it for every repeater
+// that assigns key 35. The assignment row keeps its own copy as the fallback
+// for a database whose library entry was removed.
 func SetRepeaterPrivacyKeys(db *gorm.DB, repeaterID uint, keys []RepeaterPrivacyKey) error {
 	seen := make(map[uint8]struct{}, len(keys))
 	for i := range keys {
@@ -80,6 +85,11 @@ func SetRepeaterPrivacyKeys(db *gorm.DB, repeaterID uint, keys []RepeaterPrivacy
 	return db.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Where("repeater_id = ?", repeaterID).Delete(&RepeaterPrivacyKey{}).Error; err != nil {
 			return err
+		}
+		for i := range keys {
+			if err := SetPrivacyKey(tx, keys[i].Name, keys[i].KeyID, keys[i].Key); err != nil {
+				return err
+			}
 		}
 		if len(keys) == 0 {
 			return nil

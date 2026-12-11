@@ -178,6 +178,96 @@ func TestDecryptPrivacyResyncsOnTheEmbeddedMI(t *testing.T) {
 	assert.Equal(t, privacy.AdvanceMI(mi), sc.privacyMI, "the verified embedded MI resynchronizes the chain")
 }
 
+// TestDecryptPrivacyIgnoresADamagedHeader checks that a header whose CRC does
+// not verify seeds nothing: neither a key nor an MI. The stream then stays
+// ciphertext instead of being XORed with a guessed chain.
+func TestDecryptPrivacyIgnoresADamagedHeader(t *testing.T) {
+	t.Parallel()
+	h := NewHub(nil, nil, nil, nil)
+	t.Cleanup(func() { h.Stop(t.Context()) })
+
+	key, err := privacy.ParseKey(35, "0A1B2C3D4E")
+	require.NoError(t, err)
+	h.repeaters.entries.Store(privacyTestRepeater, cachedRepeater{keys: []privacy.Key{key}})
+
+	header := privacy.Header{Algorithm: privacy.AlgorithmRC4, FeatureSet: privacy.FeatureSetDMRA,
+		KeyID: key.ID, MI: 0x0F21BBDC, Destination: 16777215}
+	block := header.Bytes()
+	block[11] ^= 0xFF
+	raw, err := layer2.BuildDataBurst(block, enums.DataTypePIHeader, 1, layer2.SyncSourceMS)
+	require.NoError(t, err)
+	damaged := models.Packet{Signature: string(dmrconst.CommandDMRD), Src: 13000003, Dst: 16777215,
+		Repeater: privacyTestRepeater, GroupCall: true, FrameType: dmrconst.FrameDataSync,
+		DTypeOrVSeq: uint(enums.DataTypePIHeader), StreamID: 4242, DMRData: raw}
+
+	sc := &streamCodec{}
+	h.decryptPrivacy(&damaged, sc)
+	assert.Nil(t, sc.privacyKey)
+	assert.False(t, sc.privacySeen, "a damaged header does not mark the stream as privacy")
+
+	_, bursts := privacyCall(t, key, 0x0F21BBDC)
+	before := bursts[0].DMRData
+	h.decryptPrivacy(&bursts[0], sc)
+	assert.Equal(t, before, bursts[0].DMRData, "the burst must stay ciphertext")
+}
+
+// TestDecryptPrivacyTakesTheKeyIDOfTheHeader checks that a header selects its
+// key by ID when the repeater holds several, rather than the first one.
+func TestDecryptPrivacyTakesTheKeyIDOfTheHeader(t *testing.T) {
+	t.Parallel()
+	h := NewHub(nil, nil, nil, nil)
+	t.Cleanup(func() { h.Stop(t.Context()) })
+
+	spare, err := privacy.ParseKey(1, "11223344AA")
+	require.NoError(t, err)
+	key, err := privacy.ParseKey(35, "0A1B2C3D4E")
+	require.NoError(t, err)
+	h.repeaters.entries.Store(privacyTestRepeater, cachedRepeater{keys: []privacy.Key{spare, key}})
+
+	pi, bursts := privacyCall(t, key, 0x0F21BBDC)
+	sc := &streamCodec{}
+	h.decryptPrivacy(&pi, sc)
+	require.NotNil(t, sc.privacyKey)
+	assert.Equal(t, uint8(35), sc.privacyKey.ID, "the header names key 35, not the lowest ID")
+
+	h.decryptPrivacy(&bursts[0], sc)
+	frames, _ := layer2.RawBurst(bursts[0].DMRData).AMBEFrames()
+	assert.Equal(t, withoutC3(vocoder.AMBEFrame{0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x00}), withoutC3(frames[0]))
+}
+
+// TestDecryptPrivacyReanchorsOnALaterHeader checks that a second PI header in
+// the same call replaces the MI chain, which is what a rekey or a late entry
+// looks like on air.
+func TestDecryptPrivacyReanchorsOnALaterHeader(t *testing.T) {
+	t.Parallel()
+	h := NewHub(nil, nil, nil, nil)
+	t.Cleanup(func() { h.Stop(t.Context()) })
+
+	key, err := privacy.ParseKey(35, "0A1B2C3D4E")
+	require.NoError(t, err)
+	h.repeaters.entries.Store(privacyTestRepeater, cachedRepeater{keys: []privacy.Key{key}})
+
+	first := uint32(0x0F21BBDC)
+	second := uint32(0x51C3A7E9)
+	pi, bursts := privacyCall(t, key, first)
+	sc := &streamCodec{}
+	h.decryptPrivacy(&pi, sc)
+	for idx := range bursts {
+		h.decryptPrivacy(&bursts[idx], sc)
+	}
+	assert.Equal(t, privacy.AdvanceMI(first), sc.privacyMI)
+
+	pi2, bursts2 := privacyCall(t, key, second)
+	h.decryptPrivacy(&pi2, sc)
+	assert.Equal(t, second, sc.privacyMI, "the later header is authoritative for the new superframe")
+
+	h.decryptPrivacy(&bursts2[0], sc)
+	frames, _ := layer2.RawBurst(bursts2[0].DMRData).AMBEFrames()
+	want := []byte{0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x00}
+	assert.Equal(t, withoutC3(vocoder.AMBEFrame(want)), withoutC3(frames[0]),
+		"the first burst of the new chain decrypts with the header's MI")
+}
+
 // TestDecryptPrivacyLeavesAnUnknownKeyEncrypted checks that a call whose key the
 // repeater does not hold stays ciphertext and keeps its copy suppressed.
 func TestDecryptPrivacyLeavesAnUnknownKeyEncrypted(t *testing.T) {

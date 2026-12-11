@@ -185,19 +185,10 @@ func (h *Hub) loadPrivacyKeys(id uint) []privacy.Key {
 	if h.db == nil {
 		return nil
 	}
-	rows, err := models.RepeaterPrivacyKeys(h.db, id)
+	keys, err := models.EffectiveRepeaterPrivacyKeys(h.db, id)
 	if err != nil {
 		slog.Error("Cannot read the privacy keys of a repeater", "repeaterID", id, "error", err)
 		return nil
-	}
-	keys := make([]privacy.Key, 0, len(rows))
-	for _, row := range rows {
-		key, ok := row.PrivacyKey()
-		if !ok {
-			slog.Warn("Ignoring a malformed privacy key", "repeaterID", id, "keyID", row.KeyID)
-			continue
-		}
-		keys = append(keys, key)
 	}
 	return keys
 }

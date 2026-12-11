@@ -50,8 +50,26 @@ func (h *Hub) decryptPrivacy(packet *models.Packet, sc *streamCodec) {
 			return
 		}
 		header, ok := privacy.ParseHeader(payload[:])
-		if !ok || !header.IsRC4() {
+		if !ok {
+			// A damaged header names no usable MI or key ID. Leaving the
+			// stream as it was keeps a good chain running instead of
+			// replacing it with a guess.
+			slog.Warn("Ignoring a Privacy Indicator header with a bad checksum",
+				"repeater", packet.Repeater, "stream", packet.StreamID)
 			return
+		}
+		if !header.IsRC4() {
+			slog.Info("Ignoring a Privacy Indicator header for another algorithm",
+				"repeater", packet.Repeater, "stream", packet.StreamID,
+				"algorithm", header.Algorithm, "featureSet", header.FeatureSet)
+			return
+		}
+		// A header mid-call re-anchors the chain: that is what a radio sends
+		// when it rekeys or when a receiver joins a call already in progress.
+		if sc.privacySeen && sc.privacyKey != nil && sc.privacyKey.ID != header.KeyID {
+			slog.Info("Enhanced Privacy call changed its key ID mid-call",
+				"repeater", packet.Repeater, "stream", packet.StreamID,
+				"from", sc.privacyKey.ID, "to", header.KeyID)
 		}
 		key, found := h.RepeaterPrivacyKey(packet.Repeater, header.KeyID)
 		sc.privacySeen = true
@@ -132,6 +150,11 @@ func advancePrivacyMI(sc *streamCodec, packet *models.Packet) {
 	} else {
 		sc.privacyMI = privacy.AdvanceMI(sc.privacyMI)
 	}
+	slog.Debug("Enhanced Privacy superframe MI",
+		"repeater", packet.Repeater, "stream", packet.StreamID,
+		"mask", sc.privacyMask, "embedded", ok, "corrected", corrected,
+		"mi", sc.privacyMI, "known", sc.privacyTrack.Known(),
+		"mismatches", sc.privacyTrack.Mismatches, "predicted", sc.privacyTrack.Predicted)
 	if sc.privacyTrack.Mismatches > before {
 		slog.Info("Enhanced Privacy embedded MI disagreed with its prediction",
 			"repeater", packet.Repeater, "stream", packet.StreamID,
