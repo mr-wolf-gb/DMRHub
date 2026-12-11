@@ -7,6 +7,42 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-11 13:35 UTC — REL-005 — OpenDMR source vendored for reproducible builds
+
+**Finding**: `tools/ambeserver/build.sh` cloned OpenDMR from `MW0MWZ/OpenDMR` at pin
+`d28164b39ba4d91ad5948ff22707937f8944f70f` and then patched `/opt/opendmr` in place. The upstream
+repository is now 404, so a clean production build could not fetch the vocoder, and the only working
+copy of the codec (plus the ONPC fixes) lived outside the repository on this host.
+
+**Change**: the complete OpenDMR source at that pin is now under `third_party/opendmr/` (OpenDMR,
+mbelib-neo, OP25 MBEEncoder; GPL-2.0), with `opendmr.cpp` carrying the IPSC-007 decoder/FEC/bit-order
+fixes. The duplicate `tools/ambeserver/opendmr.cpp` was removed. `build.sh` copies the vendored tree
+to a temporary build directory, runs `make` there, links the daemon against the resulting
+`libopendmr.a`, installs the daemon and the licence/credits/README under
+`/usr/local/share/doc/ambeserver`, and restarts the service. It no longer clones, fetches, or touches
+`/opt/opendmr`. `NOTICE` and `third_party/opendmr/README.onpc.md` record the provenance, the pin, the
+local changes and the GPL-2.0 terms.
+
+**Evidence**
+- `sh tools/ambeserver/build.sh` completed from the vendored tree with no network and no
+  `/opt/opendmr`; the installed binary is byte-identical to the previous host-built one: sha256
+  `26ee835732af76f393903c336ee8eb9e11a4390bcfff4080fe6ab4caf80e4ad7`.
+- `python3 tools/ambeserver/ambe-server-test.py 2460 /tmp/live-radio.ambe` → **PASS**;
+  `ambeserver.service` active.
+- `ldd /usr/local/sbin/ambeserver` has no `libopendmr` dependency; the codec is linked statically
+  from the vendored archive.
+- `git diff --check` clean.
+
+**Files**: `third_party/opendmr/` (new), `tools/ambeserver/build.sh`,
+`tools/ambeserver/ambeserver.service`, `tools/ambeserver/ambe-server.c`,
+`tools/ambeserver/edit-dmrhub-config.py`, `NOTICE`, `PROJECT_STATUS.md`,
+`IMPLEMENTATION_PLAN.md`.
+
+**Status**: `VERIFIED`. No protocol behaviour changed; the daemon binary and conformance result are
+unchanged.
+
+---
+
 ## 2026-12-11 13:25 UTC — IPSC-007 — Browser↔radio audio VERIFIED by the operator
 
 The operator confirmed on the live system: browser→radio and radio→browser audio are both

@@ -7,10 +7,11 @@
  * packets encode PCM to 72-bit AMBE+2 frames.
  *
  * The vocoder is the software AMBE+2 codec of OpenDMR (decoder from
- * mbelib-neo, encoder from OP25). It is a separate program, so its licence
- * (GPL-2.0) and its patent status do not combine with the rest of the
- * project: this daemon is used by ONPC for internal use only and is not
- * distributed. See docs/software-ambe.md.
+ * mbelib-neo, encoder from OP25). It is built as a separate program and
+ * reached over a loopback UDP socket, so it is not linked into DMRHub. Its
+ * source and GPL-2.0 licence are vendored under third_party/opendmr; see
+ * third_party/opendmr/README.onpc.md. GPL-2.0 and patent terms apply to this
+ * separate program.
  *
  * Usage: ambeserver [-b BIND] [-p PORT] [-c CHANNELS] [-v]
  */

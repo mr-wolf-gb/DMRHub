@@ -210,6 +210,7 @@ Rules:
 | REL-002 | Upgrade documentation | TEST-003 | `doc/onpc/upgrade.md` | Fresh install (make build or local Docker build), in-place upgrade with automatic migration, SQLite/PostgreSQL/MySQL backups, verification order, secret/password-salt warnings | Doc review; SQLite backup/restore drill against the local binary | A8 | `IMPLEMENTED` |
 | REL-003 | Rollback documentation | TEST-003 | `doc/onpc/rollback.md` | Database restore per backend (including removing a stale WAL), previous binary/image, what a restore loses, no down-migrations, key/session considerations | Doc review; restore drill restored login and 1/1/1 counts | A8 | `IMPLEMENTED` |
 | REL-004 | Release evidence pack | REL-001..003 | `doc/onpc/release-notes.md` | Baseline, changed files, migrations, test/build results, localization coverage, monitoring examples, known limitations, screenshots | Evidence review | A8 | `NOT_STARTED` |
+| REL-005 | Vendor the AMBE codec source | IPSC-007 | `third_party/opendmr/`, `tools/ambeserver/build.sh`, `tools/ambeserver/ambeserver.service`, `NOTICE` | Complete OpenDMR source at the deployed pin, including the ONPC codec fixes, lives in the repository; the build has no network or `/opt/opendmr` dependency; GPL-2.0 licence and credits ship with the daemon | Build from the vendored tree, compare the installed binary, run `ambe-server-test.py` | A8 | `VERIFIED` |
 
 ## 11. Agent allocation
 

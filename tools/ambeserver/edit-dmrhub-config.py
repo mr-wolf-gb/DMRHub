@@ -14,7 +14,8 @@ PATH = "/etc/dmrhub/config.yaml"
 NEEDLE = "  disable-radio-id-validation: true\n"
 BLOCK = """  # AMBE transcoding between Codec2 (browser radios) and AMBE (Motorola
   # radios). The software AMBEserver runs on the loopback interface; see
-  # docs/software-ambe.md. calls: 1 is the one vocoder channel it has.
+  # /usr/local/share/doc/ambeserver/README.onpc.md. calls: 1 is the one
+  # vocoder channel it has.
   transcoding:
     ambe-servers:
       - address: "127.0.0.1:2460"

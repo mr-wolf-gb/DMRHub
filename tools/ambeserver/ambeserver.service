@@ -1,6 +1,6 @@
 [Unit]
 Description=AMBEserver (software AMBE+2 vocoder for DMRHub)
-Documentation=file:///opt/opendmr/README.md
+Documentation=file:///usr/local/share/doc/ambeserver/README.onpc.md
 After=network.target
 
 [Service]

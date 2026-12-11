@@ -7,8 +7,8 @@
 
 | Metric | Value |
 | --- | --- |
-| Total tasks | 59 |
-| `VERIFIED` | 8 |
+| Total tasks | 60 |
+| `VERIFIED` | 9 |
 | `TESTED` | 13 |
 | `IMPLEMENTED` | 3 |
 | `IN_PROGRESS` | 0 |
@@ -33,7 +33,7 @@
 | Current fork branch | `main` |
 | Current development version | 0.2.0-onpc.0 (Radio IDs, manual auth key, map default, monitoring model) |
 | Go / Node at baseline | Go 1.27.4 / Node 26.14.0 |
-| Last updated | 2026-12-09 11:20 UTC |
+| Last updated | 2026-12-11 13:35 UTC |
 
 ## Feature tracking
 
@@ -83,6 +83,7 @@ Statuses: `NOT_STARTED`, `IN_PROGRESS`, `PARTIALLY_IMPLEMENTED`, `IMPLEMENTED`, 
 | 39 | Documentation | `PARTIALLY_IMPLEMENTED` | A8 | `AGENTS.md`, `PROJECT_STATUS.md`, `IMPLEMENTATION_PLAN.md`, `CHANGELOG_DEV.md`, audit | Baseline audit and coordination docs; implementation recorded | Install/upgrade, French, monitoring, operator docs | — | In progress at release | 2026-12-07 |
 | 40 | Upgrade and rollback instructions | `IMPLEMENTED` | A8 | `doc/onpc/upgrade.md`, `doc/onpc/rollback.md` | Fresh install, in-place upgrade with the automatic migration and the verification order, backup commands for SQLite/PostgreSQL/MySQL, Docker build-and-replace, rollback with the database restore (and the stale WAL warning), what a restore loses, and why there are no down-migrations | Link the pages from the operator docs index; exercise an upgrade on PostgreSQL/MySQL | Doc review plus a local SQLite backup/restore drill: the restored database kept the admin login and the 1 repeater / 1 user / 1 talkgroup totals | Non-SQLite backends unavailable locally | 2026-12-08 |
 | 41 | Repeater radio configuration | `TESTED` | A3/A5 | `apimodels/repeater.go`, `controllers/v1/repeaters/repeaters.go`, `radio_test.go`, `models/repeater_configuration.go`, `RepeaterDetailsPage.vue`, `{en,fr}.json`, `internal/dmr/servers/ipsc/server.go`, `colorcode_test.go`, `internal/dmr/hub/repeater_cache.go` | Owner or admin can set the color code (0–15), timeslots (0–4), RX/TX frequency, TX power and height of any repeater from the Radio Configuration card through `PATCH /repeaters/:id`; those fields start at zero for internally allocated 8-digit IDs, which RadioID.net does not list, and IPSC never reports them. Outbound IPSC voice now carries the target repeater's stored color code in the EMB instead of the source hotspot's code | Live capture of 2026-12-10: outbound voice had EMB CC 7 in 335/335 bursts B–F, 1206 AMBE frames decoded with 0 corrected bits, decoded audio recognised as speech; card not viewed in a browser | `go test ./internal/http/api/controllers/v1/repeaters -run TestPATCHRepeater`; `go test ./internal/dmr/servers/ipsc -run 'TestWithColorCode|TestEgressCarriesTheRepeatersColorCode'`; frontend Vitest 793/793; `go vet`, `go build` | Radio listening check and card view pending | 2026-12-10 |
+| 42 | Reproducible AMBE vocoder build | `VERIFIED` | A8 | `third_party/opendmr/`, `tools/ambeserver/build.sh`, `tools/ambeserver/ambeserver.service`, `tools/ambeserver/ambe-server.c`, `tools/ambeserver/edit-dmrhub-config.py`, `NOTICE` | OpenDMR at pin `d28164b39ba4d91ad5948ff22707937f8944f70f` is vendored with the IPSC-007 codec fixes; `build.sh` builds an out-of-tree copy with no network access and no `/opt/opendmr` dependency, installs the daemon plus GPL-2.0 licence/credits/README, and restarts the unit | None | `sh tools/ambeserver/build.sh`; installed binary byte-identical (sha256 `26ee835732af76f393903c336ee8eb9e11a4390bcfff4080fe6ab4caf80e4ad7`); `ambe-server-test.py` PASS; `ldd` has no `libopendmr`; `git diff --check` | None | 2026-12-11 |
 
 ## Active file ownership
 

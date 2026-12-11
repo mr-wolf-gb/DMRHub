@@ -25,3 +25,18 @@ kokoro-bm-lewis
   The model card states that the training data holds public domain audio,
   audio under permissive licenses, CC BY audio (Koniwa, CC BY 3.0; SIWIS,
   CC BY 4.0) and synthetic audio from closed text-to-speech services.
+
+AMBE server vocoder
+===================
+
+tools/ambeserver builds a separate AMBE server program. Its vocoder is
+OpenDMR, whose decoder is mbelib-neo and whose encoder is OP25's MBEEncoder.
+The complete OpenDMR source is vendored under third_party/opendmr from commit
+d28164b39ba4d91ad5948ff22707937f8944f70f of
+https://github.com/MW0MWZ/OpenDMR, with the ONPC AMBE slot fixes described in
+third_party/opendmr/README.onpc.md.
+
+  License: GNU General Public License version 2
+           (third_party/opendmr/LICENSE)
+  The daemon is a separate executable reached over a loopback UDP socket; it
+  is not linked into the DMRHub binary.
