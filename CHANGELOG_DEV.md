@@ -7,6 +7,34 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-11 08:30 UTC — IPSC-007 — Cipher proven against a published vector; the vocoder is the only remaining cause
+
+**Evidence**
+
+- The published DMR Enhanced Privacy vector (key `373374ABE8`, MI `0x531699C4`, clear
+  `F815F8CE4CBF00`/`F815F8CE4CFC80` to `AB67353A058400`/`D212DB39BAAD80`) now runs as a unit test:
+  `privacy.Apply` reproduces the ciphertext and decrypts it back bit for bit, so the keystream, the
+  49-bit span and the untouched padding bits are all confirmed by an implementation other than
+  ours. The published PI header `21100F531699C40000010810` parses and re-encodes byte for byte,
+  confirming the field layout and masked CRC.
+- With the cipher settled, the failure that remains is shared by every failing path: AMBE bytes from
+  a real radio, decrypted with the correct key, decode to noise; and clean PCM encoded then decoded
+  through the vocoder is also not intelligible. The common component is the vocoder service
+  (`/usr/local/sbin/ambeserver`, OpenDMR over mbelib).
+- A decoded recording first scored 0.70 pitch continuity "as speech", while the same frames without
+  any decryption scored 0.64. That metric cannot separate speech from noise on this material, so it
+  is no longer used as evidence either way; the operator's ear is the judge.
+
+**Files**: `internal/dmr/privacy/vector_test.go`.
+
+**Tests**: `CGO_ENABLED=0 go test ./internal/dmr/privacy/` (pass, including both new vector tests).
+
+**Next**: decode clear (privacy off) radio frames through the vocoder. That is the only way to feed
+it frames known to be valid, and it separates a broken decoder from a broken encoder. The vocoder
+cannot be replaced by another permissive implementation: mbelib is the only one.
+
+---
+
 ## 2026-12-11 09:00 UTC — IPSC-007 — PI-header ingress hardening and the network-wide key library
 
 **PI header on ingress** (`internal/dmr/hub/privacy.go`)
