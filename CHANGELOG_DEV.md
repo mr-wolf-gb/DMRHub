@@ -7,6 +7,20 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-11 13:25 UTC — IPSC-007 — Browser↔radio audio VERIFIED by the operator
+
+The operator confirmed on the live system: browser→radio and radio→browser audio are both
+intelligible after the two encoder fixes (frame FEC in `4f53b957`, AMBE+2 channel bit order in
+`dec76e4c`) and the earlier decoder fix (`347dd8e1`), with `tools/ambeserver/build.sh` deployed and
+`ambeserver.service` active. This closes the codec-intelligibility half of IPSC-007.
+
+Enhanced Privacy egress (hub-encrypted audio received by a radio) remains unverified on air and is a
+separate check; the privacy rows in `PROJECT_STATUS.md` keep their status.
+
+**Files**: none changed by this entry.
+
+---
+
 ## 2026-12-11 14:30 UTC — IPSC-007 — Encoder parameter bits were in the wrong order (second bug)
 
 **Finding**: the 14:10 FEC fix made browser→radio frames *valid*, but still wrong. `opendmr_encode`
