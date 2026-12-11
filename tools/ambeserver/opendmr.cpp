@@ -284,20 +284,15 @@ void opendmr_encoder_set_gain(opendmr_encoder_t *enc, int gain_db)
 }
 
 /*
- * Encode 49-bit voice parameters to 72-bit AMBE+2 frame.
+ * Pack the nine AMBE+2 voice parameters into the 49 information bits of a
+ * DMR vocoder frame, left-aligned in the 72-bit buffer. The low 7 bits of the
+ * last byte stay clear, as vocoder.AMBEFrame requires.
  *
  * Input: b[9] voice parameters from MBEEncoder
- * Output: 72-bit frame in DVSI/canonical order
+ * Output: the 49 information bits, most significant first, in frame72[0..48]
  */
-static void encode_ambe_frame(const int b[9], uint8_t *frame72)
+static void encode_ambe_info(const int b[9], uint8_t *frame72)
 {
-    /* Pack the nine AMBE+2 parameters into the 49 bits that DMR carries on
-     * air and left-align them in the 72-bit frame. DMR has no AMBE-level FEC:
-     * the 49 bits are the payload and the last seven bits are padding, which
-     * is why the standard silence vector ends in 0x80. The previous version
-     * Golay-protected these bits as if the frame were a DVSI channel frame,
-     * so radios and mbelib both read a different parameter set: FEC checked
-     * out and every frame was noise. */
     static const int b_lengths[9] = {7, 5, 5, 9, 7, 5, 4, 4, 3};
     memset(frame72, 0, 9);
     int pos = 0;
@@ -308,6 +303,57 @@ static void encode_ambe_frame(const int b[9], uint8_t *frame72)
             frame72[pos / 8] |= (uint8_t)(bit << (7 - (pos % 8)));
             pos++;
         }
+    }
+}
+
+/*
+ * Apply the AMBE+2 frame FEC of a DMR vocoder slot to the 49 information
+ * bits, as dmrgo's vocoder.EncodeAMBE72 and ambe.Encode do: Golay(24,12) on
+ * the first 12 bits, PN-scrambled Golay(23,12) on the next 12, the last 25
+ * bits unprotected, interleaved into the slot. DMRHub puts the 72-bit result
+ * straight on air, so the encoder must produce this slot; raw information
+ * bits are not a valid on-air vocoder frame.
+ */
+static void apply_dmr_fec(const uint8_t info[9], uint8_t slot[9])
+{
+    uint64_t v = 0;
+    for (int i = 0; i < 49; i++)
+        v = (v << 1) | ((info[i >> 3] >> (7 - (i & 7))) & 1);
+
+    uint32_t a = (uint32_t)((v >> 37) & 0xFFF);
+    uint32_t b = (uint32_t)((v >> 25) & 0xFFF);
+    uint32_t c = (uint32_t)(v & 0x1FFFFFF);
+
+    uint32_t codeA = CGolay24128::encode24128(a) & 0xFFFFFF;
+
+    /* The B block is scrambled with the 173/13849 LFSR seeded by a, the
+     * sequence dmrgo's ambe.scramble and mbelib's demodulator use. */
+    uint32_t mask = 0;
+    uint32_t x = a << 4;
+    for (int i = 0; i < 23; i++) {
+        x = (x * 0xADu + 0x3619u) & 0xFFFFu;
+        mask = (mask << 1) | ((x >> 15) & 1);
+    }
+    uint32_t codeB = ((CGolay24128::encode23127(b) >> 1) ^ mask) & 0x7FFFFF;
+
+    uint32_t c0 = (codeA >> 6) & 0x3FFFF;
+    uint32_t c1 = (((codeA & 0x3F) << 12) | (codeB >> 11)) & 0x3FFFF;
+    uint32_t c2 = (((codeB & 0x7FF) << 7) | (c >> 18)) & 0x3FFFF;
+    uint32_t c3 = c & 0x3FFFF;
+
+    memset(slot, 0, 9);
+    for (int i = 0; i < 9; i++) {
+        int sh = 16 - 2 * i;
+        uint8_t y = 0;
+        y |= (uint8_t)(((c0 >> (sh + 1)) & 1) << 7);
+        y |= (uint8_t)(((c1 >> (sh + 1)) & 1) << 6);
+        y |= (uint8_t)(((c2 >> (sh + 1)) & 1) << 5);
+        y |= (uint8_t)(((c3 >> (sh + 1)) & 1) << 4);
+        y |= (uint8_t)(((c0 >> sh) & 1) << 3);
+        y |= (uint8_t)(((c1 >> sh) & 1) << 2);
+        y |= (uint8_t)(((c2 >> sh) & 1) << 1);
+        y |= (uint8_t)((c3 >> sh) & 1);
+        slot[i] = y;
     }
 }
 
@@ -322,8 +368,11 @@ bool opendmr_encode(opendmr_encoder_t *enc,
     int b[9] = {0};
     enc->enc->encode_dmr_params(pcm, b);
 
-    /* Encode voice parameters to 72-bit frame */
-    encode_ambe_frame(b, ambe);
+    /* Pack the parameters and apply the AMBE+2 frame FEC. DMRHub writes the
+     * returned 72-bit slot to the air as-is, so it must not be raw bits. */
+    uint8_t info[9];
+    encode_ambe_info(b, info);
+    apply_dmr_fec(info, ambe);
 
     return true;
 }

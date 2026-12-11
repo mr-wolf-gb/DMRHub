@@ -7,7 +7,48 @@ limitations, remaining work, commit hash.
 
 ---
 
-## 2026-12-11 10:05 UTC — IPSC-007 — Decoder now inverts dmrgo's 72-bit slot (FIX VERIFIED OFFLINE)
+## 2026-12-11 14:10 UTC — IPSC-007 — Browser→radio encoder now emits the DMR vocoder slot FEC
+
+**Root cause, measured offline**: DMRHub writes the AMBE server's 72-bit reply straight onto the
+air (`transcode.Stream.frame` → `RawBurst.SetVoiceSlots`), and dmrgo's `dvsi.Codec.Encode` contract
+is "one 72-bit frame with FEC". `opendmr_encode` instead packed the 9 vocoder parameters into the 49
+information bits and returned them left-aligned with 7 zero padding bits: no Golay, no PN scramble,
+no interleave. A radio cannot decode that as a vocoder frame, so browser→radio was unintelligible
+regardless of the vocoder's quality.
+
+A second defect sat next to it: OP25's `MBEEncoder::encode_dmr` used a 248-entry `PRNG_TABLE`
+indexed by the 12-bit `aOrig` (out-of-bounds for `aOrig > 247`) whose contents are a permutation of
+0..255, not the DMR B-block sequence. With the table, the canonical silence frame encoded to
+`9BEAA1102773406A2F`. Replacing it with the 173/13849 LFSR that dmrgo's `ambe.scramble` and
+mbelib's demodulator use makes it encode to the canonical `B9E881526173002A6B`. `encode_dmr` is not
+on the live path today, so this is recorded as a latent defect, not the audio fix.
+
+**Fix**: `tools/ambeserver/opendmr.cpp` now packs `b[9]` into the 49 information bits and applies the
+ETSI frame FEC — Golay(24,12) on A, PN-scrambled Golay(23,12) on B, 25 raw C bits, interleaved into
+the 9-byte slot — matching `dmrgo/vocoder.EncodeAMBE72` exactly. `build.sh` comments and behaviour
+updated; no new dependency.
+
+**Evidence**
+- Silence oracle: the new encoder path's FEC of `AMBESilence` is `B9E881526173002A6B`, the slot
+  dmrgo documents for `EncodeAMBE72(AMBESilence())`.
+- C++ port fidelity: on 684 real radio slots, `pack72(unpack72(slot))` now equals dmrgo's own
+  `Encode(Decode(slot))` byte-for-byte (`frames=684 identical=0 differing=684 mean_bitdiff=5.34`);
+  a second pass is identical on all 684, so the residual 5.34 is one-shot FEC correction of the
+  captured frames, not a loop bug.
+- Live daemon: `python3 tools/ambeserver/ambe-server-test.py 2460 /tmp/live-radio.ambe` → **PASS**,
+  684 frames decoded (rms 3878, peak 31128), 684 re-encoded, lost-frame repeats and resync OK.
+- Deployed with `tools/ambeserver/build.sh`; `ambeserver.service` active.
+
+**Not verified**: radio listening. Offline browser-PCM round trip (`/tmp/enc-40549.raw` → new
+encoder → decoder) completes with 0 failures, but output RMS rises 0.090→0.143 and peaks at 0.95, so
+OP25 encoder level/clipping may still colour the audio. `/tmp/enc-40549.raw` and `/tmp/p0.raw` do
+not transcribe reliably with pocketsphinx even before encoding, so that is not a usable oracle.
+Status `IMPLEMENTED`, not `VERIFIED`, until a radio reports intelligible browser audio.
+
+**Files**: `tools/ambeserver/opendmr.cpp`, `tools/ambeserver/build.sh`.
+
+---
+
 
 **Root cause, measured from a loopback capture during a real radio PTT**: DMRHub's DVSI client sends
 **72-bit interleaved slots**, not 49 raw AMBE bits and not mbelib's 24/23/11/14 split. The 684 frames

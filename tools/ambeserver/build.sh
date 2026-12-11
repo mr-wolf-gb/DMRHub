@@ -32,9 +32,12 @@ if [ "${OPENDMR_REPIN:-0}" = "1" ]; then
 	git -C "$SRC" fetch -q origin
 	git -C "$SRC" checkout -q "$OPENDMR_COMMIT"
 fi
-# Our codec fix: DMR carries the 49 AMBE+2 bits raw, with no AMBE-level FEC.
-# Upstream Golay-protects them as a DVSI channel frame, which makes every frame
-# decode to noise. Keep the corrected source next to this script.
+# Our codec fix: DMR on-air vocoder frames carry the 49 AMBE+2 information
+# bits with the ETSI frame FEC (Golay(24,12) + PN-scrambled Golay(23,12) +
+# 25 raw bits, interleaved into 72 bits). DMRHub writes the AMBE server's
+# 72-bit reply straight to the air, so both the decoder and the encoder must
+# use that layout. Upstream's hand-rolled mapping and raw-bit encoder do not.
+# Keep the corrected source next to this script.
 cp "$HERE/opendmr.cpp" "$SRC/opendmr.cpp"
 make -C "$SRC" clean >/dev/null 2>&1 || true
 make -C "$SRC"
