@@ -38,17 +38,31 @@ updated; no new dependency.
 - Live daemon: `python3 tools/ambeserver/ambe-server-test.py 2460 /tmp/live-radio.ambe` → **PASS**,
   684 frames decoded (rms 3878, peak 31128), 684 re-encoded, lost-frame repeats and resync OK.
 - Deployed with `tools/ambeserver/build.sh`; `ambeserver.service` active.
+- Live-path FEC proof: the deployed encoder was run on three recordings that DMRHub itself made
+  during the user's 14:05–14:08 browser calls (`browser-200.pcm`, `browser-201.pcm`,
+  `radio-199.pcm`). Feeding the resulting 9-byte slots through dmrgo's independent `ambe.Decode` →
+  `ambe.Encode` reproduced every slot exactly: `frames=90 identical=90 differing=0`,
+  `frames=180 identical=180 differing=0`, `frames=126 identical=126 differing=0`. Every slot is a
+  valid FEC codeword, so a radio's decoder recovers the intended 49 bits; the old raw-bit output was
+  not a codeword at all.
+- Levels: none of the three recordings clips (`>= 32700` samples: 0 of 20 160 / 28 800 / 14 400).
+  `radio-199.pcm` peaks at 31 128 (0.95 FS) with rms 11 939, so it is loud but not clipped.
 
-**Not verified**: radio listening. Offline browser-PCM round trip (`/tmp/enc-40549.raw` → new
-encoder → decoder) completes with 0 failures, but output RMS rises 0.090→0.143 and peaks at 0.95, so
-OP25 encoder level/clipping may still colour the audio. `/tmp/enc-40549.raw` and `/tmp/p0.raw` do
-not transcribe reliably with pocketsphinx even before encoding, so that is not a usable oracle.
-Status `IMPLEMENTED`, not `VERIFIED`, until a radio reports intelligible browser audio.
+**Not verified**: radio listening, which is the only remaining acceptance check. Offline
+encode→decode runs with 0 failures, but pocketsphinx does not transcribe the source recordings
+reliably even before encoding (`browser-200.pcm` → "the shah and why", as the radio would hear it →
+"it hmyep"), so ASR is not a usable oracle. Status `IMPLEMENTED`, not `VERIFIED`, until a radio
+reports intelligible browser audio.
 
 **Files**: `tools/ambeserver/opendmr.cpp`, `tools/ambeserver/build.sh`.
 
 ---
 
+## 2026-12-11 10:05 UTC — IPSC-007 — Decoder now inverts dmrgo's 72-bit slot (FIX VERIFIED OFFLINE)
+
+**Note (2026-12-11 14:10 UTC)**: the sentence below that "the encoder half stays raw, which is
+correct" was superseded by the 14:10 entry. The reply must carry the same frame FEC as the on-air
+slot; the encoder was fixed there.
 
 **Root cause, measured from a loopback capture during a real radio PTT**: DMRHub's DVSI client sends
 **72-bit interleaved slots**, not 49 raw AMBE bits and not mbelib's 24/23/11/14 split. The 684 frames
