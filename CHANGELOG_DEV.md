@@ -7,6 +7,28 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-11 10:05 UTC — IPSC-007 — Decoder now inverts dmrgo's 72-bit slot (FIX VERIFIED OFFLINE)
+
+**Root cause, measured from a loopback capture during a real radio PTT**: DMRHub's DVSI client sends
+**72-bit interleaved slots**, not 49 raw AMBE bits and not mbelib's 24/23/11/14 split. The 684 frames
+captured on `127.0.0.1:2460` start `B9 E8 81 52 61 73 00 …`, the dmrgo silence slot
+`B9E881526173002A6B`, and their seventh byte carries FEC bits past bit 49 — which is why neither
+previous layout could work.
+
+The decoder now mirrors `dmrgo/internal/fec/ambe.Decode`: `columns()` deinterleave, Golay(24,12) on
+section A, PN descramble of section B from A's mask, Golay(23,12) on B, then the 7-byte frame into
+mbelib. The encoder half stays raw, which is correct: the reply's first 49 bits are the on-air payload.
+
+**Offline evidence**
+- dmrgo silence slot `B9E881526173002A6B` → **rms 9, peak 28** (digital silence). Before: rms 28087, peak 31128.
+- 684 real frames from the user's PTT → 109 440 samples, rms 3878 (was 11853 of noise), `radio-fec-fixed.wav`.
+- Daemon conformance test: **PASS**, decoded 7 200 samples rms 8430.
+
+**Deployed**: rebuild through `tools/ambeserver/build.sh`, `ambeserver.service` restarted, conformance
+re-run against the live socket. Live radio/browser check pending the operator.
+
+---
+
 ## 2026-12-11 09:40 UTC — IPSC-007 — ambeserver source vendored and rebuilt with the codec fix
 
 - `tools/ambeserver/` now holds the daemon source (`ambe-server.c`), its unit, the build and

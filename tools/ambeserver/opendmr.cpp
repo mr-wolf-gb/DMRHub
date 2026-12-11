@@ -174,12 +174,38 @@ bool opendmr_decode(opendmr_decoder_t *dec,
     if (!dec || !ambe || !pcm)
         return false;
 
-    /* DMR carries the 49 AMBE+2 parameters raw, seven bits per byte plus
-     * padding. Hand them to mbelib in its own parameter order: no Golay, no
-     * descrambling, because neither exists at this layer. */
+    /* DMRHub's dvsi client sends the 72-bit interleaved slot that dmrgo's
+     * ambe.Encode makes (the MMDVMHost CAMBEFEC layout), not the 49 raw bits.
+     * Invert columns(), Golay-decode sections A and B, descramble B with the
+     * mask derived from A, and rebuild the 7-byte AMBE frame. */
+    uint32_t c0 = 0, c1 = 0, c2 = 0, c3 = 0;
+    for (int i = 0; i < 9; i++) {
+        uint32_t x = ambe[i];
+        c0 = (c0 << 2) | ((x >> 6 & 2) | (x >> 3 & 1));
+        c1 = (c1 << 2) | ((x >> 5 & 2) | (x >> 2 & 1));
+        c2 = (c2 << 2) | ((x >> 4 & 2) | (x >> 1 & 1));
+        c3 = (c3 << 2) | ((x >> 3 & 2) | (x & 1));
+    }
+    uint32_t a = CGolay24128::decode24128((c0 << 6) | (c1 >> 12));
+    uint32_t mask = 0;
+    {
+        uint32_t x = a << 4;
+        for (int i = 0; i < 23; i++) {
+            x = x * 0xAD + 0x3619;
+            mask = (mask << 1) | ((x >> 15) & 1);
+        }
+    }
+    uint32_t b = CGolay24128::decode23127((((c1 & 0xFFF) << 11) | (c2 >> 7)) ^ mask);
+    uint32_t c = ((c2 & 0x7F) << 18) | c3;
+    uint64_t v = ((uint64_t)a << 37) | ((uint64_t)b << 25) | c;
+    uint8_t ambe7[7];
+    for (int i = 0; i < 6; i++)
+        ambe7[i] = (uint8_t)((v >> (41 - 8 * i)) & 0xFF);
+    ambe7[6] = (uint8_t)((v & 1) << 7);
+
     char ambe_d[49];
     for (int i = 0; i < 49; i++)
-        ambe_d[i] = (char)((ambe[i / 8] >> (7 - (i % 8))) & 1);
+        ambe_d[i] = (char)((ambe7[i / 8] >> (7 - (i % 8))) & 1);
 
     int err_count = 0;
     int err_count2 = 0;
