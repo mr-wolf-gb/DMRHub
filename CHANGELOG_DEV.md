@@ -7,6 +7,30 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-11 09:10 UTC — IPSC-007 — Vocoder rebuilt on mbelib's canonical decoder; still not fixed
+
+**Changed (host only, `/opt/opendmr`, not in the repository)**: `opendmr_decode` no longer calls the
+hand-rolled `decode_ambe_frame`. It unpacks the 72-bit frame into mbelib's `ambe_fr[4][24]` bitplanes
+and calls `mbe_processAmbe3600x2450Frame`, so the Golay decode, the 23-bit PRNG descrambling and the
+C2/C3 split are mbelib's own. The library and `dmr_codec` were rebuilt.
+
+**Result: not fixed.** Two oracles still fail:
+
+- digital silence still encodes to `B4 09 30 82 E2 09 CE …` instead of the standard silence vector
+  `F8 01 A9 9F 8C E0 80`, so the encoder half is wrong independently of the decoder;
+- silence encode → decode still yields noise (rms 1658), and the speech round trip is unchanged.
+
+**Interpretation**: the encoder packs A(24)+B(23)+C(25) and applies `CGolay24128` itself, which does
+not reproduce the reference frame. Fixing the decoder alone cannot help while the transmitted frame
+is wrong. The remaining work is the encoder's parameter packing or its Golay generator, or replacing
+the vocoder with a DVSI AMBE-3000.
+
+**State**: the edit exists only on the host under `/opt/opendmr`; nothing in the repository changed
+apart from this entry. `ambeserver` was not restarted, so the running service still uses the previous
+library image.
+
+---
+
 ## 2026-12-11 08:45 UTC — IPSC-007 — Root cause located in OpenDMR's hand-rolled AMBE frame decode
 
 **Evidence**
