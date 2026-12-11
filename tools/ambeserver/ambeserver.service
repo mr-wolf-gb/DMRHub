@@ -1,0 +1,41 @@
+[Unit]
+Description=AMBEserver (software AMBE+2 vocoder for DMRHub)
+Documentation=file:///opt/opendmr/README.md
+After=network.target
+
+[Service]
+Type=simple
+User=ambeserver
+Group=ambeserver
+ExecStart=/usr/local/sbin/ambeserver -b 127.0.0.1 -p 2460 -c 1
+Restart=on-failure
+RestartSec=3
+
+# The daemon parses untrusted UDP packets: keep it in its own process with
+# nothing but a loopback UDP socket.
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=no
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_INET
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

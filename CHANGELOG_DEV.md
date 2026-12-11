@@ -7,6 +7,18 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-11 09:40 UTC — IPSC-007 — ambeserver source vendored and rebuilt with the codec fix
+
+- `tools/ambeserver/` now holds the daemon source (`ambe-server.c`), its unit, the build and
+  verification scripts, and `opendmr.cpp`, the corrected codec source.
+- `build.sh` copies `opendmr.cpp` over the OpenDMR checkout before building, so the 49-bit fix is
+  reproduced by the script instead of living only as a host edit. Re-pinning the upstream commit is
+  opt-in (`OPENDMR_REPIN=1`), because the pinned repository is not reachable from this host
+  (`git fetch` needs credentials, it is not public).
+- Built and installed on srv-dmrhub: `/usr/local/sbin/ambeserver` 08:47, service active.
+
+---
+
 ## 2026-12-11 09:25 UTC — IPSC-007 — Vocoder codec FIXED; ambeserver front-end still embeds the old library
 
 **Fix (host only, `/opt/opendmr`)**: DMR carries the 49 AMBE+2 parameter bits raw — seven bits per
