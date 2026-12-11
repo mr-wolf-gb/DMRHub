@@ -288,21 +288,52 @@ void opendmr_encoder_set_gain(opendmr_encoder_t *enc, int gain_db)
  * DMR vocoder frame, left-aligned in the 72-bit buffer. The low 7 bits of the
  * last byte stay clear, as vocoder.AMBEFrame requires.
  *
- * Input: b[9] voice parameters from MBEEncoder
+ * The 49 bits are not the nine parameters concatenated in order. MBEEncoder's
+ * encode_49bit serialises them into the AMBE+2 channel order that mbelib's
+ * mbe_decodeAmbe2450Parms expects: 12 bits of A (Golay data), 12 bits of B,
+ * then 25 raw C bits. The encoder updates its own decoder state with that same
+ * order after every frame (mbeenc.cpp, encode_ambe -> encode_49bit ->
+ * mbe_decodeAmbe2450Parms), so packing the parameters any other way makes the
+ * radio reconstruct a different parameter set than the encoder analysed.
+ *
+ * Input: b[9] voice parameters from MBEEncoder::encode_dmr_params
  * Output: the 49 information bits, most significant first, in frame72[0..48]
  */
 static void encode_ambe_info(const int b[9], uint8_t *frame72)
 {
-    static const int b_lengths[9] = {7, 5, 5, 9, 7, 5, 4, 4, 3};
     memset(frame72, 0, 9);
     int pos = 0;
-    for (int i = 0; i < 9; i++) {
-        int val = b[i];
-        for (int j = b_lengths[i] - 1; j >= 0; j--) {
-            int bit = (val >> j) & 1;
-            frame72[pos / 8] |= (uint8_t)(bit << (7 - (pos % 8)));
-            pos++;
-        }
+    /* Mirror mbeenc.cpp encode_49bit exactly. */
+    int bits[49];
+    bits[0] = (b[0] >> 6) & 1;  bits[1] = (b[0] >> 5) & 1;
+    bits[2] = (b[0] >> 4) & 1;  bits[3] = (b[0] >> 3) & 1;
+    bits[4] = (b[1] >> 4) & 1;  bits[5] = (b[1] >> 3) & 1;
+    bits[6] = (b[1] >> 2) & 1;  bits[7] = (b[1] >> 1) & 1;
+    bits[8] = (b[2] >> 4) & 1;  bits[9] = (b[2] >> 3) & 1;
+    bits[10] = (b[2] >> 2) & 1; bits[11] = (b[2] >> 1) & 1;
+    bits[12] = (b[3] >> 8) & 1; bits[13] = (b[3] >> 7) & 1;
+    bits[14] = (b[3] >> 6) & 1; bits[15] = (b[3] >> 5) & 1;
+    bits[16] = (b[3] >> 4) & 1; bits[17] = (b[3] >> 3) & 1;
+    bits[18] = (b[3] >> 2) & 1; bits[19] = (b[3] >> 1) & 1;
+    bits[20] = (b[4] >> 6) & 1; bits[21] = (b[4] >> 5) & 1;
+    bits[22] = (b[4] >> 4) & 1; bits[23] = (b[4] >> 3) & 1;
+    bits[24] = (b[5] >> 4) & 1; bits[25] = (b[5] >> 3) & 1;
+    bits[26] = (b[5] >> 2) & 1; bits[27] = (b[5] >> 1) & 1;
+    bits[28] = (b[6] >> 3) & 1; bits[29] = (b[6] >> 2) & 1;
+    bits[30] = (b[6] >> 1) & 1;
+    bits[31] = (b[7] >> 3) & 1; bits[32] = (b[7] >> 2) & 1;
+    bits[33] = (b[7] >> 1) & 1;
+    bits[34] = (b[8] >> 2) & 1;
+    bits[35] = b[1] & 1;        bits[36] = b[2] & 1;
+    bits[37] = (b[0] >> 2) & 1; bits[38] = (b[0] >> 1) & 1;
+    bits[39] = b[0] & 1;        bits[40] = b[3] & 1;
+    bits[41] = (b[4] >> 2) & 1; bits[42] = (b[4] >> 1) & 1;
+    bits[43] = b[4] & 1;        bits[44] = b[5] & 1;
+    bits[45] = b[6] & 1;        bits[46] = b[7] & 1;
+    bits[47] = (b[8] >> 1) & 1; bits[48] = b[8] & 1;
+    for (int i = 0; i < 49; i++) {
+        frame72[pos / 8] |= (uint8_t)(bits[i] << (7 - (pos % 8)));
+        pos++;
     }
 }
 

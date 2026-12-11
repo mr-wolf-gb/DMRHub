@@ -7,6 +7,44 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-11 14:30 UTC — IPSC-007 — Encoder parameter bits were in the wrong order (second bug)
+
+**Finding**: the 14:10 FEC fix made browser→radio frames *valid*, but still wrong. `opendmr_encode`
+packed the nine vocoder parameters sequentially (`b0` 7 bits, `b1` 5, … `b8` 3, 49 bits). The AMBE+2
+channel order is not that. `mbeenc.cpp`'s own `encode_49bit`, which the encoder runs after every frame
+to update its decoder state (`encode_ambe` → `encode_49bit` → `mbe_decodeAmbe2450Parms`), lays the
+bits out as **A:12, B:12, C:25** — exactly the split `apply_dmr_fec` and mbelib use. The radio was
+therefore reconstructing a different parameter set than the encoder had analysed, and no amount of
+correct Golay/PN FEC could make it intelligible.
+
+**Fix**: `encode_ambe_info` in `tools/ambeserver/opendmr.cpp` now writes the 49 bits in
+`encode_49bit` order (12 A bits, 12 B bits, 25 C bits) instead of concatenating parameters.
+
+**Evidence**
+- Independent confirmation of the layout: mbelib's `mbe_decodeAmbe2450Parms`
+  (`decoder/ambe3600x2450.c`) reads `b0` from `ambe_d[0..3]` and `ambe_d[37..39]`, `b1` from
+  `[4..7]` and `[35]`, `b2` from `[8..11]` and `[36]`, and so on — exactly the inverse of
+  `encode_49bit`. The [A:12][B:12][C:25] split is therefore not an assumption; it is the bit order
+  mbelib consumes.
+- Objective closeness of the round trip (log-spectral distance after per-frame gain removal; lower is
+  closer), map order vs the old sequential order:
+  `browser-200.pcm` **1.3686 vs 1.7950**, `p0.raw` **1.4310 vs 1.9754**,
+  `enc-40549.raw` **1.3362 vs 1.7661**.
+- Deployed encoder on `browser-200.pcm` gives exactly the offline map-order distance (1.3686), so the
+  build matches the analysed code.
+- FEC still valid: the deployed slots pass dmrgo's independent `ambe.Decode` → `ambe.Encode`
+  identity on 180/180 frames.
+- Daemon conformance: `python3 tools/ambeserver/ambe-server-test.py 2460 /tmp/live-radio.ambe` →
+  **PASS**.
+- Rebuilt with `tools/ambeserver/build.sh`; `ambeserver.service` active.
+
+**Not verified**: radio listening. Status remains `IMPLEMENTED`; the operator must confirm that the
+radio now reproduces browser speech.
+
+**Files**: `tools/ambeserver/opendmr.cpp`.
+
+---
+
 ## 2026-12-11 14:10 UTC — IPSC-007 — Browser→radio encoder now emits the DMR vocoder slot FEC
 
 **Root cause, measured offline**: DMRHub writes the AMBE server's 72-bit reply straight onto the
