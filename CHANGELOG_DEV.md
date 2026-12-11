@@ -7,6 +7,37 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-11 08:45 UTC — IPSC-007 — Root cause located in OpenDMR's hand-rolled AMBE frame decode
+
+**Evidence**
+
+- A **clear** radio transmission at 08:26:12 (`sub=""`, no PI header, no key lookup, no decryption) still
+decoded to unintelligible audio (`radio-7.pcm`, WAV `hub-clear-radio.wav`). The fault is therefore
+not privacy, not the key and not the MI.
+- `/opt/opendmr/dmr_codec encode` then `decode` on known-good browser speech (`b2b.pcm`) is also
+unintelligible (`opendmr-selftest.wav`): the library fails on its own, with no DMRHub, no ambeserver
+and no radio in the path.
+- Encoding **digital silence** should produce the AMBE+2 silence vector `F8 01 A9 9F 8C E0 80`. It
+produces `B4 09 30 82 E2 09 CE …` instead: the frame the library emits is not the frame the standard
+defines, so a radio cannot decode it and the library cannot decode a radio's frame.
+- The cause is visible in `opendmr.cpp`: `decode_ambe_frame` and `encode_ambe_frame` reimplement the
+72-bit↔49-bit mapping by hand, including `CGolay24128`, its own 23-bit PRNG mask and the C2/C3 split,
+instead of calling mbelib's own `mbe_demodulateAmbe3600x2450Data`, which implements exactly that
+step. The hand-rolled version is self-consistent (so its own round trip passes the CRC) but partitions
+the 49 bits differently, which is why FEC checks pass, `Good Voice` is reported, and the audio is noise.
+
+**Files**: none changed in the repository; evidence in `/tmp/{hub-clear-radio.wav,opendmr-selftest.wav}`.
+
+**Tests**: `CGO_ENABLED=0 go test ./internal/dmr/privacy/` (pass) — the cipher side is pinned by the
+published vector and is not implicated.
+
+**Next safe step**: rebuild `opendmr_decode`/`opendmr_encode` on mbelib's canonical
+`mbe_demodulateAmbe3600x2450Data` + `mbe_processAmbe3600x2450Data` pair, then verify with (a) the
+silence vector, (b) the clear capture, (c) `dmr_codec` round trip. If the canonical path also fails,
+replace the vocoder with a DVSI AMBE-3000 board.
+
+---
+
 ## 2026-12-11 08:30 UTC — IPSC-007 — Cipher proven against a published vector; the vocoder is the only remaining cause
 
 **Evidence**
