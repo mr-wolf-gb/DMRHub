@@ -7,6 +7,26 @@ limitations, remaining work, commit hash.
 
 ---
 
+## 2026-12-11 09:25 UTC — IPSC-007 — Vocoder codec FIXED; ambeserver front-end still embeds the old library
+
+**Fix (host only, `/opt/opendmr`)**: DMR carries the 49 AMBE+2 parameter bits raw — seven bits per
+octet plus seven padding bits — and has no AMBE-level FEC. OpenDMR was Golay-protecting those bits as
+if the frame were a DVSI channel frame, on both encode and decode. Both functions now pass the 49 bits
+straight through.
+
+**Verified**: decoding the standard silence vector `F8 01 A9 9F 8C E0 80` now yields **rms 9, peak 28**
+(digital silence) where it previously produced noise. An encoded silence frame now ends in `0x80` with
+the padding bits clear, matching the standard layout. Speech round trip rebuilt as
+`vocoder-fixed-rt.wav` for listening.
+
+**Remaining blocker**: `/usr/local/sbin/ambeserver` statically links `libopendmr.a`, and its source is
+not on this host (built elsewhere on 2026-12-04), so rebuilding `/opt/opendmr` does not change the
+running service and `LD_PRELOAD` cannot interpose (symbols are not exported). DMRHub still talks to the
+old code until the front-end is relinked or replaced with a small DVSI-protocol server built against
+the fixed library.
+
+---
+
 ## 2026-12-11 09:10 UTC — IPSC-007 — Vocoder rebuilt on mbelib's canonical decoder; still not fixed
 
 **Changed (host only, `/opt/opendmr`, not in the repository)**: `opendmr_decode` no longer calls the
